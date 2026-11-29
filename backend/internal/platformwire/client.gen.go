@@ -49,6 +49,84 @@ func (e AccessStateSource) Valid() bool {
 	}
 }
 
+// Defines values for AccountCallReportErrorCode.
+const (
+	AccountBlocked         AccountCallReportErrorCode = "account_blocked"
+	LeaseExpired           AccountCallReportErrorCode = "lease_expired"
+	SourceIncomplete       AccountCallReportErrorCode = "source_incomplete"
+	SourcePaymentRequired  AccountCallReportErrorCode = "source_payment_required"
+	SourcePermissionDenied AccountCallReportErrorCode = "source_permission_denied"
+	SourceRateLimited      AccountCallReportErrorCode = "source_rate_limited"
+	SourceScopeChanged     AccountCallReportErrorCode = "source_scope_changed"
+	SourceTimeout          AccountCallReportErrorCode = "source_timeout"
+	SourceUnavailable      AccountCallReportErrorCode = "source_unavailable"
+)
+
+// Valid indicates whether the value is a known member of the AccountCallReportErrorCode enum.
+func (e AccountCallReportErrorCode) Valid() bool {
+	switch e {
+	case AccountBlocked:
+		return true
+	case LeaseExpired:
+		return true
+	case SourceIncomplete:
+		return true
+	case SourcePaymentRequired:
+		return true
+	case SourcePermissionDenied:
+		return true
+	case SourceRateLimited:
+		return true
+	case SourceScopeChanged:
+		return true
+	case SourceTimeout:
+		return true
+	case SourceUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccountCallReportSource.
+const (
+	AccountCallReportSourceAmocrm AccountCallReportSource = "amocrm"
+)
+
+// Valid indicates whether the value is a known member of the AccountCallReportSource enum.
+func (e AccountCallReportSource) Valid() bool {
+	switch e {
+	case AccountCallReportSourceAmocrm:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccountCallReportState.
+const (
+	AccountCallReportStateFresh       AccountCallReportState = "fresh"
+	AccountCallReportStateStale       AccountCallReportState = "stale"
+	AccountCallReportStateUnavailable AccountCallReportState = "unavailable"
+	AccountCallReportStateUnknown     AccountCallReportState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the AccountCallReportState enum.
+func (e AccountCallReportState) Valid() bool {
+	switch e {
+	case AccountCallReportStateFresh:
+		return true
+	case AccountCallReportStateStale:
+		return true
+	case AccountCallReportStateUnavailable:
+		return true
+	case AccountCallReportStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AccountCheckComponent.
 const (
 	AccountCheckComponentIdentity      AccountCheckComponent = "identity"
@@ -1892,6 +1970,36 @@ type AccessState struct {
 // AccessStateSource defines model for AccessState.Source.
 type AccessStateSource string
 
+// AccountCallReport defines model for AccountCallReport.
+type AccountCallReport struct {
+	ErrorCode *AccountCallReportErrorCode `json:"error_code,omitempty"`
+	Source    AccountCallReportSource     `json:"source"`
+	State     AccountCallReportState      `json:"state"`
+	Value     *struct {
+		Average struct {
+			CallsCount     int64 `json:"calls_count"`
+			DisplayMinutes int64 `json:"display_minutes"`
+		} `json:"average"`
+		Months []struct {
+			CallsCount       int64              `json:"calls_count"`
+			CallsTimeSeconds int64              `json:"calls_time_seconds"`
+			From             openapi_types.Date `json:"from"`
+			Until            openapi_types.Date `json:"until"`
+		} `json:"months"`
+		ObservedAt time.Time `json:"observed_at"`
+		TimeZone   string    `json:"time_zone"`
+	} `json:"value,omitempty"`
+}
+
+// AccountCallReportErrorCode defines model for AccountCallReport.ErrorCode.
+type AccountCallReportErrorCode string
+
+// AccountCallReportSource defines model for AccountCallReport.Source.
+type AccountCallReportSource string
+
+// AccountCallReportState defines model for AccountCallReport.State.
+type AccountCallReportState string
+
 // AccountCheck defines model for AccountCheck.
 type AccountCheck struct {
 	AttemptedAt *time.Time            `json:"attempted_at,omitempty"`
@@ -3018,6 +3126,17 @@ type GetAccountParams struct {
 	XPlatformActor Actor `json:"X-Platform-Actor"`
 }
 
+// GetAccountCallReportParams defines parameters for GetAccountCallReport.
+type GetAccountCallReportParams struct {
+	XPlatformActor Actor `json:"X-Platform-Actor"`
+}
+
+// RequestAccountCallReportParams defines parameters for RequestAccountCallReport.
+type RequestAccountCallReportParams struct {
+	XPlatformActor Actor          `json:"X-Platform-Actor"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // GetAccountCRMUsersParams defines parameters for GetAccountCRMUsers.
 type GetAccountCRMUsersParams struct {
 	Active         *bool `form:"active,omitempty" json:"active,omitempty"`
@@ -3749,6 +3868,12 @@ type ClientInterface interface {
 	// GetAccount performs a GET /internal/platform/v1/managers/accounts/{id} (the `GetAccount` operationId) request.
 	GetAccount(ctx context.Context, id openapi_types.UUID, params *GetAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetAccountCallReport performs a GET /internal/platform/v1/managers/accounts/{id}/call-report (the `GetAccountCallReport` operationId) request.
+	GetAccountCallReport(ctx context.Context, id openapi_types.UUID, params *GetAccountCallReportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RequestAccountCallReport performs a POST /internal/platform/v1/managers/accounts/{id}/call-report/refresh (the `RequestAccountCallReport` operationId) request.
+	RequestAccountCallReport(ctx context.Context, id openapi_types.UUID, params *RequestAccountCallReportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetAccountCRMUsers performs a GET /internal/platform/v1/managers/accounts/{id}/crm-users (the `GetAccountCRMUsers` operationId) request.
 	GetAccountCRMUsers(ctx context.Context, id openapi_types.UUID, params *GetAccountCRMUsersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -3996,6 +4121,32 @@ func (c *Client) SearchAccounts(ctx context.Context, params *SearchAccountsParam
 // GetAccount performs a GET /internal/platform/v1/managers/accounts/{id} (the `GetAccount` operationId) request.
 func (c *Client) GetAccount(ctx context.Context, id openapi_types.UUID, params *GetAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAccountRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetAccountCallReport performs a GET /internal/platform/v1/managers/accounts/{id}/call-report (the `GetAccountCallReport` operationId) request.
+func (c *Client) GetAccountCallReport(ctx context.Context, id openapi_types.UUID, params *GetAccountCallReportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAccountCallReportRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RequestAccountCallReport performs a POST /internal/platform/v1/managers/accounts/{id}/call-report/refresh (the `RequestAccountCallReport` operationId) request.
+func (c *Client) RequestAccountCallReport(ctx context.Context, id openapi_types.UUID, params *RequestAccountCallReportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRequestAccountCallReportRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -5156,6 +5307,109 @@ func NewGetAccountRequest(server string, id openapi_types.UUID, params *GetAccou
 		}
 
 		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetAccountCallReportRequest constructs an http.Request for the GetAccountCallReport method
+func NewGetAccountCallReportRequest(server string, id openapi_types.UUID, params *GetAccountCallReportParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/accounts/%s/call-report", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewRequestAccountCallReportRequest constructs an http.Request for the RequestAccountCallReport method
+func NewRequestAccountCallReportRequest(server string, id openapi_types.UUID, params *RequestAccountCallReportParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/accounts/%s/call-report/refresh", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
 
 	}
 
@@ -7973,6 +8227,16 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetAccountWithResponse(ctx context.Context, id openapi_types.UUID, params *GetAccountParams, reqEditors ...RequestEditorFn) (*GetAccountResponse, error)
 
+	// GetAccountCallReportWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/call-report (the `GetAccountCallReport` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetAccountCallReportWithResponse(ctx context.Context, id openapi_types.UUID, params *GetAccountCallReportParams, reqEditors ...RequestEditorFn) (*GetAccountCallReportResponse, error)
+
+	// RequestAccountCallReportWithResponse performs a POST /internal/platform/v1/managers/accounts/{id}/call-report/refresh (the `RequestAccountCallReport` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RequestAccountCallReportWithResponse(ctx context.Context, id openapi_types.UUID, params *RequestAccountCallReportParams, reqEditors ...RequestEditorFn) (*RequestAccountCallReportResponse, error)
+
 	// GetAccountCRMUsersWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/crm-users (the `GetAccountCRMUsers` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -8532,6 +8796,186 @@ func (r GetAccountResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAccountResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetAccountCallReportResponse503Headers the declared response headers of an HTTP 503 response for GetAccountCallReport
+type GetAccountCallReportResponse503Headers struct {
+	RetryAfter *string
+}
+
+type GetAccountCallReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AccountCallReport
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *GetAccountCallReportResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAccountCallReportResponse) GetJSON200() *AccountCallReport {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetAccountCallReportResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetAccountCallReportResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetAccountCallReportResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetAccountCallReportResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetAccountCallReportResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAccountCallReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAccountCallReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAccountCallReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAccountCallReportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// RequestAccountCallReportResponse202Headers the declared response headers of an HTTP 202 response for RequestAccountCallReport
+type RequestAccountCallReportResponse202Headers struct {
+	Location *string
+}
+
+// RequestAccountCallReportResponse503Headers the declared response headers of an HTTP 503 response for RequestAccountCallReport
+type RequestAccountCallReportResponse503Headers struct {
+	RetryAfter *string
+}
+
+type RequestAccountCallReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *Operation
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers202 the parsed response headers for an HTTP 202 response
+	Headers202 *RequestAccountCallReportResponse202Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *RequestAccountCallReportResponse503Headers
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RequestAccountCallReportResponse) GetJSON202() *Operation {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RequestAccountCallReportResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RequestAccountCallReportResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RequestAccountCallReportResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RequestAccountCallReportResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r RequestAccountCallReportResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r RequestAccountCallReportResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r RequestAccountCallReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RequestAccountCallReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RequestAccountCallReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RequestAccountCallReportResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -12192,6 +12636,28 @@ func (c *ClientWithResponses) GetAccountWithResponse(ctx context.Context, id ope
 	return ParseGetAccountResponse(rsp)
 }
 
+// GetAccountCallReportWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/call-report (the `GetAccountCallReport` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetAccountCallReportWithResponse(ctx context.Context, id openapi_types.UUID, params *GetAccountCallReportParams, reqEditors ...RequestEditorFn) (*GetAccountCallReportResponse, error) {
+	rsp, err := c.GetAccountCallReport(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAccountCallReportResponse(rsp)
+}
+
+// RequestAccountCallReportWithResponse performs a POST /internal/platform/v1/managers/accounts/{id}/call-report/refresh (the `RequestAccountCallReport` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RequestAccountCallReportWithResponse(ctx context.Context, id openapi_types.UUID, params *RequestAccountCallReportParams, reqEditors ...RequestEditorFn) (*RequestAccountCallReportResponse, error) {
+	rsp, err := c.RequestAccountCallReport(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRequestAccountCallReportResponse(rsp)
+}
+
 // GetAccountCRMUsersWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/crm-users (the `GetAccountCRMUsers` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -13028,6 +13494,171 @@ func ParseGetAccountResponse(rsp *http.Response) (*GetAccountResponse, error) {
 		response.Headers429 = &headers
 	case rsp.StatusCode == 503:
 		var headers GetAccountResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetAccountCallReportResponse parses an HTTP response from a GetAccountCallReportWithResponse call
+func ParseGetAccountCallReportResponse(rsp *http.Response) (*GetAccountCallReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAccountCallReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AccountCallReport
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 503:
+		var headers GetAccountCallReportResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseRequestAccountCallReportResponse parses an HTTP response from a RequestAccountCallReportWithResponse call
+func ParseRequestAccountCallReportResponse(rsp *http.Response) (*RequestAccountCallReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RequestAccountCallReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest Operation
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 202:
+		var headers RequestAccountCallReportResponse202Headers
+		if values := rsp.Header.Values("Location"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Location", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Location = &value
+		}
+		response.Headers202 = &headers
+	case rsp.StatusCode == 503:
+		var headers RequestAccountCallReportResponse503Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

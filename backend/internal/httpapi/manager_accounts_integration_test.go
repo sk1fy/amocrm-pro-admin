@@ -54,11 +54,12 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 	}
 	writerCookie, readerCookie := login(writer.Email), login(reader.Email)
 	accountID, foreignAccountID := uuid.New(), uuid.New()
-	profileKey, staleKey, refreshKey := uuid.New(), uuid.New(), uuid.New()
+	profileKey, staleKey, refreshKey, callsKey := uuid.New(), uuid.New(), uuid.New(), uuid.New()
 	now := time.Now().UTC().Round(time.Second)
 	var mu sync.Mutex
-	var profileID, refreshID uuid.UUID
-	var profileAttempts, refreshAttempts, readCalls int
+	var profileID, refreshID, callReportID uuid.UUID
+	var profileAttempts, refreshAttempts, callRefreshAttempts, readCalls int
+	var includeReportPrivateField, forgetCallReportReceipt bool
 	var revokeReadOnPoll bool
 	var auditRecorded bool
 	const auditDay = "2026-10-01"
@@ -87,8 +88,8 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 		data["capabilities"] = []any{}
 		return data
 	}
-	operation := func() map[string]any {
-		return map[string]any{"id": refreshID, "kind": "account.refresh", "state": "accepted",
+	operation := func(id uuid.UUID) map[string]any {
+		return map[string]any{"id": id, "kind": "account.refresh", "state": "accepted",
 			"target": map[string]any{"kind": "account", "id": accountID}, "created_at": now, "updated_at": now,
 			"error": map[string]any{"error": map[string]any{"code": "internal", "message": errorSecret, "request_id": uuid.New(), "retryable": false}}}
 	}
@@ -133,6 +134,30 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 				httpx.WriteJSON(w, http.StatusOK, map[string]any{"state": "stale", "source": "amo", "observed_at": now.Add(-time.Hour),
 					"fresh_until": now.Add(-time.Minute), "value": []any{map[string]any{"id": "99", "name": "Fixture Staff", "is_active": true, "is_admin": false, "email": "fixture@example.invalid"}}})
 			}
+		case "/accounts/" + accountID.String() + "/call-report":
+			if r.Method != http.MethodGet || actor.CommandId != nil || actor.Actor.SubjectId != reader.ID {
+				t.Error("call report read sent an intent or wrong actor")
+			}
+			first := map[string]any{"from": "2026-08-01", "until": "2026-09-01", "calls_count": 101, "calls_time_seconds": 6089}
+			if includeReportPrivateField {
+				first["phone"] = errorSecret
+			}
+			httpx.WriteJSON(w, http.StatusOK, map[string]any{"state": "stale", "source": "amocrm", "error_code": "source_incomplete",
+				"value": map[string]any{"time_zone": "Europe/Moscow", "observed_at": now, "months": []any{
+					first,
+					map[string]any{"from": "2026-09-01", "until": "2026-10-01", "calls_count": 0, "calls_time_seconds": 0},
+					map[string]any{"from": "2026-10-01", "until": "2026-11-01", "calls_count": 104, "calls_time_seconds": 6269},
+				}, "average": map[string]any{"calls_count": 68, "display_minutes": 69}}})
+		case "/accounts/" + accountID.String() + "/call-report/refresh":
+			callRefreshAttempts++
+			if r.Method != http.MethodPost || actor.CommandId == nil || actor.Actor.SubjectId != writer.ID ||
+				r.Header.Get("Idempotency-Key") != callsKey.String() || r.ContentLength != 0 ||
+				(callReportID != uuid.Nil && callReportID != *actor.CommandId) {
+				t.Error("call report refresh sent an invalid command envelope")
+				return
+			}
+			callReportID = *actor.CommandId
+			httpx.WriteJSON(w, http.StatusAccepted, operation(callReportID))
 		case "/accounts/" + accountID.String() + "/subscription":
 			if actor.Actor.SubjectId != writer.ID || actor.CommandId == nil || r.Header.Get("If-Match") != `"1"` {
 				t.Error("subscription actor/version missing")
@@ -179,7 +204,7 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 			refreshAttempts++
 			refreshID = *actor.CommandId
 			w.Header().Set("Location", owner+"/operations/"+refreshID.String())
-			httpx.WriteJSON(w, http.StatusAccepted, operation())
+			httpx.WriteJSON(w, http.StatusAccepted, operation(refreshID))
 		case "/accounts/" + accountID.String() + "/portrait/audit-dates":
 			var request wire.CreatePortraitAuditDateJSONRequestBody
 			if actor.CommandId == nil || json.NewDecoder(r.Body).Decode(&request) != nil || request.Date.Format(time.DateOnly) != auditDay {
@@ -212,7 +237,16 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 					t.Error(err)
 				}
 			}
-			httpx.WriteJSON(w, http.StatusOK, operation())
+			httpx.WriteJSON(w, http.StatusOK, operation(refreshID))
+		case "/commands/" + callReportID.String():
+			if forgetCallReportReceipt {
+				forgetCallReportReceipt = false
+				problem(w, http.StatusNotFound, "resource_not_found", 0)
+				return
+			}
+			httpx.WriteJSON(w, http.StatusOK, map[string]any{"id": callReportID, "kind": "account.refresh", "state": "accepted", "operation_id": callReportID})
+		case "/operations/" + callReportID.String():
+			httpx.WriteJSON(w, http.StatusOK, operation(callReportID))
 		case "/portrait-template":
 			if actor.CommandId == nil || r.Header.Get("If-Match") != "\"1\"" {
 				t.Error("configuration command missing version")
@@ -326,6 +360,39 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 	}
 	call(http.MethodGet, "/operations/"+accepted.ID.String(), readerCookie, "", uuid.Nil, "", false, http.StatusNotFound)
 	call(http.MethodGet, "/operations/"+accepted.ID.String(), writerCookie, "", uuid.Nil, "", false, http.StatusOK)
+	callsPath := accountPath + "/call-report"
+	report := call(http.MethodGet, callsPath, readerCookie, "", uuid.Nil, "", false, http.StatusOK)
+	if !strings.Contains(report.Body.String(), `"calls_time_seconds":0`) || !strings.Contains(report.Body.String(), `"display_minutes":69`) {
+		t.Fatalf("report lost empty month or average: %s", report.Body.String())
+	}
+	mu.Lock()
+	includeReportPrivateField = true
+	mu.Unlock()
+	call(http.MethodGet, callsPath, readerCookie, "", uuid.Nil, "", false, http.StatusServiceUnavailable)
+	call(http.MethodPost, callsPath+"/refresh", readerCookie, "", callsKey, "", true, http.StatusForbidden)
+	call(http.MethodPost, callsPath+"/refresh", writerCookie, "", callsKey, "", false, http.StatusForbidden)
+	call(http.MethodPost, callsPath+"/refresh", writerCookie, "{}", callsKey, "", true, http.StatusBadRequest)
+	callsAck := call(http.MethodPost, callsPath+"/refresh", writerCookie, "", callsKey, "", true, http.StatusAccepted)
+	var callsAccepted managerOperationResponse
+	where := callsAck.Header().Get("Location")
+	if err := json.Unmarshal(callsAck.Body.Bytes(), &callsAccepted); err != nil || callsAccepted.ID == uuid.Nil ||
+		where != browser+"/operations/"+callsAccepted.ID.String() {
+		t.Fatalf("invalid call report polling location: %q", where)
+	}
+	call(http.MethodGet, strings.TrimPrefix(where, browser), writerCookie, "", uuid.Nil, "", false, http.StatusOK)
+	callsReplay := call(http.MethodPost, callsPath+"/refresh", writerCookie, "", callsKey, "", true, http.StatusAccepted)
+	if callsReplay.Header().Get("Location") != callsAck.Header().Get("Location") {
+		t.Fatalf("call report replay changed operation: %s", callsReplay.Body.String())
+	}
+	mu.Lock()
+	forgetCallReportReceipt = true
+	mu.Unlock()
+	afterOwnerRollback := call(http.MethodPost, callsPath+"/refresh", writerCookie, "", callsKey, "", true, http.StatusAccepted)
+	if afterOwnerRollback.Header().Get("Location") != where {
+		t.Fatalf("resubmitting after owner rollback changed operation: %s", afterOwnerRollback.Body.String())
+	}
+	call(http.MethodGet, strings.TrimPrefix(where, browser), writerCookie, "", uuid.Nil, "", false, http.StatusOK)
+	call(http.MethodPost, accountPath+"/refresh", writerCookie, refreshBody, callsKey, "", true, http.StatusConflict)
 	call(http.MethodPut, "/portrait-template", writerCookie, `{"topics":[]}`, uuid.New(), "\"1\"", true, http.StatusOK)
 	mu.Lock()
 	revokeReadOnPoll = true
@@ -341,7 +408,7 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 	call(http.MethodGet, "/operations/"+accepted.ID.String(), writerCookie, "", uuid.Nil, "", false, http.StatusForbidden)
 	mu.Lock()
 	defer mu.Unlock()
-	if readCalls != 3 || profileAttempts != 2 || refreshAttempts != 1 {
-		t.Fatalf("owner call counts reads=%d profiles=%d refresh=%d", readCalls, profileAttempts, refreshAttempts)
+	if readCalls != 3 || profileAttempts != 2 || refreshAttempts != 1 || callRefreshAttempts != 2 {
+		t.Fatalf("owner call counts reads=%d profiles=%d refresh=%d calls=%d", readCalls, profileAttempts, refreshAttempts, callRefreshAttempts)
 	}
 }

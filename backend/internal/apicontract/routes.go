@@ -34,6 +34,8 @@ var (
 	ManagerAccountProfile              = Route{Method: http.MethodPatch, Path: ManagerPrefix + "/accounts/{id}/profile"}
 	ManagerAccountSubscription         = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/subscription"}
 	ManagerAccountRefresh              = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/refresh"}
+	ManagerAccountCallReport           = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/call-report"}
+	ManagerAccountCallReportRefresh    = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/call-report/refresh"}
 	ManagerAccountLicenseHistory       = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/license-history"}
 	ManagerAccountWidgets              = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/widgets"}
 	ManagerAccountCRMUsers             = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/crm-users"}
@@ -118,6 +120,7 @@ var (
 		ManagerAccountProfile,
 		ManagerAccountSubscription,
 		ManagerAccountRefresh,
+		ManagerAccountCallReport, ManagerAccountCallReportRefresh,
 		ManagerAccountLicenseHistory,
 		ManagerAccountWidgets,
 		ManagerAccountCRMUsers,

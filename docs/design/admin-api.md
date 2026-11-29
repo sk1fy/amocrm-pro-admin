@@ -398,6 +398,8 @@ Origin кабинета, `X-Requested-With: admin-ui`, UUID в `Idempotency-Key`
 | `GET /accounts/{id}/widgets` | `clients.read` | Собственные виджеты с версиями сроков |
 | `GET /accounts/{id}/license-history` | `clients.read` | Подтверждённые наблюдения лицензии |
 | `GET /accounts/{id}/crm-users` | `clients.read` | Последний полный список пользователей и его свежесть |
+| `GET /accounts/{id}/call-report` | `clients.read` | Последняя полная сводка по звонкам и состояние источника |
+| `POST /accounts/{id}/call-report/refresh` | `clients.write` | `202` и локальный адрес опроса операции |
 | `GET /accounts/{id}/portrait` | `clients.read` | Портрет и его `ETag` |
 | `PATCH /accounts/{id}/profile` | `clients.write` | Сохранённый профиль и `ETag` |
 | `PATCH /accounts/{id}/portrait`, `POST /accounts/{id}/portrait/audit-dates` | `clients.write` | Сохранённый портрет и `ETag` |
@@ -411,6 +413,14 @@ Origin кабинета, `X-Requested-With: admin-ui`, UUID в `Idempotency-Key`
 Список и поиск поддерживают фильтры P01, включая дерево условий
 `portrait_filter` в теле `POST /accounts/search`. Поиск требует Origin
 кабинета и `X-Requested-With: admin-ui` и сохраняет семантику чтения.
+
+Запрос на обновление отчёта по звонкам использует пустое тело и
+`Idempotency-Key`. Опрос идёт по адресу из `Location` с правами
+`clients.read` и `clients.write` у автора команды. После операции
+клиент читает сводку. `value` содержит длительности в секундах и
+округлённые средние за месяц. Границы `from` и `until` заданы в часовом
+поясе аккаунта, конец периода исключён. Время `observed_at` отмечает
+последний успешный сбор. `error_code` сообщает результат сбоя источника.
 
 `data_group`, `tariff` и `renewal_channel` можно комбинировать с
 `classification` и остальными параметрами на обоих маршрутах списка.

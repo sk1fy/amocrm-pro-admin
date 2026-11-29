@@ -60,6 +60,10 @@ func (c *Client) callAccount(ctx context.Context, action accountAction, actor st
 		return c.wire.ChangeAccountSubscriptionWithBody(ctx, target, &wire.ChangeAccountSubscriptionParams{XPlatformActor: actor, IdempotencyKey: item.Key, IfMatch: etag}, media, bytes.NewReader(body), editQuery)
 	case "requestAccountRefresh":
 		return c.wire.RequestAccountRefreshWithBody(ctx, target, &wire.RequestAccountRefreshParams{XPlatformActor: actor, IdempotencyKey: item.Key}, media, bytes.NewReader(body), editQuery)
+	case "getAccountCallReport":
+		return c.wire.GetAccountCallReport(ctx, target, &wire.GetAccountCallReportParams{XPlatformActor: actor}, editQuery)
+	case "requestAccountCallReport":
+		return c.wire.RequestAccountCallReport(ctx, target, &wire.RequestAccountCallReportParams{XPlatformActor: actor, IdempotencyKey: item.Key}, editQuery)
 	case "getAccountLicenseHistory":
 		return c.wire.GetAccountLicenseHistory(ctx, target, &wire.GetAccountLicenseHistoryParams{XPlatformActor: actor}, editQuery)
 	case "listAccountWidgets":
