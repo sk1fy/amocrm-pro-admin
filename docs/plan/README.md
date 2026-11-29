@@ -32,6 +32,8 @@
 
 ## Текущая часть
 
+- [Кабинет менеджеров V2. Отчёт по звонкам](manager-release-v2.md).
+
 - [Тариф и пробный период amoCRM](account-license.md).
 - [Проверка при переустановке](installation-review-continuity.md).
 - [Статус клиента при подписке «Все TOP»](manager-client-status-during-top.md).

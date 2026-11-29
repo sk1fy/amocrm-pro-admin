@@ -17,6 +17,8 @@ output-options:
     - updateAccountProfile
     - changeAccountSubscription
     - requestAccountRefresh
+    - getAccountCallReport
+    - requestAccountCallReport
     - getAccountLicenseHistory
     - listAccountWidgets
     - getAccountCRMUsers

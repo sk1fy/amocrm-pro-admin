@@ -78,6 +78,8 @@ func AccountEndpoints() []AccountEndpoint {
 		{apicontract.ManagerAccountProfile, "updateAccountProfile", kindProfile, auth.GrantClientsRead, http.StatusOK, newManagerModel[wire.AccountDetail]},
 		{apicontract.ManagerAccountSubscription, "changeAccountSubscription", kindSubscription, auth.GrantClientsRead, http.StatusOK, newManagerModel[wire.AccountDetail]},
 		{apicontract.ManagerAccountRefresh, "requestAccountRefresh", kindRefresh, auth.GrantClientsRead, http.StatusAccepted, newManagerModel[wire.Operation]},
+		{apicontract.ManagerAccountCallReport, "getAccountCallReport", "", auth.GrantClientsRead, http.StatusOK, newManagerModel[wire.AccountCallReport]},
+		{apicontract.ManagerAccountCallReportRefresh, "requestAccountCallReport", kindRefresh, auth.GrantClientsRead, http.StatusAccepted, newManagerModel[wire.Operation]},
 		{apicontract.ManagerAccountLicenseHistory, "getAccountLicenseHistory", "", auth.GrantClientsRead, http.StatusOK, newManagerModel[wire.LicenseEvidenceList]},
 		{apicontract.ManagerAccountWidgets, "listAccountWidgets", "", auth.GrantClientsRead, http.StatusOK, newManagerModel[wire.InstallationList]},
 		{apicontract.ManagerAccountCRMUsers, "getAccountCRMUsers", "", auth.GrantClientsRead, http.StatusOK, newManagerModel[wire.ObservationCRMUsers]},
@@ -421,6 +423,19 @@ func validManagerAccountDTO(
 
 	case *wire.EventList:
 		return validManagerEvents(model, target, query)
+	case *wire.AccountCallReport:
+		switch model.State {
+		case wire.AccountCallReportStateUnknown:
+			return model.Value == nil && model.ErrorCode == nil
+		case wire.AccountCallReportStateUnavailable:
+			return model.Value == nil && model.ErrorCode != nil
+		case wire.AccountCallReportStateFresh:
+			return model.Value != nil && model.ErrorCode == nil
+		case wire.AccountCallReportStateStale:
+			return model.Value != nil
+		default:
+			return false
+		}
 	case *wire.Product:
 		return model.Id != uuid.Nil && model.Version > 0 && (target == uuid.Nil || model.Id == target) && int64(model.Version) >= item.Version
 	case *wire.ProductMetrics:

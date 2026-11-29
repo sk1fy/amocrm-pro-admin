@@ -1023,6 +1023,59 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/managers/accounts/{id}/call-report:
+    get:
+      operationId: getAccountCallReportForManagers
+      tags: [Managers]
+      x-manager-grant: clients.read
+      security: [{managerSession: []}]
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Latest complete monthly snapshot and refresh outcome.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AccountCallReport'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+  /api/v1/managers/accounts/{id}/call-report/refresh:
+    post:
+      operationId: requestAccountCallReportForManagers
+      tags: [Managers]
+      x-manager-grant: clients.write
+      security: [{managerSession: []}]
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - {$ref: '#/components/parameters/RequestedWith'}
+      - {$ref: '#/components/parameters/ManagerOrigin'}
+      - {$ref: '#/components/parameters/ManagerIdempotencyKey'}
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '202':
+          description: Poll the owned manager operation at Location.
+          headers:
+            Location:
+              schema: {type: string}
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerOperation'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: The idempotency key belongs to another command.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
   /api/v1/managers/accounts/{id}/license-history:
     get:
       operationId: getAccountLicenseHistoryForManagers
@@ -4482,6 +4535,44 @@ components:
     RetryAfter:
       schema: {type: string, pattern: '^[0-9]+$'}
   schemas:
+    AccountCallReport:
+      type: object
+      additionalProperties: false
+      required: [state, source]
+      properties:
+        state: {type: string, enum: [unknown, fresh, stale, unavailable]}
+        source: {type: string, enum: [amocrm]}
+        error_code:
+          type: string
+          enum: [source_scope_changed, source_unavailable, source_payment_required, account_blocked,
+                 lease_expired, source_incomplete, source_permission_denied, source_rate_limited, source_timeout]
+        value:
+          type: object
+          additionalProperties: false
+          required: [time_zone, observed_at, months, average]
+          properties:
+            time_zone: {type: string, minLength: 1, maxLength: 128}
+            observed_at: {type: string, format: date-time}
+            months:
+              type: array
+              minItems: 3
+              maxItems: 3
+              items:
+                type: object
+                additionalProperties: false
+                required: [from, until, calls_count, calls_time_seconds]
+                properties:
+                  from: {type: string, format: date}
+                  until: {type: string, format: date}
+                  calls_count: {type: integer, format: int64, minimum: 0, maximum: 9007199254740991}
+                  calls_time_seconds: {type: integer, format: int64, minimum: 0, maximum: 9007199254740991}
+            average:
+              type: object
+              additionalProperties: false
+              required: [calls_count, display_minutes]
+              properties:
+                calls_count: {type: integer, format: int64, minimum: 0, maximum: 9007199254740991}
+                display_minutes: {type: integer, format: int64, minimum: 0, maximum: 9007199254740991}
     ProductTariffOptions:
       type: array
       maxItems: 50

@@ -48,3 +48,4 @@
 
 - [0040. Предупреждение о лимите подписки](0040-subscription-seat-warning.md).
 - [0041. Тариф amoCRM в кабинете менеджеров](0041-amocrm-account-license.md).
+- [0042. Отчёт по звонкам через Platform](0042-manager-call-report.md).
