@@ -179,6 +179,7 @@ e2e: ## Playwright scenarios against the built stack with the fixture adapter
 	  --env HOME=/tmp \
 	  --env E2E_BASE_URL='$(E2E_BASE_URL)' \
 	  --env E2E_DEMO_BASE_URL='http://demo' \
+	  --env E2E_MANAGER_MARKET_URL='http://managers' \
 	  --env E2E_EMAIL='$(E2E_EMAIL)' \
 	  --env E2E_PASSWORD='$(E2E_PASSWORD)' \
 	  $(E2E_ARTIFACT_MOUNT) \

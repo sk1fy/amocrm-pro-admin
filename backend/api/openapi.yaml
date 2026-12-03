@@ -1023,6 +1023,96 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
+  /api/v1/managers/amo-market/widgets:
+    get:
+      operationId: listAmoMarketWidgetsForManagers
+      tags: [Managers]
+      x-manager-grant: clients.read
+      security: [{managerSession: []}]
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - {name: q, in: query, schema: {type: string, maxLength: 100}}
+      - {name: category, in: query, schema: {type: string, maxLength: 100}}
+      - {name: mark, in: query, schema: {type: string, enum: [unknown, partner, ours]}}
+      - {name: sort, in: query, schema: {type: string, enum: [current, removed, name, first_seen]}}
+      - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+      - {name: cursor, in: query, schema: {type: string, maxLength: 2048}}
+      responses:
+        '200':
+          description: Widget observations from the most recent imported projection.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerMarketCatalog'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+        '504':
+          description: The projection read timed out.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/v1/managers/amo-market/widgets/{code}/accounts:
+    get:
+      operationId: listAmoMarketAccountsForManagers
+      tags: [Managers]
+      x-manager-grant: clients.read
+      security: [{managerSession: []}]
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - {name: code, in: path, required: true, schema: {type: string, pattern: '^[a-z0-9_-]{1,100}$'}}
+      - {name: state, in: query, required: true, schema: {type: string, enum: [current, removed]}}
+      - {name: revision, in: query, schema: {type: integer, minimum: 1}}
+      - {name: as_of, in: query, schema: {type: string, format: date-time}}
+      - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+      - {name: cursor, in: query, schema: {type: string, maxLength: 2048}}
+      responses:
+        '200':
+          description: Widget observations from the most recent imported projection.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerMarketAccounts'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+        '504':
+          description: The projection read timed out.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/v1/managers/accounts/{id}/amo-market-widgets:
+    get:
+      operationId: listAccountAmoMarketWidgetsForManagers
+      tags: [Managers]
+      x-manager-grant: clients.read
+      security: [{managerSession: []}]
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
+      - {name: cursor, in: query, schema: {type: string, maxLength: 2048}}
+      responses:
+        '200':
+          description: Widget observations from the most recent imported projection.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerMarketAccountWidgets'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+        '504':
+          description: The projection read timed out.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
   /api/v1/managers/accounts/{id}/call-report:
     get:
       operationId: getAccountCallReportForManagers
@@ -4535,6 +4625,97 @@ components:
     RetryAfter:
       schema: {type: string, pattern: '^[0-9]+$'}
   schemas:
+    ManagerMarketWidget:
+      type: object
+      additionalProperties: false
+      required: [code, name, category, mark]
+      properties:
+        code: {type: string}
+        name: {type: string}
+        category: {type: string, nullable: true}
+        mark: {type: string, enum: [unknown, partner, ours]}
+    ManagerMarketCatalogItem:
+      type: object
+      additionalProperties: false
+      required: [widget, first_seen_at, current, removed, uncertain]
+      properties:
+        widget: {$ref: '#/components/schemas/ManagerMarketWidget'}
+        first_seen_at: {type: string, format: date-time}
+        current: {type: integer, minimum: 0}
+        removed: {type: integer, minimum: 0}
+        uncertain: {type: integer, minimum: 0}
+    ManagerMarketObservation:
+      type: object
+      additionalProperties: false
+      required: [state, source, first_seen_at]
+      properties:
+        state: {type: string, enum: [fresh, stale, unknown]}
+        source: {type: string, enum: [ssd]}
+        first_seen_at: {type: string, format: date-time}
+        value: {type: string, enum: [current, removed]}
+        observed_at: {type: string, format: date-time}
+    ManagerMarketSource:
+      type: object
+      additionalProperties: false
+      required: [backend, status]
+      properties:
+        backend: {type: string, enum: [ssd]}
+        status: {type: string, enum: [unknown, fresh, stale]}
+        observed_at: {type: string, format: date-time}
+    ManagerMarketCatalog:
+      type: object
+      additionalProperties: false
+      required: [items, revision, as_of, account_count, next_cursor, sources]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ManagerMarketCatalogItem'}}
+        revision: {type: integer, minimum: 0}
+        as_of: {type: string, format: date-time}
+        account_count: {type: integer, minimum: 0}
+        next_cursor: {type: string, nullable: true}
+        sources: {type: array, items: {$ref: '#/components/schemas/ManagerMarketSource'}}
+    ManagerMarketAccounts:
+      type: object
+      additionalProperties: false
+      required: [items, revision, as_of, account_count, next_cursor, sources, widget, total]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ManagerMarketAccount'}}
+        revision: {type: integer, minimum: 0}
+        as_of: {type: string, format: date-time}
+        account_count: {type: integer, minimum: 0}
+        next_cursor: {type: string, nullable: true}
+        sources: {type: array, items: {$ref: '#/components/schemas/ManagerMarketSource'}}
+        widget: {$ref: '#/components/schemas/ManagerMarketWidget'}
+        total: {type: integer, minimum: 0}
+    ManagerMarketAccountWidgets:
+      type: object
+      additionalProperties: false
+      required: [items, revision, as_of, account_count, next_cursor, sources, account_covered]
+      properties:
+        account_covered: {type: boolean}
+        items: {type: array, items: {$ref: '#/components/schemas/ManagerMarketAccountWidget'}}
+        revision: {type: integer, minimum: 0}
+        as_of: {type: string, format: date-time}
+        account_count: {type: integer, minimum: 0}
+        next_cursor: {type: string, nullable: true}
+        sources: {type: array, items: {$ref: '#/components/schemas/ManagerMarketSource'}}
+
+    ManagerMarketAccount:
+      type: object
+      additionalProperties: false
+      required: [id, amo_account_id, name, domain, observation]
+      properties:
+        id: {type: string, format: uuid}
+        amo_account_id: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+        name: {type: string}
+        domain: {type: string}
+        observation: {$ref: '#/components/schemas/ManagerMarketObservation'}
+    ManagerMarketAccountWidget:
+      type: object
+      additionalProperties: false
+      required: [widget, observation]
+      properties:
+        widget: {$ref: '#/components/schemas/ManagerMarketWidget'}
+        observation: {$ref: '#/components/schemas/ManagerMarketObservation'}
     AccountCallReport:
       type: object
       additionalProperties: false

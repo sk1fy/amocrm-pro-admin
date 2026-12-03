@@ -25,7 +25,8 @@ import (
 
 const (
 	usage = "usage: admin-cli employee <create|set-role|disable|revoke-sessions|bootstrap-manager> --email EMAIL [--name NAME --role ROLE --password-stdin --actor EMAIL]\n" +
-		"       admin-cli prune [--audit-before DATE] [--operations-before DATE] [--sessions-before DATE] [--confirm]"
+		"       admin-cli prune [--audit-before DATE] [--operations-before DATE] [--sessions-before DATE] [--confirm]\n" +
+		"       admin-cli amo-market import [--dry-run] < package.json"
 	minPasswordLength = 8
 )
 
@@ -79,6 +80,9 @@ func main() {
 }
 
 func run(args []string, input io.Reader, output io.Writer) error {
+	if len(args) > 0 && args[0] == "amo-market" {
+		return runMarketImport(args[1:], input, output)
+	}
 	employee, prune, err := parseArgs(args, input)
 	if err != nil {
 		return err

@@ -24,6 +24,12 @@ const sections = [
     icon: 'M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z',
   },
   {
+    key: 'market',
+    title: 'amoМаркет',
+    hint: 'Виджеты, замеченные у клиентов',
+    icon: 'M4 9h16l-2-5H6l-2 5Zm1 0v11h14V9M9 20v-6h6v6',
+  },
+  {
     key: 'feed',
     title: 'Лента событий',
     hint: 'События по аккаунтам и виджетам',
@@ -50,6 +56,7 @@ export function Workspace({
   search,
   navigate,
   name,
+  canReadMarket,
   onLogout,
   logoutPending,
   logoutFailed,
@@ -58,6 +65,7 @@ export function Workspace({
   search: string
   navigate: (search: string) => void
   name: string
+  canReadMarket: boolean
   onLogout: () => void
   logoutPending: boolean
   logoutFailed: boolean
@@ -120,29 +128,31 @@ export function Workspace({
           {menuOpen ? 'Свернуть меню' : null}
         </button>
         <nav id="manager-sections" className={shell.menu} aria-label="Кабинет менеджеров">
-          {sections.map(({ key, title, hint, icon }) => (
-            <ManagerLink
-              key={key}
-              search={sectionSearch(search, key)}
-              navigate={select}
-              current={section === key}
-              label={title}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                aria-hidden="true"
+          {sections
+            .filter(({ key }) => key !== 'market' || canReadMarket)
+            .map(({ key, title, hint, icon }) => (
+              <ManagerLink
+                key={key}
+                search={sectionSearch(search, key)}
+                navigate={select}
+                current={section === key}
+                label={title}
               >
-                <path d={icon} strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <span className={shell.menuLabel}>
-                {title}
-                <small>{hint}</small>
-              </span>
-            </ManagerLink>
-          ))}
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden="true"
+                >
+                  <path d={icon} strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className={shell.menuLabel}>
+                  {title}
+                  <small>{hint}</small>
+                </span>
+              </ManagerLink>
+            ))}
         </nav>
       </aside>
       <main className={shell.main}>

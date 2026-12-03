@@ -197,6 +197,7 @@ it('keeps future sections out of the workspace and uses the real review filter',
     'Установки',
     'Клиенты',
     'Виджеты',
+    'amoМаркет',
     'Лента событий',
     'Сотрудники',
   ])

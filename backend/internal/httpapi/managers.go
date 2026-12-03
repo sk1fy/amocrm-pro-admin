@@ -52,6 +52,7 @@ func managers(deps Dependencies) http.Handler {
 		r.Method(apicontract.ManagerDealRetry.Method, apicontract.ManagerDealRetry.Path, managerInstallationDealRetry(deps.ManagerPlatform))
 		r.Method(apicontract.ManagerOperation.Method, apicontract.ManagerOperation.Path, managerOperation(deps.ManagerPlatform))
 		registerManagerAccounts(r, deps.ManagerPlatform)
+		registerManagerMarket(r, deps.ManagerMarket, deps.Logger)
 		registerManagerStaff(r, staff)
 	})
 	return router

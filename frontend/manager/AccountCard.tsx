@@ -4,6 +4,7 @@ import type { AccountDetail } from './accountsApi'
 import { WidgetAccessStatus } from './WidgetAccessStatus'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Timeline } from './Timeline'
+import { AccountMarketWidgets } from './MarketPage'
 import { resolveEpisode } from './episodeResolver'
 import { useState, type FormEvent } from 'react'
 import { isUnauthorized } from '../src/api/client'
@@ -44,6 +45,7 @@ import card from './AccountCard.module.css'
 const accountListLabels: Partial<Record<ReturnType<typeof workspaceSection>, string>> = {
   clients: 'Клиенты',
   feed: 'Лента событий',
+  market: 'amoМаркет',
 }
 
 type AccountLocation = NonNullable<ReturnType<typeof getAccountLocation>>
@@ -877,6 +879,16 @@ export function ManagerAccountCard({
               search={search}
               navigate={navigate}
               grants={grants}
+              scope={scope}
+              onExpired={onExpired}
+              onForbidden={onForbidden}
+            />
+          ) : null}
+          {selected.tab === 'market_widgets' ? (
+            <AccountMarketWidgets
+              id={selected.id}
+              search={search}
+              navigate={navigate}
               scope={scope}
               onExpired={onExpired}
               onForbidden={onForbidden}

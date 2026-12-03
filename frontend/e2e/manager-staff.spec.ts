@@ -61,7 +61,7 @@ test('staff invite, identity isolation, grants and session revocation persist wi
   await signIn(page, manager)
   await expect(
     page.getByRole('navigation', { name: 'Кабинет менеджеров' }).getByRole('link'),
-  ).toHaveCount(5)
+  ).toHaveCount(6)
   await expect(page.getByRole('heading', { name: 'Сотрудники', exact: true })).toBeVisible()
   if (phase === 'after-restart') {
     const saved = JSON.parse(readFileSync(stateFile, 'utf8')) as { id: string }

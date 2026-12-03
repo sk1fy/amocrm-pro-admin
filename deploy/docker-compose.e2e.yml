@@ -23,3 +23,22 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  managers:
+    image: amocrm-admin-managers:e2e
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      target: managers
+      args:
+        BUILD_REVISION: "${BUILD_REVISION:-unknown}"
+    depends_on:
+      admin-api:
+        condition: service_healthy
+    networks:
+      - admin
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10

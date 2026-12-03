@@ -8,6 +8,7 @@ import { AccountCommands } from './accountCommands'
 import { AccountsPage } from './AccountsPage'
 import { getAccountLocation } from './accountsLocation'
 import { Timeline } from './Timeline'
+import { MarketPage } from './MarketPage'
 import { WidgetsPage } from './WidgetsPage'
 import { InstallationsHeading, InstallationsPage } from './InstallationsPage'
 import { useManagerLocation } from './installationsLocation'
@@ -90,6 +91,7 @@ function AuthenticatedManagerApp() {
       <Workspace
         {...location}
         name={manager.name}
+        canReadMarket={canRead}
         onLogout={() => logout.mutate()}
         logoutPending={logout.isPending}
         logoutFailed={logout.isError}
@@ -135,10 +137,12 @@ function AuthenticatedManagerApp() {
                   onForbidden={checkGrants}
                 />
               ) : (
-                <h1>{clients ? 'Клиенты' : 'Установки'}</h1>
+                <h1>{clients ? 'Клиенты' : section === 'market' ? 'amoМаркет' : 'Установки'}</h1>
               )}
               <p role="alert">
-                {clients || selected ? 'Нет доступа к клиентам.' : 'Нет доступа к установкам.'}
+                {clients || selected || section === 'market'
+                  ? 'Нет доступа к клиентам.'
+                  : 'Нет доступа к установкам.'}
               </p>
             </>
           ) : selected ? (
@@ -151,6 +155,8 @@ function AuthenticatedManagerApp() {
               onExpired={expire}
               onForbidden={checkGrants}
             />
+          ) : section === 'market' ? (
+            <MarketPage {...location} scope={scope} onExpired={expire} onForbidden={checkGrants} />
           ) : clients ? (
             <AccountsPage
               {...location}
