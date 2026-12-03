@@ -12,7 +12,7 @@ spec.loader.exec_module(release)
 class ReleaseTest(unittest.TestCase):
     def setUp(self):
         self.revision = "a" * 40
-        self.manifest = {"schemaVersion": 1, "minimumCompatibleAdminRevision": "495cead", "migrationHead": "000011", "adminRevision": self.revision, "images": {}, "origins": {"ADMIN_PUBLIC_ORIGIN": "https://admin.example.invalid", "MANAGERS_PUBLIC_ORIGIN": "https://managers.example.invalid"}}
+        self.manifest = {"schemaVersion": 1, "minimumCompatibleAdminRevision": "495cead", "migrationHead": release.migration_head(), "adminRevision": self.revision, "images": {}, "origins": {"ADMIN_PUBLIC_ORIGIN": "https://admin.example.invalid", "MANAGERS_PUBLIC_ORIGIN": "https://managers.example.invalid"}}
         self.config = {"services": {}}
         self.images = {}
         for index, (service, purpose) in enumerate(release.PURPOSES.items()):
@@ -37,7 +37,8 @@ class ReleaseTest(unittest.TestCase):
             "wrong revision": lambda: self.images[self.config["services"]["migrate"]["image"]]["Config"]["Labels"].update({"org.opencontainers.image.revision": "old"}),
             "wrong origin": lambda: self.manifest["origins"].update(ADMIN_PUBLIC_ORIGIN="https://other.example.invalid"),
             "unsafe rollback": lambda: self.manifest.update(minimumCompatibleAdminRevision="pre-A07"),
-            "wrong schema": lambda: self.manifest.update(migrationHead="000010"),
+            "stale schema": lambda: self.manifest.update(migrationHead="000011"),
+            "future schema": lambda: self.manifest.update(migrationHead="999999"),
             "missing image": lambda: self.manifest["images"].pop("admin-cli"),
         }
         for name, mutate in mutations.items():

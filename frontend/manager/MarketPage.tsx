@@ -53,7 +53,7 @@ function catalogSearch(search: string) {
 
 function whyNoResults(data: MarketCatalog) {
   return data.revision === 0
-    ? 'Снимок amoМаркета ещё не загружен.'
+    ? 'Проверок amoМаркета ещё не было.'
     : 'По этим условиям виджеты не найдены.'
 }
 
@@ -98,7 +98,7 @@ function MarketSource({ data }: { data: Pick<MarketCatalog, 'sources' | 'account
   if (!source?.observedAt) return null
   return (
     <p className={styles.meta}>
-      Выгрузка SSD · {formatTime(source.observedAt)} · Аккаунты в снимке: {data.accountCount}
+      Снимок Platform · {formatTime(source.observedAt)} · Аккаунты в снимке: {data.accountCount}
       {source.status === 'stale' ? (
         <>
           {' '}

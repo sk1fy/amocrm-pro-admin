@@ -4650,7 +4650,7 @@ components:
       required: [state, source, first_seen_at]
       properties:
         state: {type: string, enum: [fresh, stale, unknown]}
-        source: {type: string, enum: [ssd]}
+        source: {type: string, enum: [platform]}
         first_seen_at: {type: string, format: date-time}
         value: {type: string, enum: [current, removed]}
         observed_at: {type: string, format: date-time}
@@ -4659,7 +4659,7 @@ components:
       additionalProperties: false
       required: [backend, status]
       properties:
-        backend: {type: string, enum: [ssd]}
+        backend: {type: string, enum: [platform]}
         status: {type: string, enum: [unknown, fresh, stale]}
         observed_at: {type: string, format: date-time}
     ManagerMarketCatalog:

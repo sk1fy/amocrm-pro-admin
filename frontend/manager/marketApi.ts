@@ -33,7 +33,7 @@ function parseWidget(raw: unknown) {
 function parseSource(raw: unknown) {
   const item = record(raw)
   return {
-    backend: enumValue(item.backend, ['ssd'] as const),
+    backend: enumValue(item.backend, ['platform'] as const),
     status: enumValue(item.status, ['fresh', 'stale', 'unknown'] as const),
     observedAt: item.observed_at === undefined ? null : date(item.observed_at),
   }

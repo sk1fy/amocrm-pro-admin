@@ -148,7 +148,7 @@ func startRead(ctx context.Context, pool interface {
 	}
 	var revision int64
 	var count int
-	source := Source{Backend: "ssd", Status: "unknown"}
+	source := Source{Backend: "platform", Status: "unknown"}
 	err = tx.QueryRow(ctx, `
 		SELECT COALESCE(max(revision),0), max(export_at), (SELECT count(*) FROM manager_market_accounts)
 		FROM manager_market_imports`).Scan(&revision, &source.ObservedAt, &count)
@@ -356,7 +356,7 @@ func (s *Store) ForAccount(ctx context.Context, id uuid.UUID, list List) (Accoun
 func nowUTC() time.Time { return time.Now().UTC().Truncate(time.Microsecond) }
 
 func setObservation(o *Observation, cutoff time.Time) {
-	o.Source = "ssd"
+	o.Source = "platform"
 	o.State = "fresh"
 	if o.ObservedAt == nil {
 		o.Value = ""

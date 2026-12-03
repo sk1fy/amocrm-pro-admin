@@ -66,7 +66,7 @@ func TestManagerMarketRequiresSessionAndClientGrant(t *testing.T) {
 	accountID := uuid.New()
 	now := time.Now().UTC().Truncate(time.Second)
 	raw, err := json.Marshal(map[string]any{
-		"version": 1, "id": uuid.New(), "source": "ssd", "export_at": now,
+		"version": 1, "id": uuid.New(), "source": "platform", "export_at": now,
 		"accounts":     []any{map[string]any{"id": accountID, "amo_account_id": "9007199254740993", "name": "Fixture account", "domain": "fixture-mkt.amocrm.test"}},
 		"widgets":      []any{map[string]any{"code": "fixture-portal", "name": "Fixture connector", "mark": "ours"}},
 		"observations": []any{map[string]any{"account_id": accountID, "widget_code": "fixture-portal", "first_seen_at": now, "observed_at": now}},
@@ -74,7 +74,7 @@ func TestManagerMarketRequiresSessionAndClientGrant(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Import(ctx, bytes.NewReader(raw), false); err != nil {
+	if _, err := store.ApplyPlatformSnapshot(ctx, bytes.NewReader(raw)); err != nil {
 		t.Fatal(err)
 	}
 	catalog := "/api/v1/managers/amo-market/widgets"

@@ -17,11 +17,11 @@ const snapshot = {
   as_of: timestamp,
   next_cursor: null,
   account_count: 3,
-  sources: [{ backend: 'ssd', status: 'fresh', observed_at: timestamp }],
+  sources: [{ backend: 'platform', status: 'fresh', observed_at: timestamp }],
 }
 const observation = {
   state: 'fresh',
-  source: 'ssd',
+  source: 'platform',
   first_seen_at: timestamp,
   observed_at: timestamp,
   value: 'current',
@@ -29,7 +29,7 @@ const observation = {
 
 test.use(channel ? { channel } : {})
 
-test('working Managers bundle navigates observations and recovers after a newer import', async ({
+test('working Managers bundle navigates observations and recovers after a newer snapshot', async ({
   page,
 }) => {
   test.skip(!origin, 'requires the Managers frontend URL')
@@ -64,7 +64,7 @@ test('working Managers bundle navigates observations and recovers after a newer 
               revision: 0,
               account_count: 0,
               items: [],
-              sources: [{ backend: 'ssd', status: 'unknown' }],
+              sources: [{ backend: 'platform', status: 'unknown' }],
             },
       })
     } else if (path === market + '/' + widget.code + '/accounts') {
@@ -144,7 +144,7 @@ test('working Managers bundle navigates observations and recovers after a newer 
   const address = new URL('?section=market', origin!).href
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto(address)
-  await expect(page.getByText('Снимок amoМаркета ещё не загружен.')).toBeVisible()
+  await expect(page.getByText('Проверок amoМаркета ещё не было.')).toBeVisible()
   available = true
   await page.getByRole('searchbox', { name: 'Виджет' }).fill('календарь')
   await page.getByRole('searchbox', { name: 'Виджет' }).press('Enter')

@@ -30,7 +30,7 @@ const (
 
 var (
 	ErrInvalid         = errors.New("invalid amoMarket request")
-	ErrConflict        = errors.New("amoMarket import conflicts with recorded data")
+	ErrConflict        = errors.New("amoMarket snapshot conflicts with recorded data")
 	ErrSnapshotChanged = errors.New("amoMarket snapshot changed")
 	ErrNotFound        = errors.New("amoMarket widget not found")
 	widgetCode         = regexp.MustCompile(`^[a-z0-9_-]{1,100}$`)
@@ -77,13 +77,12 @@ type importComplete struct {
 	WidgetCodes []string  `json:"widget_codes"`
 }
 
-type ImportResult struct {
+type SnapshotResult struct {
 	Revision     int64 `json:"revision"`
 	Accounts     int   `json:"accounts"`
 	Widgets      int   `json:"widgets"`
 	Observations int   `json:"observations"`
 	Complete     int   `json:"complete"`
-	DryRun       bool  `json:"dry_run"`
 	Replayed     bool  `json:"replayed"`
 }
 
@@ -112,7 +111,7 @@ func readPackage(input io.Reader, now time.Time) (importPackage, []byte, error) 
 }
 
 func (p importPackage) validate(now time.Time) error {
-	if p.Version != 1 || p.ID == uuid.Nil || p.Source != "ssd" || !validDate(p.ExportAt, now) ||
+	if p.Version != 1 || p.ID == uuid.Nil || p.Source != "platform" || !validDate(p.ExportAt, now) ||
 		len(p.Accounts) == 0 || len(p.Accounts) > maxAccounts || p.Widgets == nil || len(p.Widgets) > maxWidgets ||
 		p.Observations == nil || len(p.Observations) > maxRows || len(p.Complete) > len(p.Accounts) {
 		return fmt.Errorf("%w: invalid package metadata or collection sizes", ErrInvalid)
@@ -190,16 +189,16 @@ func validDate(value, maximum time.Time) bool {
 	return value.Year() >= 2000 && !value.After(maximum) && value.Nanosecond()%1000 == 0
 }
 
-// Import validates and atomically applies a versioned snapshot. A dry-run
-// exercises database conflict checks without applying writes.
-func (s *Store) Import(ctx context.Context, input io.Reader, dryRun bool) (ImportResult, error) {
+// ApplyPlatformSnapshot validates and atomically applies a Platform snapshot.
+// The internal delivery endpoint will be connected in the auto-refresh release.
+func (s *Store) ApplyPlatformSnapshot(ctx context.Context, input io.Reader) (SnapshotResult, error) {
 	snapshot, canonical, err := readPackage(input, time.Now().UTC())
 	if err != nil {
-		return ImportResult{}, err
+		return SnapshotResult{}, err
 	}
-	result := ImportResult{
+	result := SnapshotResult{
 		Accounts: len(snapshot.Accounts), Widgets: len(snapshot.Widgets),
-		Observations: len(snapshot.Observations), Complete: len(snapshot.Complete), DryRun: dryRun,
+		Observations: len(snapshot.Observations), Complete: len(snapshot.Complete),
 	}
 	fingerprint := sha256.Sum256(canonical)
 	hash := hex.EncodeToString(fingerprint[:])
@@ -207,11 +206,11 @@ func (s *Store) Import(ctx context.Context, input io.Reader, dryRun bool) (Impor
 	defer cancel()
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
-		return ImportResult{}, fmt.Errorf("begin market import: %w", err)
+		return SnapshotResult{}, fmt.Errorf("begin market import: %w", err)
 	}
 	defer rollback(tx, ctx)
 	if _, err := tx.Exec(ctx, "LOCK TABLE manager_market_imports IN SHARE ROW EXCLUSIVE MODE"); err != nil {
-		return ImportResult{}, fmt.Errorf("serialize market import: %w", err)
+		return SnapshotResult{}, fmt.Errorf("serialize market import: %w", err)
 	}
 	var storedHash string
 	err = tx.QueryRow(ctx, `SELECT revision, fingerprint FROM manager_market_imports WHERE id=$1`, snapshot.ID).
@@ -219,31 +218,28 @@ func (s *Store) Import(ctx context.Context, input io.Reader, dryRun bool) (Impor
 	switch {
 	case err == nil:
 		if hash != storedHash {
-			return ImportResult{}, ErrConflict
+			return SnapshotResult{}, ErrConflict
 		}
 		result.Replayed = true
 		return result, nil
 	case !errors.Is(err, pgx.ErrNoRows):
-		return ImportResult{}, fmt.Errorf("read market import: %w", err)
+		return SnapshotResult{}, fmt.Errorf("read market import: %w", err)
 	}
 	if err := checkImportIdentity(ctx, tx, canonical); err != nil {
-		return ImportResult{}, err
-	}
-	if dryRun {
-		return result, nil
+		return SnapshotResult{}, err
 	}
 	if err := applyPackage(ctx, tx, canonical); err != nil {
-		return ImportResult{}, err
+		return SnapshotResult{}, err
 	}
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO manager_market_imports (id, fingerprint, export_at, account_count, widget_count, observation_count, complete_count)
 		VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING revision`,
 		snapshot.ID, hash, snapshot.ExportAt, result.Accounts, result.Widgets, result.Observations, result.Complete).
 		Scan(&result.Revision); err != nil {
-		return ImportResult{}, fmt.Errorf("record market import: %w", err)
+		return SnapshotResult{}, fmt.Errorf("record market import: %w", err)
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return ImportResult{}, fmt.Errorf("commit market import: %w", err)
+		return SnapshotResult{}, fmt.Errorf("commit market import: %w", err)
 	}
 	return result, nil
 }
