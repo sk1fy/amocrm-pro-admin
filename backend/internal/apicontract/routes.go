@@ -37,6 +37,9 @@ var (
 	ManagerAccountCallReport           = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/call-report"}
 	ManagerAccountCallReportRefresh    = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/call-report/refresh"}
 	ManagerAccountLicenseHistory       = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/license-history"}
+	ManagerMarketCatalog               = Route{Method: http.MethodGet, Path: ManagerPrefix + "/amo-market/widgets"}
+	ManagerMarketAccounts              = Route{Method: http.MethodGet, Path: ManagerPrefix + "/amo-market/widgets/{code}/accounts"}
+	ManagerMarketAccountWidgets        = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/amo-market-widgets"}
 	ManagerAccountWidgets              = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/widgets"}
 	ManagerAccountCRMUsers             = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/crm-users"}
 	ManagerAccountRenewal              = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/renewals"}
@@ -123,6 +126,7 @@ var (
 		ManagerAccountCallReport, ManagerAccountCallReportRefresh,
 		ManagerAccountLicenseHistory,
 		ManagerAccountWidgets,
+		ManagerMarketCatalog, ManagerMarketAccounts, ManagerMarketAccountWidgets,
 		ManagerAccountCRMUsers,
 		ManagerAccountRenewal,
 		ManagerAccountPortrait,

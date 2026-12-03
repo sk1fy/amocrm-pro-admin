@@ -140,8 +140,11 @@ Origin не содержит path, завершающий slash, query или fr
 Host без порта и с `:443` допустимы только для стандартного HTTPS.
 
 Сохраните JSON manifest с `schemaVersion=1`, `adminRevision` полной
-Git revision, `minimumCompatibleAdminRevision="495cead"`,
-`migrationHead="000011"`. Объект `origins` содержит точные значения
+Git revision и `minimumCompatibleAdminRevision="495cead"`.
+В `migrationHead` укажите шестизначный номер последней миграции
+из `backend/migrations` в checkout релизной ревизии. Для выпуска
+amoМаркета это `000017`. Запускайте verifier из того же checkout.
+Объект `origins` содержит точные значения
 `ADMIN_PUBLIC_ORIGIN` и `MANAGERS_PUBLIC_ORIGIN`. Объект `images` содержит
 ровно ключи `admin-api`, `admin-cli`, `migrate`, `core-frontend`,
 `managers-frontend`, `ingress`, `admin-postgres`. Каждое значение содержит

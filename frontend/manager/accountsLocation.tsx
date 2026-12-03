@@ -7,6 +7,7 @@ export const accountTabs = {
   portrait: 'Портрет клиента',
   history: 'История',
   users: 'Пользователи',
+  market_widgets: 'Установленные виджеты',
 }
 export type AccountTab = keyof typeof accountTabs
 
@@ -38,6 +39,7 @@ export function accountSearch(search: string, id: string, tab: AccountTab = 'wid
     params.delete('widget_cursor')
     params.delete('users_filter')
     params.delete('users_q')
+    params.delete('market_account_cursor')
   }
   params.delete('product')
   params.delete('product_new')
@@ -58,6 +60,7 @@ export function listSearch(search: string, section?: string) {
     params.delete('account')
     params.delete('users_filter')
     params.delete('users_q')
+    params.delete('market_account_cursor')
   }
   params.delete('product')
   params.delete('product_new')

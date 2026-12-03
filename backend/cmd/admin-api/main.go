@@ -15,6 +15,7 @@ import (
 	"github.com/sk1fy/amocrm-pro-admin/internal/catalog"
 	"github.com/sk1fy/amocrm-pro-admin/internal/employees"
 	"github.com/sk1fy/amocrm-pro-admin/internal/httpapi"
+	"github.com/sk1fy/amocrm-pro-admin/internal/managermarket"
 	"github.com/sk1fy/amocrm-pro-admin/internal/managerplatform"
 	"github.com/sk1fy/amocrm-pro-admin/internal/operations"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/config"
@@ -121,6 +122,7 @@ func run() error {
 	}
 	public := httpapi.New(httpapi.Dependencies{
 		ManagerSessions: managerSessions,
+		ManagerMarket:   managermarket.NewStore(pool, cfg.DatabaseTimeout),
 		ManagerPlatform: managerPlatform,
 		ManagerOrigin:   cfg.ManagerPublicOrigin,
 		Operations:      operationService,

@@ -45,6 +45,8 @@ export type StateDomain =
   | 'product_line'
   | 'client_classification'
   | 'amo_license'
+  | 'market_presence'
+  | 'market_mark'
   | 'client_classification_change'
   | 'client_data'
   | 'client_renewal'
@@ -61,6 +63,17 @@ export type StateDomain =
 const unknownEntry: StateEntry = { tone: 'unknown', label: 'Неизвестно' }
 
 const dictionaries: Record<StateDomain, Record<string, StateEntry>> = {
+  market_presence: {
+    current: { tone: 'ok', label: 'Стоит сейчас' },
+    removed: { tone: 'off', label: 'Стоял — удалили' },
+    stale: { tone: 'attention', label: 'Данные устарели' },
+    unknown: { tone: 'unknown', label: 'Не подтверждено' },
+  },
+  market_mark: {
+    unknown: { tone: 'unknown', label: 'Неизвестно' },
+    partner: { tone: 'action', label: 'Партнёрский' },
+    ours: { tone: 'ok', label: 'Наш' },
+  },
   amo_license: {
     unknown: { tone: 'unknown', label: 'Статус лицензии неизвестен' },
     trial: { tone: 'attention', label: 'Пробный период' },

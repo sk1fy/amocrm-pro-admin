@@ -85,7 +85,8 @@ func TestManagerClientsContractSeparatesSearchAndCommands(t *testing.T) {
 	var count int
 	for _, route := range apicontract.Routes {
 		suffix, ok := strings.CutPrefix(route.Path, apicontract.ManagerPrefix)
-		if !ok || (!strings.HasPrefix(suffix, "/accounts") && !strings.HasPrefix(suffix, "/portrait-")) {
+		if !ok || route == apicontract.ManagerMarketAccountWidgets ||
+			(!strings.HasPrefix(suffix, "/accounts") && !strings.HasPrefix(suffix, "/portrait-")) {
 			continue
 		}
 		count++

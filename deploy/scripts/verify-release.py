@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the exact local images selected by resolved release Compose."""
 import json
+from pathlib import Path
 import re
 import subprocess
 import sys
@@ -16,13 +17,26 @@ PURPOSES = {
 }
 
 
+def migration_head():
+    migrations = Path(__file__).resolve().parents[2] / "backend" / "migrations"
+    versions = []
+    for path in migrations.glob("*.up.sql"):
+        match = re.fullmatch(r"([0-9]{6})_.+\.up\.sql", path.name)
+        if match and path.is_file():
+            versions.append(match[1])
+    if not versions:
+        raise ValueError("release checkout has no Admin migrations")
+    return max(versions)
+
+
 def verify(manifest, config, inspect):
     if manifest.get("schemaVersion") != 1:
         raise ValueError("unsupported release manifest version")
     if manifest.get("minimumCompatibleAdminRevision") != "495cead":
         raise ValueError("minimum compatible Admin revision must be 495cead")
-    if manifest.get("migrationHead") != "000011":
-        raise ValueError("release requires migration head 000011")
+    head = migration_head()
+    if manifest.get("migrationHead") != head:
+        raise ValueError(f"release requires migration head {head}")
     revision = manifest.get("adminRevision", "")
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("adminRevision must be a full Git revision")
