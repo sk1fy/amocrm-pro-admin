@@ -11,10 +11,18 @@ test('manager login screen accepts a retry and preserves the requested section',
   test.skip(!frontend, 'requires the Managers frontend URL')
 
   const fixture = { email: 'fixture@example.invalid', password: 'fixture-password' }
+  const manager = {
+    id: 'fixture-manager',
+    email: fixture.email,
+    name: 'Менеджер',
+    grants: ['staff.manage'],
+  }
   let attempts = 0
+  let signedIn = false
   await page.route('**/api/v1/managers/**', async (route) => {
     const endpoint = new URL(route.request().url()).pathname
     if (endpoint === '/api/v1/managers/me') {
+      if (signedIn) return route.fulfill({ json: manager })
       return route.fulfill({ status: 401, json: { error: { code: 'unauthenticated' } } })
     }
     if (endpoint === '/api/v1/managers/auth/login') {
@@ -23,14 +31,8 @@ test('manager login screen accepts a retry and preserves the requested section',
       if (attempts === 1) {
         return route.fulfill({ status: 401, json: { error: { code: 'invalid_credentials' } } })
       }
-      return route.fulfill({
-        json: {
-          id: 'fixture-manager',
-          email: fixture.email,
-          name: 'Менеджер',
-          grants: ['staff.manage'],
-        },
-      })
+      signedIn = true
+      return route.fulfill({ json: manager })
     }
     return route.fulfill({ json: { items: [] } })
   })
