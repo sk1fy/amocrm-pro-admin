@@ -18,7 +18,7 @@ function url(query: string) {
 async function signIn(page: Page, email: string, query: string) {
   await page.goto(url(query))
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Пароль').fill(password)
+  await page.getByLabel('Пароль', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible()
 }

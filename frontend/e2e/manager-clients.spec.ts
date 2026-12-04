@@ -20,7 +20,7 @@ function url(search: string) {
 async function signIn(page: Page, email: string, address: string) {
   await page.goto(address)
   await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Пароль').fill(password)
+  await page.getByLabel('Пароль', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible()
 }

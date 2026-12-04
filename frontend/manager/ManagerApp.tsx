@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useState } from 'react'
 import { clearSession } from '../src/app/session'
-import { BrandLogo } from '../src/components/BrandLogo'
+import { LoginForm, LoginScreen } from '../src/components/LoginScreen'
 import { loginErrorMessage } from '../src/states/login'
 import { ManagerAccountCard } from './AccountCard'
 import { AccountCommands } from './accountCommands'
@@ -13,7 +13,6 @@ import { WidgetsPage } from './WidgetsPage'
 import { InstallationsHeading, InstallationsPage } from './InstallationsPage'
 import { useManagerLocation } from './installationsLocation'
 import { fetchManager, loginManager, logoutManager } from './session'
-import styles from './ManagerApp.module.css'
 import { StaffPage } from './StaffPage'
 import { AcceptInvitationPage } from './AcceptInvitationPage'
 import { Workspace, workspaceSection } from './Workspace'
@@ -52,16 +51,7 @@ function AuthenticatedManagerApp() {
     onSuccess: expire,
   })
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (login.kind === 'pending') return
-    const form = event.currentTarget
-    const fields = new FormData(form)
-    const email = fields.get('email')
-    const password = fields.get('password')
-    if (typeof email !== 'string' || typeof password !== 'string') return
-    const passwordInput = form.querySelector<HTMLInputElement>('[name="password"]')
-    if (passwordInput) passwordInput.value = ''
+  async function submit(email: string, password: string) {
     setLogin({ kind: 'pending' })
     try {
       const manager = await loginManager({ email, password })
@@ -180,43 +170,24 @@ function AuthenticatedManagerApp() {
   }
 
   return (
-    <main className={styles.page}>
-      <section className={styles.card} aria-labelledby="manager-heading">
-        <div className={styles.brand}>
-          <BrandLogo />
-          <span>Ракурс</span>
-        </div>
-        <h1 id="manager-heading">Кабинет менеджеров</h1>
-        {session.isPending ? (
-          <p role="status">Проверяем вход…</p>
-        ) : session.isError ? (
-          <>
-            <p role="alert">Не удалось проверить вход.</p>
-            <button type="button" onClick={() => void session.refetch()}>
-              Повторить
-            </button>
-          </>
-        ) : (
-          <form
-            className={styles.form}
-            onSubmit={(event) => void submit(event)}
-            aria-busy={login.kind === 'pending'}
-          >
-            <label>
-              Email
-              <input name="email" type="email" autoComplete="username" required />
-            </label>
-            <label>
-              Пароль
-              <input name="password" type="password" autoComplete="current-password" required />
-            </label>
-            {login.kind === 'failed' ? <p role="alert">{login.message}</p> : null}
-            <button type="submit" disabled={login.kind === 'pending'}>
-              {login.kind === 'pending' ? 'Выполняется вход…' : 'Войти'}
-            </button>
-          </form>
-        )}
-      </section>
-    </main>
+    <LoginScreen product="Рабочее пространство" heading="Кабинет менеджеров">
+      {session.isPending ? (
+        <p role="status">Проверяем вход…</p>
+      ) : session.isError ? (
+        <>
+          <p role="alert">Не удалось проверить вход.</p>
+          <button type="button" onClick={() => void session.refetch()}>
+            Повторить
+          </button>
+        </>
+      ) : (
+        <LoginForm
+          error={login.kind === 'failed' ? login.message : null}
+          pending={login.kind === 'pending'}
+          clearPasswordOnSubmit
+          onLogin={submit}
+        />
+      )}
+    </LoginScreen>
   )
 }

@@ -498,7 +498,7 @@ describe('manager installation queue', () => {
     })
 
     fireEvent.submit(screen.getByRole('form', { name: 'Фильтры установок' }))
-    await screen.findByText('Email', { selector: 'label' }, { timeout: 3_000 })
+    await screen.findByRole('textbox', { name: 'Email' }, { timeout: 3_000 })
     expect(screen.getByRole('button', { name: 'Войти' })).toBeVisible()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(new URLSearchParams(window.location.search).get('q')).toBe(accountId)
