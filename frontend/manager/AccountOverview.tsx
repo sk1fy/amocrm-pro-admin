@@ -4,6 +4,7 @@ import { StatusBadge } from '../src/components/StatusBadge'
 import { formatNull, formatTime, formatRelativeTime } from '../src/lib/format'
 import { lookupState } from '../src/states'
 import type { AccountDetail, AccountObservation } from './accountsApi'
+import { accountLicense } from './accountLicense'
 import { CommandFeedback, useAccountCommand } from './accountCommands'
 import { AccountSubscription } from './AccountSubscription'
 import { AccountForm } from './AccountForms'
@@ -15,15 +16,6 @@ export type AccountActions = {
   onExpired: () => void
   onForbidden: () => void
 }
-
-const licenseDateFormat = new Intl.DateTimeFormat('ru-RU', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  timeZone: 'Europe/Moscow',
-})
-
-const licenseCalendarDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow' })
 
 const trialDateFormat = new Intl.DateTimeFormat('ru-RU', {
   dateStyle: 'short',
@@ -357,17 +349,13 @@ export function AccountOverview({
     .filter((date): date is string => !!date)
     .sort((a, b) => Date.parse(b) - Date.parse(a))[0]
   const title = accountTitle(account)
-  const license = observedValue(account.license)
-  const licenseStatus = account.amo_license_status
-  const trialEnd =
-    licenseStatus?.state === 'trial' || licenseStatus?.state === 'expired_pending'
-      ? licenseStatus.trial_end
-      : undefined
-  const licenseDate = license?.license_until ? new Date(license.license_until) : null
-  const licenseExpired =
-    !licenseStatus &&
-    licenseDate &&
-    licenseCalendarDay.format(licenseDate) < licenseCalendarDay.format(new Date())
+  const {
+    evidence: license,
+    status: licenseStatus,
+    day: licenseDay,
+    dateLabel,
+    trialEnd,
+  } = accountLicense(account)
   const licenseError = account.license.error_code
   const activeUsers = observedValue(account.active_users)
   const editable =
@@ -435,8 +423,8 @@ export function AccountOverview({
               <dd>
                 {licenseStatus ? (
                   <StatusBadge domain="amo_license" state={licenseStatus.state} calm />
-                ) : licenseDate ? (
-                  licenseDateFormat.format(licenseDate)
+                ) : licenseDay ? (
+                  <time dateTime={licenseDay}>{dateLabel}</time>
                 ) : (
                   '—'
                 )}
@@ -446,22 +434,16 @@ export function AccountOverview({
                   Окончание{' '}
                   <time dateTime={trialEnd}>{trialDateFormat.format(new Date(trialEnd))}</time>
                 </span>
-              ) : licenseStatus?.state === 'trial' ? (
+              ) : licenseStatus?.state === 'trial' && !licenseDay ? (
                 <span className={styles.meta}>Дата окончания неизвестна</span>
-              ) : null}
-              {licenseStatus &&
-              licenseDate &&
-              (licenseStatus.state === 'paid' || licenseStatus.state === 'unknown') ? (
+              ) : licenseStatus && licenseDay ? (
                 <span className={styles.meta}>
                   {licenseStatus.state === 'paid'
                     ? 'Действует до '
                     : 'Последний срок по данным amoSTART '}
-                  <time dateTime={license?.license_until ?? undefined}>
-                    {licenseDateFormat.format(licenseDate)}
-                  </time>
+                  <time dateTime={licenseDay}>{dateLabel}</time>
                 </span>
               ) : null}
-              {licenseExpired ? <span className={styles.meta}>Лицензия истекла</span> : null}
               {license?.paid_seat_limit != null &&
               (!licenseStatus || licenseStatus.state === 'paid') ? (
                 <span className={styles.meta}>Оплаченных мест {license.paid_seat_limit}</span>

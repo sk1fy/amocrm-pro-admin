@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { isApiError } from '../src/api/client'
 import { EmptyState } from '../src/components/EmptyState'
 import { StatusBadge } from '../src/components/StatusBadge'
-import { EMPTY, formatExpiry, formatRelativeTime, formatTime } from '../src/lib/format'
+import { EMPTY, formatRelativeTime, formatTime } from '../src/lib/format'
 import { lookupState } from '../src/states'
 import {
   listAccounts,
@@ -20,6 +20,8 @@ import {
   updateAccountSearch,
 } from './accountsLocation'
 import { moscowOffset } from './accountTimeZone'
+import { accountLicense } from './accountLicense'
+import { clearFilterDateError, readFilterDates } from './accountFilterDates'
 import { ClientPortraitFilter } from './ClientPortraitFilter'
 import sharedStyles from './Accounts.module.css'
 import styles from './ClientsDirectory.module.css'
@@ -71,6 +73,7 @@ const classifications = [
   { value: 'Свободный клиент', title: 'Свободные' },
   { value: 'Клиент партнёра', title: 'Клиенты партнёров' },
   { value: 'Запрет работы', title: 'Запрет работы' },
+  { value: 'unclassified', title: 'Принадлежность не указана' },
 ] as const
 
 const renewalOptions = [
@@ -82,17 +85,10 @@ const groups = [
   { key: 'all', title: 'все аккаунты' },
   { key: 'receiving', title: 'получаем данные' },
   { key: 'no_data', title: 'нет данных' },
-  { key: 'inactive', title: 'не пользуются amoCRM' },
+  { key: 'expired', title: 'истёкшие лицензии' },
   { key: 'blocked', title: 'запрет работы' },
   { key: 'trial', title: 'пробный период amoCRM' },
 ] as const
-
-const missingLicense = 'Источник срока лицензии amoCRM не подключён'
-const licenseDate = new Intl.DateTimeFormat('ru-RU', {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-})
 
 function ClientGroups({
   overview,
@@ -108,8 +104,8 @@ function ClientGroups({
   return (
     <div className={styles.groups} role="group" aria-label="Сводка по аккаунтам">
       {groups.map(({ key, title }) => {
-        const licensedGroup = key === 'inactive' || key === 'trial'
-        const counts = licensedGroup ? undefined : overview?.[key]
+        const licensedGroup = key === 'expired' || key === 'trial'
+        const counts = overview?.[key]
         const filter = key === 'all' ? null : key
         const active = group === key
         return (
@@ -123,7 +119,6 @@ function ClientGroups({
               className={styles.groupButton}
               aria-pressed={active && classification === ''}
               disabled={!counts}
-              title={licensedGroup ? missingLicense : undefined}
               onClick={() => select(active && !classification ? null : filter, null)}
             >
               <span className={styles.groupDot} data-group={key} aria-hidden="true" />
@@ -136,7 +131,9 @@ function ClientGroups({
               <p className={styles.groupNote}>
                 {key === 'blocked'
                   ? 'Аккаунты с отметкой «Запрет работы»'
-                  : 'Нет данных о лицензии'}
+                  : key === 'expired'
+                    ? 'По подтверждённой дате окончания'
+                    : 'По данным amoCRM'}
               </p>
             ) : (
               <div className={styles.breakdown}>
@@ -205,9 +202,7 @@ function ClientTable({
           <tr>
             <th scope="col">ID amoCRM</th>
             <th scope="col">Название</th>
-            <th scope="col" title={missingLicense}>
-              amoCRM до
-            </th>
+            <th scope="col">amoCRM до</th>
             <th scope="col">Категории виджетов</th>
             <th scope="col">Активные пользователи</th>
             <th scope="col">Чей клиент</th>
@@ -222,7 +217,7 @@ function ClientTable({
             const zone = moscowOffset(account.time_zone, snapshot)
             const secondaryName =
               subdomain && name !== subdomain && name !== account.current_domain ? name : null
-            const expiry = account.license.value?.license_until
+            const license = accountLicense(account)
             const usersCheck = account.checks?.find((check) => check.component === 'users')
             const refreshed = usersCheck?.succeeded_at ?? account.active_users.observed_at
             return (
@@ -267,22 +262,31 @@ function ClientTable({
                   ) : null}
                 </td>
                 <td>
-                  {expiry ? (
-                    <>
-                      <time dateTime={expiry}>{licenseDate.format(new Date(expiry))}</time>
-                      <small
-                        className={
-                          Date.parse(expiry) <= time.getTime() ? styles.expired : undefined
-                        }
-                      >
-                        {formatExpiry(expiry, time)}
-                      </small>
-                    </>
-                  ) : (
-                    <span title={missingLicense}>{EMPTY}</span>
-                  )}
-                  {account.license.state === 'stale' ? (
-                    <StatusBadge domain="freshness" state={account.license.state} calm />
+                  {license.day ? <time dateTime={license.day}>{license.dateLabel}</time> : EMPTY}
+                  {license.status ? (
+                    <small
+                      title={
+                        license.status.observed_at
+                          ? formatTime(license.status.observed_at)
+                          : undefined
+                      }
+                    >
+                      <StatusBadge domain="amo_license" state={license.status.state} calm />
+                    </small>
+                  ) : null}
+                  {license.evidence?.tariff ? (
+                    <small aria-label="Тариф amoCRM">{license.evidence.tariff}</small>
+                  ) : null}
+                  {account.license.state !== 'fresh' || license.day || license.evidence?.tariff ? (
+                    <small
+                      title={
+                        account.license.observed_at
+                          ? 'amoSTART · ' + formatTime(account.license.observed_at)
+                          : undefined
+                      }
+                    >
+                      <StatusBadge domain="freshness" state={account.license.state} calm />
+                    </small>
                   ) : null}
                   {account.renewal_channel ? (
                     <div className={styles.renewal} data-channel={account.renewal_channel}>
@@ -352,17 +356,19 @@ export function AccountsPage({
   search,
   navigate,
   scope,
+  managerId,
   onExpired,
   onForbidden,
 }: AccountAccess & {
   search: string
   navigate: (search: string) => void
+  managerId: string
 }) {
-  const { query: params, filter, invalid } = getAccountSearch(search)
+  const { query: params, filter, filterKey, invalid } = getAccountSearch(search, managerId)
   const [portraitOpen, setPortraitOpen] = useState(false)
   const queryString = params.toString()
   const page = useQuery({
-    queryKey: [...accountsKey, scope, queryString, filter],
+    queryKey: [...accountsKey, scope, queryString, filterKey],
     queryFn: ({ signal }) => listAccounts(queryString, filter, signal),
     enabled: !invalid,
     placeholderData: keepPreviousData,
@@ -375,6 +381,8 @@ export function AccountsPage({
   const classification =
     classificationsSelected.length > 1 ? 'multiple' : (classificationsSelected[0] ?? '')
   const group = params.get('data_group') ?? 'all'
+  const licenseFrom = params.get('license_from') ?? ''
+  const licenseTo = params.get('license_to') ?? ''
   const query = params.get('q') ?? ''
   const [searchDraft, setSearchDraft] = useState({ query, value: query })
   if (searchDraft.query !== query) setSearchDraft({ query, value: query })
@@ -393,12 +401,18 @@ export function AccountsPage({
   const activeFilters = resetSearch !== new URLSearchParams(search).toString()
 
   function change(updated: Parameters<typeof updateAccountSearch>[1]) {
-    navigate(updateAccountSearch(search, { q: trimmedQuery, ...updated, cursor: null }))
+    navigate(updateAccountSearch(search, { q: trimmedQuery, ...updated, cursor: null }, managerId))
   }
 
   function searchClients(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     change({})
+  }
+
+  function applyLicenseDates(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const dates = readFilterDates(event.currentTarget)
+    if (dates) change({ license_from: dates.from || null, license_to: dates.to || null })
   }
 
   return (
@@ -440,16 +454,22 @@ export function AccountsPage({
             </svg>
           </button>
         </form>
-        <div className={styles.dates} title={missingLicense}>
+        <form
+          className={styles.dates}
+          key={licenseFrom + '/' + licenseTo}
+          onSubmit={applyLicenseDates}
+          onInput={(event) => clearFilterDateError(event.currentTarget)}
+        >
           <label>
             amoCRM до: с
-            <input aria-label="Срок amoCRM с" type="date" disabled />
+            <input aria-label="Срок amoCRM с" name="from" type="date" defaultValue={licenseFrom} />
           </label>
           <label>
             по
-            <input aria-label="Срок amoCRM по" type="date" disabled />
+            <input aria-label="Срок amoCRM по" name="to" type="date" defaultValue={licenseTo} />
           </label>
-        </div>
+          <button type="submit">Применить даты</button>
+        </form>
         <label>
           Категории виджетов
           <select
@@ -480,9 +500,11 @@ export function AccountsPage({
                 Несколько категорий
               </option>
             ) : null}
-            {classifications.map(({ value }) => (
+            {classifications.map(({ value, title }) => (
               <option key={value} value={value}>
-                {lookupState('client_classification', value).label}
+                {value === 'unclassified'
+                  ? title
+                  : lookupState('client_classification', value).label}
               </option>
             ))}
           </select>

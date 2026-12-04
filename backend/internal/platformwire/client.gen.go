@@ -1092,16 +1092,22 @@ func (e PortraitPersonRoles) Valid() bool {
 
 // Defines values for PortraitPredicateOp.
 const (
-	Eq     PortraitPredicateOp = "eq"
-	Exists PortraitPredicateOp = "exists"
-	Gte    PortraitPredicateOp = "gte"
-	In     PortraitPredicateOp = "in"
-	Lt     PortraitPredicateOp = "lt"
+	Between  PortraitPredicateOp = "between"
+	Contains PortraitPredicateOp = "contains"
+	Eq       PortraitPredicateOp = "eq"
+	Exists   PortraitPredicateOp = "exists"
+	Gte      PortraitPredicateOp = "gte"
+	In       PortraitPredicateOp = "in"
+	Lt       PortraitPredicateOp = "lt"
 )
 
 // Valid indicates whether the value is a known member of the PortraitPredicateOp enum.
 func (e PortraitPredicateOp) Valid() bool {
 	switch e {
+	case Between:
+		return true
+	case Contains:
+		return true
 	case Eq:
 		return true
 	case Exists:
@@ -1294,8 +1300,10 @@ func (e WidgetCatalogPolicyAvailability) Valid() bool {
 // Defines values for ListAccountsParamsDataGroup.
 const (
 	ListAccountsParamsDataGroupBlocked   ListAccountsParamsDataGroup = "blocked"
+	ListAccountsParamsDataGroupExpired   ListAccountsParamsDataGroup = "expired"
 	ListAccountsParamsDataGroupNoData    ListAccountsParamsDataGroup = "no_data"
 	ListAccountsParamsDataGroupReceiving ListAccountsParamsDataGroup = "receiving"
+	ListAccountsParamsDataGroupTrial     ListAccountsParamsDataGroup = "trial"
 )
 
 // Valid indicates whether the value is a known member of the ListAccountsParamsDataGroup enum.
@@ -1303,9 +1311,13 @@ func (e ListAccountsParamsDataGroup) Valid() bool {
 	switch e {
 	case ListAccountsParamsDataGroupBlocked:
 		return true
+	case ListAccountsParamsDataGroupExpired:
+		return true
 	case ListAccountsParamsDataGroupNoData:
 		return true
 	case ListAccountsParamsDataGroupReceiving:
+		return true
+	case ListAccountsParamsDataGroupTrial:
 		return true
 	default:
 		return false
@@ -1384,8 +1396,10 @@ func (e ListAccountsParamsSort) Valid() bool {
 // Defines values for SearchAccountsParamsDataGroup.
 const (
 	SearchAccountsParamsDataGroupBlocked   SearchAccountsParamsDataGroup = "blocked"
+	SearchAccountsParamsDataGroupExpired   SearchAccountsParamsDataGroup = "expired"
 	SearchAccountsParamsDataGroupNoData    SearchAccountsParamsDataGroup = "no_data"
 	SearchAccountsParamsDataGroupReceiving SearchAccountsParamsDataGroup = "receiving"
+	SearchAccountsParamsDataGroupTrial     SearchAccountsParamsDataGroup = "trial"
 )
 
 // Valid indicates whether the value is a known member of the SearchAccountsParamsDataGroup enum.
@@ -1393,9 +1407,13 @@ func (e SearchAccountsParamsDataGroup) Valid() bool {
 	switch e {
 	case SearchAccountsParamsDataGroupBlocked:
 		return true
+	case SearchAccountsParamsDataGroupExpired:
+		return true
 	case SearchAccountsParamsDataGroupNoData:
 		return true
 	case SearchAccountsParamsDataGroupReceiving:
+		return true
+	case SearchAccountsParamsDataGroupTrial:
 		return true
 	default:
 		return false
@@ -2038,8 +2056,11 @@ type AccountDetail struct {
 	FeedbackProductIds *[]openapi_types.UUID       `json:"feedback_product_ids,omitempty"`
 
 	// IdentityObservedAt Время последнего наблюдения домена, имени и часового пояса аккаунта в amoCRM.
-	IdentityObservedAt   *time.Time                `json:"identity_observed_at,omitempty"`
-	License              ObservationLicense        `json:"license"`
+	IdentityObservedAt *time.Time         `json:"identity_observed_at,omitempty"`
+	License            ObservationLicense `json:"license"`
+
+	// LicenseEndsOn Дата срока лицензии или пробного периода по Москве.
+	LicenseEndsOn        *openapi_types.Date       `json:"license_ends_on,omitempty"`
 	Note                 nullable.Nullable[string] `json:"note"`
 	PartnerName          nullable.Nullable[string] `json:"partner_name,omitempty"`
 	PreviousSubscription *AccountSubscription      `json:"previous_subscription,omitempty"`
@@ -2100,22 +2121,28 @@ type AccountSubscriptionState string
 
 // AccountSummary defines model for AccountSummary.
 type AccountSummary struct {
-	AccountId           openapi_types.UUID             `json:"account_id"`
-	ActiveProductsCount int                            `json:"active_products_count"`
-	ActiveUsers         ObservationCount               `json:"active_users"`
-	AmoAccountId        AmoID                          `json:"amo_account_id"`
-	Checks              *[]AccountCheck                `json:"checks,omitempty"`
-	Classification      nullable.Nullable[string]      `json:"classification"`
-	CurrentDomain       nullable.Nullable[string]      `json:"current_domain"`
-	DataGroup           *AccountSummaryDataGroup       `json:"data_group,omitempty"`
-	DisplayName         nullable.Nullable[string]      `json:"display_name"`
-	DomainAliases       nullable.Nullable[[]string]    `json:"domain_aliases"`
-	License             ObservationLicense             `json:"license"`
-	PartnerName         nullable.Nullable[string]      `json:"partner_name,omitempty"`
-	RenewalChannel      *AccountSummaryRenewalChannel  `json:"renewal_channel,omitempty"`
-	TimeZone            *string                        `json:"time_zone,omitempty"`
-	Version             int                            `json:"version"`
-	WidgetTariffs       *[]AccountSummaryWidgetTariffs `json:"widget_tariffs,omitempty"`
+	AccountId           openapi_types.UUID `json:"account_id"`
+	ActiveProductsCount int                `json:"active_products_count"`
+	ActiveUsers         ObservationCount   `json:"active_users"`
+	AmoAccountId        AmoID              `json:"amo_account_id"`
+
+	// AmoLicenseStatus Состояние лицензии amoCRM по наблюдениям на момент чтения Platform.
+	AmoLicenseStatus *AmoLicenseStatus           `json:"amo_license_status,omitempty"`
+	Checks           *[]AccountCheck             `json:"checks,omitempty"`
+	Classification   nullable.Nullable[string]   `json:"classification"`
+	CurrentDomain    nullable.Nullable[string]   `json:"current_domain"`
+	DataGroup        *AccountSummaryDataGroup    `json:"data_group,omitempty"`
+	DisplayName      nullable.Nullable[string]   `json:"display_name"`
+	DomainAliases    nullable.Nullable[[]string] `json:"domain_aliases"`
+	License          ObservationLicense          `json:"license"`
+
+	// LicenseEndsOn Дата срока лицензии или пробного периода по Москве.
+	LicenseEndsOn  *openapi_types.Date            `json:"license_ends_on,omitempty"`
+	PartnerName    nullable.Nullable[string]      `json:"partner_name,omitempty"`
+	RenewalChannel *AccountSummaryRenewalChannel  `json:"renewal_channel,omitempty"`
+	TimeZone       *string                        `json:"time_zone,omitempty"`
+	Version        int                            `json:"version"`
+	WidgetTariffs  *[]AccountSummaryWidgetTariffs `json:"widget_tariffs,omitempty"`
 }
 
 // AccountSummaryDataGroup defines model for AccountSummary.DataGroup.
@@ -2755,7 +2782,9 @@ type PortraitPersonRoles string
 type PortraitPredicate struct {
 	FieldId openapi_types.UUID  `json:"field_id"`
 	Op      PortraitPredicateOp `json:"op"`
-	Value   interface{}         `json:"value,omitempty"`
+
+	// Value Для поля fddde812-2f81-5bc6-befe-75368d192ec7 between принимает объект с одной или двумя включительными датами from и to по Москве. Для поля 0d6a0525-8644-5635-8e13-b8c9ad928362 contains принимает от 1 до 200 символов и ищет буквальную подстроку без учёта регистра.
+	Value interface{} `json:"value,omitempty"`
 }
 
 // PortraitPredicateOp defines model for PortraitPredicate.Op.
@@ -3060,12 +3089,20 @@ type Error503 = Error
 
 // ListAccountsParams defines parameters for ListAccounts.
 type ListAccountsParams struct {
-	Limit          *int                              `form:"limit,omitempty" json:"limit,omitempty"`
-	Cursor         *string                           `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Q              *string                           `form:"q,omitempty" json:"q,omitempty"`
-	Classification *[]string                         `form:"classification,omitempty" json:"classification,omitempty"`
-	ProductId      *openapi_types.UUID               `form:"product_id,omitempty" json:"product_id,omitempty"`
-	LicenseBefore  *time.Time                        `form:"license_before,omitempty" json:"license_before,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Classification Значение unclassified выбирает аккаунты без принадлежности.
+	Classification *[]string           `form:"classification,omitempty" json:"classification,omitempty"`
+	ProductId      *openapi_types.UUID `form:"product_id,omitempty" json:"product_id,omitempty"`
+	LicenseBefore  *time.Time          `form:"license_before,omitempty" json:"license_before,omitempty"`
+
+	// LicenseFrom Первый включительный день срока по Москве.
+	LicenseFrom *openapi_types.Date `form:"license_from,omitempty" json:"license_from,omitempty"`
+
+	// LicenseTo Последний включительный день срока по Москве.
+	LicenseTo      *openapi_types.Date               `form:"license_to,omitempty" json:"license_to,omitempty"`
 	DataGroup      *ListAccountsParamsDataGroup      `form:"data_group,omitempty" json:"data_group,omitempty"`
 	Tariff         *ListAccountsParamsTariff         `form:"tariff,omitempty" json:"tariff,omitempty"`
 	RenewalChannel *ListAccountsParamsRenewalChannel `form:"renewal_channel,omitempty" json:"renewal_channel,omitempty"`
@@ -3094,12 +3131,20 @@ type SearchAccountsJSONBody struct {
 
 // SearchAccountsParams defines parameters for SearchAccounts.
 type SearchAccountsParams struct {
-	Limit          *int                                `form:"limit,omitempty" json:"limit,omitempty"`
-	Cursor         *string                             `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Q              *string                             `form:"q,omitempty" json:"q,omitempty"`
-	Classification *[]string                           `form:"classification,omitempty" json:"classification,omitempty"`
-	ProductId      *openapi_types.UUID                 `form:"product_id,omitempty" json:"product_id,omitempty"`
-	LicenseBefore  *time.Time                          `form:"license_before,omitempty" json:"license_before,omitempty"`
+	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Classification Значение unclassified выбирает аккаунты без принадлежности.
+	Classification *[]string           `form:"classification,omitempty" json:"classification,omitempty"`
+	ProductId      *openapi_types.UUID `form:"product_id,omitempty" json:"product_id,omitempty"`
+	LicenseBefore  *time.Time          `form:"license_before,omitempty" json:"license_before,omitempty"`
+
+	// LicenseFrom Первый включительный день срока по Москве.
+	LicenseFrom *openapi_types.Date `form:"license_from,omitempty" json:"license_from,omitempty"`
+
+	// LicenseTo Последний включительный день срока по Москве.
+	LicenseTo      *openapi_types.Date                 `form:"license_to,omitempty" json:"license_to,omitempty"`
 	DataGroup      *SearchAccountsParamsDataGroup      `form:"data_group,omitempty" json:"data_group,omitempty"`
 	Tariff         *SearchAccountsParamsTariff         `form:"tariff,omitempty" json:"tariff,omitempty"`
 	RenewalChannel *SearchAccountsParamsRenewalChannel `form:"renewal_channel,omitempty" json:"renewal_channel,omitempty"`
@@ -4955,6 +5000,30 @@ func NewListAccountsRequest(server string, params *ListAccountsParams) (*http.Re
 
 		}
 
+		if params.LicenseFrom != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "license_from", *params.LicenseFrom, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.LicenseTo != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "license_to", *params.LicenseTo, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.DataGroup != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "data_group", *params.DataGroup, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -5156,6 +5225,30 @@ func NewSearchAccountsRequestWithBody(server string, params *SearchAccountsParam
 		if params.LicenseBefore != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "license_before", *params.LicenseBefore, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.LicenseFrom != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "license_from", *params.LicenseFrom, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.LicenseTo != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "license_to", *params.LicenseTo, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

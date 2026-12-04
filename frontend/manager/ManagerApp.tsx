@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { clearSession } from '../src/app/session'
 import { LoginForm, LoginScreen } from '../src/components/LoginScreen'
 import { loginErrorMessage } from '../src/states/login'
@@ -13,6 +13,7 @@ import { WidgetsPage } from './WidgetsPage'
 import { InstallationsHeading, InstallationsPage } from './InstallationsPage'
 import { useManagerLocation } from './installationsLocation'
 import { fetchManager, loginManager, logoutManager } from './session'
+import { setPortraitFilterOwner } from './portraitFilterStorage'
 import { StaffPage } from './StaffPage'
 import { AcceptInvitationPage } from './AcceptInvitationPage'
 import { Workspace, workspaceSection } from './Workspace'
@@ -38,7 +39,12 @@ function AuthenticatedManagerApp() {
     queryFn: ({ signal }) => fetchManager(signal),
   })
   const [login, setLogin] = useState<LoginState>({ kind: 'idle' })
+  const managerId = session.isSuccess ? (session.data?.id ?? null) : undefined
+  useEffect(() => {
+    if (managerId !== undefined) setPortraitFilterOwner(managerId)
+  }, [managerId])
   const expire = useCallback(() => {
+    setPortraitFilterOwner(null)
     clearSession(client)
     client.setQueryData(sessionKey, null)
     setLogin({ kind: 'idle' })
@@ -55,6 +61,7 @@ function AuthenticatedManagerApp() {
     setLogin({ kind: 'pending' })
     try {
       const manager = await loginManager({ email, password })
+      setPortraitFilterOwner(null)
       clearSession(client)
       client.setQueryData(sessionKey, manager)
       setLogin({ kind: 'idle' })
@@ -151,6 +158,7 @@ function AuthenticatedManagerApp() {
             <AccountsPage
               {...location}
               scope={scope}
+              managerId={manager.id}
               onExpired={expire}
               onForbidden={checkGrants}
             />

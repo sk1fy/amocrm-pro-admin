@@ -179,24 +179,6 @@
 
 .dates input {
   width: 8.5rem;
-  color: var(--color-muted);
-  background: var(--color-surface-2);
-  cursor: not-allowed;
-}
-
-.dates input:disabled::-webkit-datetime-edit {
-  opacity: 0;
-}
-
-.dates input:disabled {
-  position: relative;
-}
-
-.dates input:disabled::before {
-  position: absolute;
-  left: 10px;
-  content: 'дд.мм.гггг';
-  pointer-events: none;
 }
 
 .search {
@@ -342,10 +324,6 @@
   display: block;
   color: var(--color-subtle);
   font-size: 13px;
-}
-
-.table .expired {
-  color: var(--tone-error);
 }
 
 .zone {

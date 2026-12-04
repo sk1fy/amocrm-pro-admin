@@ -7,11 +7,13 @@ import {
   getAccountLocation,
   getAccountSearch,
   listSearch,
+  portraitTextField,
   ratingField,
   updateAccountSearch,
 } from './accountsLocation'
 import { defaultSubscriptionEnd } from './AccountSubscription'
 import { ManagerApp } from './ManagerApp'
+import { setPortraitFilterOwner } from './portraitFilterStorage'
 
 const account = '661cf98b-8df1-42cc-beb4-443745c9a1c5'
 const path = '/api/v1/managers/accounts/' + account
@@ -130,6 +132,28 @@ it('keeps list and card navigation state separate and forwards the same portrait
   const legacyAudit = 'section=clients&clients_q=pilot&account=' + account + '&tab=audit'
   expect(getAccountLocation(legacyAudit)).toMatchObject({ id: account, tab: 'widgets' })
   expect(listSearch(legacyAudit)).toBe('section=clients&clients_q=pilot')
+})
+
+it('resolves text search only for its storage owner and clears it on identity change', () => {
+  const filter = JSON.stringify({
+    condition: { field_id: portraitTextField, op: 'contains', value: 'Служебная заметка' },
+  })
+  const search = updateAccountSearch('section=clients', { portrait: filter }, 'original')
+  try {
+    expect(new URLSearchParams(search).has('clients_portrait')).toBe(false)
+    expect(getAccountSearch(search, 'original').filter).toBe(filter)
+    expect(getAccountSearch(search, 'replacement').invalid).toBe(true)
+    expect(
+      getAccountSearch(new URLSearchParams({ clients_portrait: filter }).toString(), 'original')
+        .invalid,
+    ).toBe(true)
+    setPortraitFilterOwner('replacement')
+    expect(getAccountSearch(search, 'original').invalid).toBe(true)
+    setPortraitFilterOwner('original')
+    expect(getAccountSearch(search, 'original').invalid).toBe(true)
+  } finally {
+    setPortraitFilterOwner(null)
+  }
 })
 
 it('applies the group and classification from a card row, then clears only the classification from the card heading', async () => {
@@ -452,6 +476,25 @@ it.each([
     expect(screen.queryByText('Оплата подтверждена')).not.toBeInTheDocument()
   },
 )
+
+it('does not format a local trial date beyond year 9999', async () => {
+  managerCard(
+    () => Response.error(),
+    () => ({
+      version: 1,
+      note: null,
+      amo_license_status: {
+        state: 'trial',
+        source: 'widget',
+        observed_at: '2026-11-26T15:00:00Z',
+        trial_end: '9999-12-31T23:59:59Z',
+      },
+    }),
+  )
+  expect(await screen.findByText('Пробный период')).toBeVisible()
+  expect(screen.getByText('Дата окончания неизвестна')).toBeVisible()
+  expect(screen.queryByText(/10000|9999/)).not.toBeInTheDocument()
+})
 
 it('confirms or cancels a status change without asking for a reason', async () => {
   let changed = false
