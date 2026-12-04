@@ -504,6 +504,7 @@ paths:
       - name: classification
         in: query
         required: false
+        description: Значение unclassified выбирает аккаунты без принадлежности.
         schema:
           type: array
           items:
@@ -517,7 +518,7 @@ paths:
       - name: data_group
         in: query
         required: false
-        schema: {type: string, enum: [receiving, no_data, blocked]}
+        schema: {type: string, enum: [receiving, no_data, blocked, trial, expired]}
       - name: tariff
         in: query
         required: false
@@ -532,6 +533,16 @@ paths:
         schema:
           type: string
           format: date-time
+      - name: license_from
+        in: query
+        required: false
+        description: Первый включительный день срока по Москве.
+        schema: {type: string, format: date}
+      - name: license_to
+        in: query
+        required: false
+        description: Последний включительный день срока по Москве.
+        schema: {type: string, format: date}
       - name: active_users_min
         in: query
         required: false
@@ -613,6 +624,7 @@ paths:
       - name: classification
         in: query
         required: false
+        description: Значение unclassified выбирает аккаунты без принадлежности.
         schema:
           type: array
           items:
@@ -626,7 +638,7 @@ paths:
       - name: data_group
         in: query
         required: false
-        schema: {type: string, enum: [receiving, no_data, blocked]}
+        schema: {type: string, enum: [receiving, no_data, blocked, trial, expired]}
       - name: tariff
         in: query
         required: false
@@ -641,6 +653,16 @@ paths:
         schema:
           type: string
           format: date-time
+      - name: license_from
+        in: query
+        required: false
+        description: Первый включительный день срока по Москве.
+        schema: {type: string, format: date}
+      - name: license_to
+        in: query
+        required: false
+        description: Последний включительный день срока по Москве.
+        schema: {type: string, format: date}
       - name: active_users_min
         in: query
         required: false
@@ -4927,6 +4949,8 @@ components:
           minimum: 0
         license:
           $ref: '#/components/schemas/ManagerObservationLicense'
+        amo_license_status: {$ref: '#/components/schemas/ManagerAmoLicenseStatus'}
+        license_ends_on: {type: string, format: date, description: Дата срока лицензии или пробного периода по Москве.}
         active_users:
           $ref: '#/components/schemas/ManagerObservationCount'
         version:
@@ -5084,7 +5108,14 @@ components:
           - exists
           - lt
           - gte
-        value: {}
+          - between
+          - contains
+        value:
+          description: >-
+            Для поля fddde812-2f81-5bc6-befe-75368d192ec7 between принимает объект
+            с одной или двумя включительными датами from и to по Москве.
+            Для поля 0d6a0525-8644-5635-8e13-b8c9ad928362 contains принимает
+            от 1 до 200 символов и ищет буквальную подстроку без учёта регистра.
       required:
       - field_id
       - op
@@ -5190,6 +5221,7 @@ components:
         amostart:
           $ref: '#/components/schemas/ManagerObservationDate'
         amo_license_status: {$ref: '#/components/schemas/ManagerAmoLicenseStatus'}
+        license_ends_on: {type: string, format: date, description: Дата срока лицензии или пробного периода по Москве.}
         capabilities:
           type: array
           items:

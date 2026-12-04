@@ -2,9 +2,16 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { useEffect, useId, useRef, type FormEvent } from 'react'
 import { accountsKey, ReadFailure, useAccountAccessError, type AccountAccess } from './AccountsPage'
 import { listNiches } from './accountsApi'
-import { nicheField, ratingField } from './accountsLocation'
+import {
+  nicheField,
+  portraitDateField,
+  portraitTextField,
+  ratingField,
+  readPortraitDateRange,
+} from './accountsLocation'
 import { isUUID, record } from './installationsApi'
 import { maturitySignals } from './portraitSignals'
+import { clearFilterDateError, readFilterDates } from './accountFilterDates'
 import styles from './ClientsDirectory.module.css'
 
 type Criteria = {
@@ -12,6 +19,9 @@ type Criteria = {
   niche?: string
   signal?: string
   answer?: string
+  from?: string
+  to?: string
+  text?: string
 }
 
 function editableCriteria(filter: string | null): Criteria | null {
@@ -27,6 +37,20 @@ function editableCriteria(filter: string | null): Criteria | null {
       criteria.rating = String(value)
     } else if (id === nicheField && op === 'eq' && isUUID(value) && !criteria.niche) {
       criteria.niche = value
+    } else if (id === portraitDateField && op === 'between' && !criteria.from && !criteria.to) {
+      const range = readPortraitDateRange(value)
+      if (!range) return null
+      criteria.from = range.from
+      criteria.to = range.to
+    } else if (
+      id === portraitTextField &&
+      op === 'contains' &&
+      typeof value === 'string' &&
+      value.trim() &&
+      Array.from(value).length <= 200 &&
+      !criteria.text
+    ) {
+      criteria.text = value
     } else if (
       typeof id === 'string' &&
       maturitySignals.some(([signal]) => signal === id) &&
@@ -45,7 +69,11 @@ function editableCriteria(filter: string | null): Criteria | null {
 
 function portraitFilter(criteria: Criteria) {
   const conditions: {
-    condition: { field_id: string; op: string; value: string | number | boolean }
+    condition: {
+      field_id: string
+      op: string
+      value: string | number | boolean | { from?: string; to?: string }
+    }
   }[] = []
   if (criteria.rating) {
     conditions.push({
@@ -62,6 +90,20 @@ function portraitFilter(criteria: Criteria) {
         op: criteria.answer === 'unknown' ? 'exists' : 'eq',
         value: criteria.answer === 'true',
       },
+    })
+  }
+  if (criteria.from || criteria.to) {
+    conditions.push({
+      condition: {
+        field_id: portraitDateField,
+        op: 'between',
+        value: { from: criteria.from || undefined, to: criteria.to || undefined },
+      },
+    })
+  }
+  if (criteria.text) {
+    conditions.push({
+      condition: { field_id: portraitTextField, op: 'contains', value: criteria.text },
     })
   }
   if (!conditions.length) return null
@@ -83,7 +125,6 @@ export function ClientPortraitFilter({
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descriptionId = useId()
-  const unavailableId = useId()
 
   useEffect(() => {
     const node = dialog.current
@@ -114,6 +155,8 @@ export function ClientPortraitFilter({
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const dates = readFilterDates(event.currentTarget)
+    if (!dates) return
     const fields = new FormData(event.currentTarget)
     applyFilter(
       portraitFilter({
@@ -121,6 +164,8 @@ export function ClientPortraitFilter({
         niche: String(fields.get('niche') ?? ''),
         signal: String(fields.get('signal') ?? ''),
         answer: String(fields.get('answer') ?? ''),
+        text: String(fields.get('text') ?? '').trim(),
+        ...dates,
       }),
     )
   }
@@ -136,7 +181,7 @@ export function ClientPortraitFilter({
       <header className={styles.portraitHeader}>
         <div>
           <h2 id={titleId}>Клиенты по портрету</h2>
-          <p id={descriptionId}>Фильтр по темам, нише и рейтингу клиента</p>
+          <p id={descriptionId}>Фильтр по темам, датам, тексту, нише и рейтингу клиента</p>
         </div>
         <button
           type="button"
@@ -155,7 +200,7 @@ export function ClientPortraitFilter({
           </svg>
         </button>
       </header>
-      <form onSubmit={submit}>
+      <form onSubmit={submit} onInput={(event) => clearFilterDateError(event.currentTarget)}>
         <div className={styles.portraitForm}>
           {filter && !current ? <p>Новые условия заменят текущий фильтр.</p> : null}
           <div className={styles.portraitPair}>
@@ -182,15 +227,15 @@ export function ClientPortraitFilter({
           <div className={styles.portraitPair}>
             <label>
               Дата отметки или аудита с
-              <input type="date" disabled aria-describedby={unavailableId} />
+              <input type="date" name="from" defaultValue={current?.from} />
             </label>
             <label>
               По
               <input
                 type="date"
+                name="to"
                 aria-label="Дата отметки или аудита по"
-                disabled
-                aria-describedby={unavailableId}
+                defaultValue={current?.to}
               />
             </label>
           </div>
@@ -238,12 +283,12 @@ export function ClientPortraitFilter({
             Текст в заметках, паспорте и аудитах
             <input
               type="search"
+              name="text"
               placeholder="Например, Tilda"
-              disabled
-              aria-describedby={unavailableId}
+              maxLength={200}
+              defaultValue={current?.text}
             />
           </label>
-          <p id={unavailableId}>Фильтр по датам и поиск по заметкам пока недоступны.</p>
         </div>
         <footer className={styles.portraitActions}>
           {filter ? (

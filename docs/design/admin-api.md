@@ -410,9 +410,15 @@ Origin кабинета, `X-Requested-With: admin-ui`, UUID в `Idempotency-Key`
 | `POST /portrait-niches`, `PATCH /portrait-niches/{id}`, `POST /portrait-niches/{id}/merge` | `configuration.manage` | Созданная, изменённая или оставшаяся после объединения ниша и `ETag` |
 | `DELETE /portrait-niches/{id}` | `configuration.manage` | `204` после подтверждённого удаления |
 
-Список и поиск поддерживают фильтры P01, включая дерево условий
-`portrait_filter` в теле `POST /accounts/search`. Поиск требует Origin
-кабинета и `X-Requested-With: admin-ui` и сохраняет семантику чтения.
+Список и поиск поддерживают дерево условий `portrait_filter` в теле
+`POST /accounts/search`. `between` задаёт одну или обе включительные
+границы даты отметки или аудита. `contains` задаёт буквальный поиск
+в тексте портрета. Поиск требует Origin кабинета и
+`X-Requested-With: admin-ui` и сохраняет семантику чтения.
+
+`license_from` и `license_to` ограничивают общий для списка и карточки
+`license_ends_on` включительными днями по Москве. Оба маршрута списка
+принимают `data_group=trial|expired` и `classification=unclassified`.
 
 Запрос на обновление отчёта по звонкам использует пустое тело и
 `Idempotency-Key`. Опрос идёт по адресу из `Location` с правами

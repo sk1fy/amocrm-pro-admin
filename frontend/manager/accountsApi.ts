@@ -81,6 +81,14 @@ function parseLicense(raw: unknown) {
   }
 }
 
+export function isCalendarDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) {
+    return false
+  }
+  const parsed = new Date(value + 'T00:00:00Z')
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+}
+
 const dataGroups = ['receiving', 'no_data', 'blocked'] as const
 export const widgetCategories = ['FREE', 'TOP', 'PRO'] as const
 const widgetTariffs = [...widgetCategories, 'trial'] as const
@@ -149,6 +157,10 @@ function parseAccountSummary(raw: unknown) {
     ),
     active_products_count: integer(item.active_products_count, 0),
     license: parseObservation(item.license, parseLicense),
+    amo_license_status: optional(item.amo_license_status, parseAmoLicenseStatus),
+    license_ends_on: optional(item.license_ends_on, (value) =>
+      isCalendarDate(value) ? value : invalid(),
+    ),
     active_users: parseObservation(item.active_users, (value) => integer(value, 0)),
     version: integer(item.version, 1),
   }
@@ -175,6 +187,8 @@ function parseOverview(raw: unknown) {
     receiving: parseOverviewGroup(overview.receiving),
     no_data: parseOverviewGroup(overview.no_data),
     blocked: parseOverviewGroup(overview.blocked),
+    trial: optional(overview.trial, parseOverviewGroup),
+    expired: optional(overview.expired, parseOverviewGroup),
   }
 }
 export type AccountOverviewCounts = ReturnType<typeof parseOverview>
@@ -220,7 +234,6 @@ function parseAccount(raw: unknown) {
     region: nullable(item.region, text),
     time_zone: nullable(item.time_zone, text),
     amostart: parseObservation(item.amostart, date),
-    amo_license_status: optional(item.amo_license_status, parseAmoLicenseStatus),
     capabilities: array(item.capabilities, (value) => {
       const capability = record(value)
       return { action: text(capability.action), allowed: boolean(capability.allowed) }

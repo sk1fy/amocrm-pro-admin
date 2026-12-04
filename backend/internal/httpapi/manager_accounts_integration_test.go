@@ -76,6 +76,9 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 			"account_id": accountID, "amo_account_id": "9007199254740993", "current_domain": "fixture.amocrm.test",
 			"domain_aliases": nil, "display_name": "Fixture account", "classification": nil, "active_products_count": 1,
 			"version": 2, "license": map[string]any{"state": "unsupported", "source": "amo"},
+			"license_ends_on": auditDay,
+			"amo_license_status": map[string]any{"state": "expired_pending", "source": "widget",
+				"observed_at": now.Add(-time.Hour), "trial_end": now.Add(-time.Minute)},
 			"active_users": map[string]any{"state": "unknown", "source": "amo"},
 		}
 	}
@@ -83,8 +86,6 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 		data := summary()
 		data["note"], data["region"], data["time_zone"] = "saved", nil, nil
 		data["amostart"] = map[string]any{"state": "unsupported", "source": "amo"}
-		data["amo_license_status"] = map[string]any{"state": "expired_pending", "source": "widget",
-			"observed_at": now.Add(-time.Hour), "trial_end": now.Add(-time.Minute)}
 		data["capabilities"] = []any{}
 		return data
 	}
@@ -119,8 +120,24 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 				if _, err := pool.Exec(r.Context(), "UPDATE employees SET manager_grants_version=manager_grants_version+1 WHERE id=$1", reader.ID); err != nil {
 					t.Error(err)
 				}
-			} else if q != "account" || r.URL.Query().Get("limit") != "1" || len(r.URL.Query()["classification"]) != 2 {
+			} else if filters := r.URL.Query(); q != "account" || filters.Get("limit") != "1" ||
+				len(filters["classification"]) != 2 || filters["classification"][1] != "unclassified" ||
+				filters.Get("data_group") != "expired" || filters.Get("license_from") != auditDay ||
+				filters.Get("license_to") != "2026-10-31" {
 				t.Errorf("dropped confirmed filters: %s", r.URL.RawQuery)
+			}
+			if path == "/accounts/search" {
+				var body struct {
+					Filter struct {
+						And []struct {
+							Condition struct{ Op string } `json:"condition"`
+						} `json:"and"`
+					} `json:"portrait_filter"`
+				}
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil || len(body.Filter.And) != 2 ||
+					body.Filter.And[0].Condition.Op != "between" || body.Filter.And[1].Condition.Op != "contains" {
+					t.Error("portrait date/text clauses were not delivered to Platform")
+				}
 			}
 			httpx.WriteJSON(w, http.StatusOK, map[string]any{
 				"items": []any{summary()}, "next_cursor": "sample-cursor", "snapshot_at": now,
@@ -296,12 +313,18 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 		}
 		return res
 	}
-	const filters = "?q=account&limit=1&classification=one&classification=two"
+	const filters = "?q=account&limit=1&classification=one&classification=unclassified&data_group=expired&license_from=" + auditDay + "&license_to=2026-10-31"
 	browserList := call(http.MethodGet, "/accounts"+filters, readerCookie, "", uuid.Nil, "", false, http.StatusOK)
-	if !strings.Contains(browserList.Body.String(), `"summary":{"total":2}`) || !strings.Contains(browserList.Body.String(), `"backend":"platform"`) {
+	if !strings.Contains(browserList.Body.String(), `"summary":{"total":2}`) ||
+		!strings.Contains(browserList.Body.String(), `"backend":"platform"`) ||
+		!strings.Contains(browserList.Body.String(), `"license_ends_on":"`+auditDay+`"`) ||
+		!strings.Contains(browserList.Body.String(), `"state":"expired_pending"`) {
 		t.Fatalf("account list lost authoritative totals or source: %s", browserList.Body.String())
 	}
-	searchBody := `{"portrait_filter":{"condition":{"field_id":"` + uuid.NewString() + `","op":"exists"}}}`
+	const searchBody = `{"portrait_filter":{"and":[
+	  {"condition":{"field_id":"fddde812-2f81-5bc6-befe-75368d192ec7","op":"between","value":{"from":"2026-10-01"}}},
+	  {"condition":{"field_id":"0d6a0525-8644-5635-8e13-b8c9ad928362","op":"contains","value":"Tilda"}}
+	]}}`
 	call(http.MethodPost, "/accounts/search"+filters, readerCookie, searchBody, uuid.Nil, "", false, http.StatusForbidden)
 	call(http.MethodPost, "/accounts/search"+filters, readerCookie, searchBody, uuid.Nil, "", true, http.StatusOK)
 	var intents int

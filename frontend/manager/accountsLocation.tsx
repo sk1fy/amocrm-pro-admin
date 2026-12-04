@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { isUUID, record } from './installationsApi'
-import { isAccountId } from './accountsApi'
+import { isAccountId, isCalendarDate } from './accountsApi'
+import { readPortraitFilter, storePortraitFilter } from './portraitFilterStorage'
 
 export const accountTabs = {
   widgets: 'Наши виджеты',
@@ -109,6 +110,8 @@ const accountFilters = [
   'tariff',
   'renewal_channel',
   'product_id',
+  'license_from',
+  'license_to',
   'active_users_min',
   'active_users_max',
   'sort',
@@ -121,8 +124,23 @@ type Updates = Partial<Record<Filter, string | string[] | null>>
 
 export const ratingField = '99a241de-d761-526b-bd53-184170aa88f2'
 export const nicheField = '31f2f50b-f168-5fa5-ae3a-edfa6aed7f49'
+export const portraitDateField = 'fddde812-2f81-5bc6-befe-75368d192ec7'
+export const portraitTextField = '0d6a0525-8644-5635-8e13-b8c9ad928362'
 
-function validFilter(value: unknown, depth: number, budget: { leaves: number }): boolean {
+type PortraitFilterBudget = { leaves: number; hasPrivateText: boolean }
+
+export function readPortraitDateRange(value: unknown): { from?: string; to?: string } | null {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
+  const range = value as Record<string, unknown>
+  const { from, to } = range
+  if (Object.keys(range).some((key) => key !== 'from' && key !== 'to')) return null
+  if (from !== undefined && !isCalendarDate(from)) return null
+  if (to !== undefined && !isCalendarDate(to)) return null
+  if ((!from && !to) || (from && to && from > to)) return null
+  return { from, to }
+}
+
+function validFilter(value: unknown, depth: number, budget: PortraitFilterBudget): boolean {
   if (depth > 3) return false
   const node = record(value)
   if (Object.keys(node).length !== 1) return false
@@ -136,41 +154,88 @@ function validFilter(value: unknown, depth: number, budget: { leaves: number }):
   }
   const predicate = record(node.condition)
   budget.leaves += 1
-  return (
-    budget.leaves <= 30 &&
-    Object.keys(predicate).every((key) => ['field_id', 'op', 'value'].includes(key)) &&
-    isUUID(predicate.field_id) &&
-    typeof predicate.op === 'string' &&
-    ['eq', 'in', 'exists', 'lt', 'gte'].includes(predicate.op)
+  if (
+    budget.leaves > 30 ||
+    !Object.keys(predicate).every((key) => ['field_id', 'op', 'value'].includes(key)) ||
+    !isUUID(predicate.field_id) ||
+    typeof predicate.op !== 'string'
   )
+    return false
+
+  if (predicate.field_id === portraitDateField) {
+    return predicate.op === 'between' && readPortraitDateRange(predicate.value) !== null
+  }
+  if (predicate.field_id === portraitTextField) {
+    budget.hasPrivateText = true
+    const term = predicate.value
+    return (
+      predicate.op === 'contains' &&
+      typeof term === 'string' &&
+      !!term.trim() &&
+      !term.includes('\0') &&
+      Array.from(term).length <= 200
+    )
+  }
+  return ['eq', 'in', 'exists', 'lt', 'gte'].includes(predicate.op)
 }
 
-export function getAccountSearch(search: string) {
+function inspectPortraitFilter(filter: string) {
+  try {
+    const budget = { leaves: 0, hasPrivateText: false }
+    if (filter.length <= 4000 && validFilter(JSON.parse(filter), 1, budget)) return budget
+  } catch {
+    // Reject malformed portal links before sending a request.
+  }
+  return null
+}
+
+export function getAccountSearch(search: string, managerId?: string) {
   const params = new URLSearchParams(search)
   const query = new URLSearchParams()
   for (const key of accountFilters) {
     if (key === 'portrait') continue
     for (const value of params.getAll('clients_' + key)) query.append(key, value)
   }
-  const filter = params.get('clients_portrait')
-  if (!filter) return { query, filter: null, invalid: false }
-  try {
-    if (filter.length <= 4000 && validFilter(JSON.parse(filter), 1, { leaves: 0 })) {
-      return { query, filter, invalid: false }
+  const raw = params.getAll('clients_portrait')
+  const references = params.getAll('clients_portrait_ref')
+  if (references.length > 0) {
+    const reference = references[0]
+    if (references.length === 1 && raw.length === 0) {
+      const filter = readPortraitFilter(managerId, reference)
+      if (filter && inspectPortraitFilter(filter)?.hasPrivateText) {
+        return { query, filter, filterKey: reference, invalid: false }
+      }
     }
-  } catch {
-    // Reject malformed portal links before sending a request.
+  } else if (raw.length === 0 || (raw.length === 1 && !raw[0])) {
+    return { query, filter: null, filterKey: null, invalid: false }
+  } else if (raw.length === 1) {
+    const filter = inspectPortraitFilter(raw[0])
+    if (filter && !filter.hasPrivateText) {
+      return { query, filter: raw[0], filterKey: raw[0], invalid: false }
+    }
   }
-  return { query, filter: null, invalid: true }
+  return { query, filter: null, filterKey: null, invalid: true }
 }
 
-export function updateAccountSearch(search: string, updates: Updates) {
+export function updateAccountSearch(search: string, updates: Updates, managerId?: string) {
   const params = new URLSearchParams(search)
   for (const key of accountFilters) {
     const value = updates[key]
     if (value === undefined) continue
     const name = 'clients_' + key
     params.delete(name)
+    if (key === 'portrait') {
+      params.delete('clients_portrait_ref')
+      if (typeof value !== 'string' || value === '') continue
+      const inspected = inspectPortraitFilter(value)
+      if (inspected && !inspected.hasPrivateText) params.set(name, value)
+      else
+        params.set(
+          'clients_portrait_ref',
+          storePortraitFilter(inspected ? managerId : undefined, value),
+        )
+      continue
+    }
     if (Array.isArray(value)) {
       for (const item of value) if (item) params.append(name, item)
     } else if (value) params.set(name, value)
@@ -183,5 +248,6 @@ export function resetAccountSearch(search: string) {
   for (const key of accountFilters) {
     if (key !== 'limit') params.delete('clients_' + key)
   }
+  params.delete('clients_portrait_ref')
   return params.toString()
 }
