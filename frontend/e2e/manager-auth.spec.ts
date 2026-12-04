@@ -4,6 +4,59 @@ const origin = process.env.E2E_MANAGER_ORIGIN ?? ''
 const email = process.env.E2E_MANAGER_EMAIL ?? ''
 const password = process.env.E2E_MANAGER_PASSWORD ?? ''
 
+test('manager login screen accepts a retry and preserves the requested section', async ({
+  page,
+}) => {
+  const frontend = process.env.E2E_MANAGER_FRONTEND_URL
+  test.skip(!frontend, 'requires the Managers frontend URL')
+
+  const fixture = { email: 'fixture@example.invalid', password: 'fixture-password' }
+  let attempts = 0
+  await page.route('**/api/v1/managers/**', async (route) => {
+    const endpoint = new URL(route.request().url()).pathname
+    if (endpoint === '/api/v1/managers/me') {
+      return route.fulfill({ status: 401, json: { error: { code: 'unauthenticated' } } })
+    }
+    if (endpoint === '/api/v1/managers/auth/login') {
+      expect(route.request().postDataJSON()).toEqual(fixture)
+      attempts++
+      if (attempts === 1) {
+        return route.fulfill({ status: 401, json: { error: { code: 'invalid_credentials' } } })
+      }
+      return route.fulfill({
+        json: {
+          id: 'fixture-manager',
+          email: fixture.email,
+          name: 'Менеджер',
+          grants: ['staff.manage'],
+        },
+      })
+    }
+    return route.fulfill({ json: { items: [] } })
+  })
+
+  const destination = new URL('/managers?section=staff', frontend).href
+  await page.goto(destination)
+  await expect(page.getByRole('heading', { name: 'Кабинет менеджеров' })).toBeVisible()
+  const passwordField = page.getByLabel('Пароль', { exact: true })
+  const submit = page.getByRole('button', { name: 'Войти', exact: true })
+  await page.getByLabel('Email', { exact: true }).fill(fixture.email)
+  await passwordField.fill(fixture.password)
+  await page.getByRole('button', { name: 'Показать пароль' }).click()
+  await expect(passwordField).toHaveAttribute('type', 'text')
+  await page.getByRole('button', { name: 'Скрыть пароль' }).click()
+  await expect(passwordField).toHaveAttribute('type', 'password')
+  await submit.click()
+  await expect(page.getByRole('alert')).toHaveText('Неверный email или пароль')
+  await expect(passwordField).toHaveValue('')
+
+  await passwordField.fill(fixture.password)
+  await submit.click()
+  await expect(page.getByRole('button', { name: 'Выйти', exact: true })).toBeVisible()
+  await expect(page).toHaveURL(destination)
+  expect(attempts).toBe(2)
+})
+
 test('manager direct links require an active authenticated session', async ({ page }) => {
   test.skip(!origin || !email || !password, 'requires the running manager artifact and test staff')
 
