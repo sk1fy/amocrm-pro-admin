@@ -22,7 +22,7 @@ async function signIn(page: Page, address: string, url: URL) {
   await expect(page.getByRole('heading', { name: 'Кабинет менеджеров' })).toBeVisible()
   await expect(page.getByRole('table')).toHaveCount(0)
   await page.getByLabel('Email').fill(address)
-  await page.getByLabel('Пароль').fill(password)
+  await page.getByLabel('Пароль', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Войти', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible()
   await expect(page).toHaveURL(url.href)

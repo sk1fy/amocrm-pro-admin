@@ -14,18 +14,6 @@
   background: var(--color-surface);
 }
 
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-weight: 700;
-}
-
-.brand svg {
-  width: 2rem;
-  height: 2rem;
-}
-
 .card h1 {
   margin: 1.25rem 0 0.75rem;
 }

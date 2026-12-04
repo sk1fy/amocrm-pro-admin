@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from '@tanstack/react-router'
 import { BrandLogo } from '../src/components/BrandLogo'
-import styles from '../src/features/auth/LoginPage.module.css'
+import styles from '../src/components/LoginScreen.module.css'
 import chooser from './chooser.module.css'
 
 type Workspace = 'core-admin' | 'managers' | 'partners'
