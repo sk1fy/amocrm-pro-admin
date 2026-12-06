@@ -122,10 +122,14 @@ func readManagerMarket(r *http.Request, route apicontract.Route, store *managerm
 		if !ok {
 			return nil, managermarket.ErrInvalid
 		}
-		list, err := marketList(query)
+		list, err := marketList(query, "revision", "as_of")
 		if err != nil {
 			return nil, err
 		}
-		return store.ForAccount(r.Context(), id, list)
+		snapshot, err := requestedMarketSnapshot(query)
+		if err != nil {
+			return nil, err
+		}
+		return store.ForAccountSnapshot(r.Context(), id, snapshot, list)
 	}
 }

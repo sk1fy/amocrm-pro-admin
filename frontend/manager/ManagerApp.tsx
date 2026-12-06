@@ -153,7 +153,13 @@ function AuthenticatedManagerApp() {
               onForbidden={checkGrants}
             />
           ) : section === 'market' ? (
-            <MarketPage {...location} scope={scope} onExpired={expire} onForbidden={checkGrants} />
+            <MarketPage
+              {...location}
+              scope={scope}
+              canConfigure={manager.grants.includes('configuration.manage')}
+              onExpired={expire}
+              onForbidden={checkGrants}
+            />
           ) : clients ? (
             <AccountsPage
               {...location}

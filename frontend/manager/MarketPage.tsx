@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FormEvent, ReactNode } from 'react'
+import { MarketSettings } from './MarketSettings'
 import { isApiError } from '../src/api/client'
 import { StatusBadge } from '../src/components/StatusBadge'
 import { formatTime } from '../src/lib/format'
@@ -155,12 +156,19 @@ function PaginationLink({
   )
 }
 
-export function MarketPage(props: Props) {
+export function MarketPage(props: Props & { canConfigure: boolean }) {
   const code = new URLSearchParams(props.search).get('market_widget')
   return code ? <MarketAccounts {...props} code={code} /> : <MarketCatalogPage {...props} />
 }
 
-function MarketCatalogPage({ search, navigate, scope, onExpired, onForbidden }: Props) {
+function MarketCatalogPage({
+  search,
+  navigate,
+  scope,
+  onExpired,
+  onForbidden,
+  canConfigure,
+}: Props & { canConfigure: boolean }) {
   const query = apiQuery(search, catalogFilters)
   const data = useQuery({
     queryKey: [...marketKey, scope, 'catalog', query.toString()],
@@ -186,7 +194,10 @@ function MarketCatalogPage({ search, navigate, scope, onExpired, onForbidden }: 
   const first = marketSearch(search, { cursor: null })
   return (
     <section className={styles.page}>
-      <h1>amoМаркет</h1>
+      <div className={styles.heading}>
+        <h1>amoМаркет</h1>
+        {canConfigure ? <MarketSettings {...{ scope, onExpired, onForbidden }} /> : null}
+      </div>
       <p className={styles.meta}>Виджеты из amoМаркета, которые наблюдались у клиентов.</p>
       <form className={styles.filters} key={first} onSubmit={apply} aria-label="Фильтры amoМаркета">
         <label>
@@ -366,7 +377,10 @@ function MarketAccounts({
                   <tr key={account.id}>
                     <th scope="row">
                       <ManagerLink
-                        search={accountSearch(search, account.id, 'market_widgets')}
+                        search={marketSearch(accountSearch(search, account.id, 'market_widgets'), {
+                          account_revision: String(result.data.revision),
+                          account_as_of: result.data.asOf,
+                        })}
                         navigate={navigate}
                       >
                         {account.name}
@@ -407,66 +421,79 @@ export function AccountMarketWidgets({
   onExpired,
   onForbidden,
 }: Props & { id: string }) {
-  const cursor = new URLSearchParams(search).get('market_account_cursor') ?? ''
+  const params = new URLSearchParams(search)
+  const cursor = params.get('market_account_cursor') ?? ''
+  const revision = params.get('market_account_revision')
+  const asOf = params.get('market_account_as_of')
+  const query = new URLSearchParams()
+  if (cursor) query.set('cursor', cursor)
+  if (revision && asOf) {
+    query.set('revision', revision)
+    query.set('as_of', asOf)
+  }
   const result = useQuery({
-    queryKey: [...marketKey, scope, 'account', id, cursor],
-    queryFn: ({ signal }) => listAccountMarketWidgets(id, cursor, signal),
+    queryKey: [...marketKey, scope, 'account', id, query.toString()],
+    queryFn: ({ signal }) => listAccountMarketWidgets(id, query, signal),
     refetchOnMount: true,
     retry: false,
   })
   useAccountAccessError(result.error, onExpired, onForbidden)
   const first = marketSearch(search, { account_cursor: null })
-  if (result.isError)
-    return (
-      <ReadError
-        error={result.error}
-        retry={() => void result.refetch()}
-        restart={() => navigate(first)}
-      />
-    )
-  if (result.isPending) return <p role="status">Загружаем установленные виджеты…</p>
+  const latest = marketSearch(first, { account_revision: null, account_as_of: null })
   return (
     <section className={styles.page} aria-label="Установленные виджеты">
-      <MarketSource data={result.data} />
-      {result.data.items.length ? (
-        <MarketTable label="Виджеты из amoМаркета в аккаунте">
-          <thead>
-            <tr>
-              <th scope="col">Виджет</th>
-              <th scope="col">Категория</th>
-              <th scope="col">Присутствие</th>
-              <th scope="col">Впервые увидели</th>
-            </tr>
-          </thead>
-          <tbody>
-            {result.data.items.map(({ widget, observation }) => (
-              <tr key={widget.code}>
-                <th scope="row">
-                  {widget.name}
-                  <small className={styles.detail}>{widget.code}</small>
-                </th>
-                <td>{widget.category ?? '—'}</td>
-                <td>
-                  <Presence observation={observation} />
-                </td>
-                <td>{formatTime(observation.firstSeenAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </MarketTable>
+      {result.isError ? (
+        <ReadError
+          error={result.error}
+          retry={() => void result.refetch()}
+          restart={() => navigate(latest)}
+        />
+      ) : result.isPending ? (
+        <p role="status">Загружаем установленные виджеты…</p>
       ) : (
-        <p role="status">
-          {result.data.covered
-            ? 'Для аккаунта нет записей о виджетах.'
-            : 'Аккаунт пока не входит в снимок amoМаркета.'}
-        </p>
+        <>
+          <MarketSource data={result.data} />
+          {result.data.items.length ? (
+            <MarketTable label="Виджеты из amoМаркета в аккаунте">
+              <thead>
+                <tr>
+                  <th scope="col">Виджет</th>
+                  <th scope="col">Категория</th>
+                  <th scope="col">Присутствие</th>
+                  <th scope="col">Впервые увидели</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.data.items.map(({ widget, observation }) => (
+                  <tr key={widget.code}>
+                    <th scope="row">
+                      {widget.name}
+                      <small className={styles.detail}>{widget.code}</small>
+                    </th>
+                    <td>{widget.category ?? '—'}</td>
+                    <td>
+                      <Presence observation={observation} />
+                    </td>
+                    <td>{formatTime(observation.firstSeenAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </MarketTable>
+          ) : (
+            <p role="status">
+              {result.data.covered
+                ? 'Для аккаунта нет записей о виджетах.'
+                : 'Аккаунт пока не входит в снимок amoМаркета.'}
+            </p>
+          )}
+          <PaginationLink
+            cursor={result.data.nextCursor}
+            first={cursor ? first : undefined}
+            page={(next) => marketSearch(search, { account_cursor: next })}
+            navigate={navigate}
+          />
+        </>
       )}
-      <PaginationLink
-        cursor={result.data.nextCursor}
-        first={cursor ? first : undefined}
-        page={(next) => marketSearch(search, { account_cursor: next })}
-        navigate={navigate}
-      />
     </section>
   )
 }

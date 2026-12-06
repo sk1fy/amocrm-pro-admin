@@ -107,9 +107,12 @@ export async function listMarketAccounts(
   }
 }
 
-export async function listAccountMarketWidgets(id: string, cursor: string, signal?: AbortSignal) {
+export async function listAccountMarketWidgets(
+  id: string,
+  query: URLSearchParams,
+  signal?: AbortSignal,
+) {
   const path = '/accounts/' + encodeURIComponent(id) + '/amo-market-widgets'
-  const query = cursor ? new URLSearchParams({ cursor }) : new URLSearchParams()
   const response = record(
     await apiFetch<unknown>(managerApi + path + queryString(query), { signal }),
   )

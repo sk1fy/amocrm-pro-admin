@@ -38,6 +38,8 @@ test('working Managers bundle navigates observations and recovers after a newer 
   let conflictNext = false
   let restricted = false
   let requestedCatalog = ''
+  let automatic = false
+  let settingsVersion = 1
   await page.route('**/api/v1/managers/**', async (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname.slice('/api/v1/managers'.length)
@@ -47,8 +49,21 @@ test('working Managers bundle navigates observations and recovers after a newer 
           id: account,
           name: 'Менеджер пилота',
           email: 'market@example.invalid',
-          grants: restricted ? ['catalog.read'] : ['clients.read'],
+          grants: restricted
+            ? ['catalog.read']
+            : ['clients.read', 'clients.write', 'configuration.manage'],
         },
+      })
+    } else if (path === '/amo-market/settings') {
+      if (route.request().method() === 'PUT') {
+        expect(route.request().headers()['idempotency-key']).toBeTruthy()
+        expect(route.request().headers()['if-match']).toBe('"' + settingsVersion + '"')
+        automatic = route.request().postDataJSON().enabled
+        settingsVersion++
+      }
+      await route.fulfill({
+        headers: { ETag: '"' + settingsVersion + '"' },
+        json: { enabled: automatic, version: settingsVersion },
       })
     } else if (path === market) {
       requestedCatalog = url.searchParams.get('q') ?? ''
@@ -70,7 +85,6 @@ test('working Managers bundle navigates observations and recovers after a newer 
     } else if (path === market + '/' + widget.code + '/accounts') {
       const state = url.searchParams.get('state')
       if (conflictNext && url.searchParams.get('revision') === '1') {
-        conflictNext = false
         newRevision = true
         await route.fulfill({ status: 409, json: { error: { code: 'conflict' } } })
         return
@@ -124,6 +138,8 @@ test('working Managers bundle navigates observations and recovers after a newer 
         },
       })
     } else if (path === accountPath + '/amo-market-widgets') {
+      expect(url.searchParams.get('revision')).toBe('1')
+      expect(url.searchParams.get('as_of')).toBe(timestamp)
       await route.fulfill({
         json: {
           ...snapshot,
@@ -145,6 +161,24 @@ test('working Managers bundle navigates observations and recovers after a newer 
   await page.setViewportSize({ width: 390, height: 800 })
   await page.goto(address)
   await expect(page.getByText('Проверок amoМаркета ещё не было.')).toBeVisible()
+  const settings = page.getByRole('button', { name: 'Настройки', exact: true })
+  await settings.click()
+  const automaticChecks = page.getByRole('switch', {
+    name: 'Проверять виджеты при автообновлении аккаунтов',
+  })
+  await expect(automaticChecks).not.toBeChecked()
+  await automaticChecks.check()
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
+  await expect(page.getByText('Сохранено.', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Закрыть', exact: true }).click()
+  await page.reload()
+  await settings.click()
+  await expect(automaticChecks).toBeChecked()
+  await automaticChecks.uncheck()
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click()
+  await expect(automaticChecks).not.toBeChecked()
+  await expect(page.getByRole('button', { name: 'Сохранить', exact: true })).toBeDisabled()
+  await page.getByRole('button', { name: 'Закрыть', exact: true }).click()
   available = true
   await page.getByRole('searchbox', { name: 'Виджет' }).fill('календарь')
   await page.getByRole('searchbox', { name: 'Виджет' }).press('Enter')
@@ -160,6 +194,7 @@ test('working Managers bundle navigates observations and recovers after a newer 
   const deepLink = page.url()
   await page.goto(deepLink)
   await expect(page.getByRole('rowheader', { name: /Календарь пилота/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Обновить виджеты amoМаркета' })).toHaveCount(0)
   await page.getByRole('navigation', { name: 'Путь к карточке аккаунта' }).getByRole('link').click()
   await expect(page.getByText('Найдено: 2')).toBeVisible()
   await page.getByRole('link', { name: 'amoМаркет', exact: true }).last().click()

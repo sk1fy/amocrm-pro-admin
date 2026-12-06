@@ -358,6 +358,27 @@ func (e AmoLicenseStatusState) Valid() bool {
 	}
 }
 
+// Defines values for AmoMarketFactMark.
+const (
+	AmoMarketFactMarkOurs    AmoMarketFactMark = "ours"
+	AmoMarketFactMarkPartner AmoMarketFactMark = "partner"
+	AmoMarketFactMarkUnknown AmoMarketFactMark = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the AmoMarketFactMark enum.
+func (e AmoMarketFactMark) Valid() bool {
+	switch e {
+	case AmoMarketFactMarkOurs:
+		return true
+	case AmoMarketFactMarkPartner:
+		return true
+	case AmoMarketFactMarkUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CommandReceiptState.
 const (
 	CommandReceiptStateAccepted  CommandReceiptState = "accepted"
@@ -2183,6 +2204,40 @@ type AmoLicenseStatusSource string
 // AmoLicenseStatusState defines model for AmoLicenseStatus.State.
 type AmoLicenseStatusState string
 
+// AmoMarketFact defines model for AmoMarketFact.
+type AmoMarketFact struct {
+	Active      bool              `json:"active"`
+	Category    string            `json:"category"`
+	Code        string            `json:"code"`
+	FirstSeenAt time.Time         `json:"first_seen_at"`
+	Mark        AmoMarketFactMark `json:"mark"`
+	Name        string            `json:"name"`
+	ObservedAt  time.Time         `json:"observed_at"`
+}
+
+// AmoMarketFactMark defines model for AmoMarketFact.Mark.
+type AmoMarketFactMark string
+
+// AmoMarketSettings defines model for AmoMarketSettings.
+type AmoMarketSettings struct {
+	Enabled bool `json:"enabled"`
+	Version int  `json:"version"`
+}
+
+// AmoMarketSnapshot defines model for AmoMarketSnapshot.
+type AmoMarketSnapshot struct {
+	AccountId    openapi_types.UUID `json:"account_id"`
+	AmoAccountId string             `json:"amo_account_id"`
+	Coverage     string             `json:"coverage"`
+	Domain       string             `json:"domain"`
+	Facts        []AmoMarketFact    `json:"facts"`
+	Id           openapi_types.UUID `json:"id"`
+	Name         string             `json:"name"`
+	ObservedAt   time.Time          `json:"observed_at"`
+	Position     string             `json:"position"`
+	SourceEpoch  string             `json:"source_epoch"`
+}
+
 // AuditDate defines model for AuditDate.
 type AuditDate struct {
 	Date openapi_types.Date        `json:"date"`
@@ -2990,6 +3045,11 @@ type Review struct {
 	ReviewedBy *openapi_types.UUID `json:"reviewed_by,omitempty"`
 }
 
+// SetAmoMarketSettings defines model for SetAmoMarketSettings.
+type SetAmoMarketSettings struct {
+	Enabled bool `json:"enabled"`
+}
+
 // SetInstallationDealSettings defines model for SetInstallationDealSettings.
 type SetInstallationDealSettings struct {
 	BindingRevision      string                  `json:"binding_revision"`
@@ -3086,6 +3146,11 @@ type Error429 = Error
 
 // Error503 defines model for Error503.
 type Error503 = Error
+
+// ReadAmoMarketSnapshotsParams defines parameters for ReadAmoMarketSnapshots.
+type ReadAmoMarketSnapshotsParams struct {
+	After string `form:"after" json:"after"`
+}
 
 // ListAccountsParams defines parameters for ListAccounts.
 type ListAccountsParams struct {
@@ -3337,6 +3402,18 @@ type ListAccountWidgetsParams struct {
 
 // ListAccountWidgetsParamsState defines parameters for ListAccountWidgets.
 type ListAccountWidgetsParamsState string
+
+// GetAmoMarketSettingsParams defines parameters for GetAmoMarketSettings.
+type GetAmoMarketSettingsParams struct {
+	XPlatformActor Actor `json:"X-Platform-Actor"`
+}
+
+// SetAmoMarketSettingsParams defines parameters for SetAmoMarketSettings.
+type SetAmoMarketSettingsParams struct {
+	XPlatformActor Actor          `json:"X-Platform-Actor"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+	IfMatch        IfMatch        `json:"If-Match"`
+}
 
 // GetCommandReceiptParams defines parameters for GetCommandReceipt.
 type GetCommandReceiptParams struct {
@@ -3641,6 +3718,9 @@ type CreateAccountRenewalJSONRequestBody CreateAccountRenewalJSONBody
 // ChangeAccountSubscriptionJSONRequestBody defines body for ChangeAccountSubscription for application/json ContentType.
 type ChangeAccountSubscriptionJSONRequestBody ChangeAccountSubscriptionJSONBody
 
+// SetAmoMarketSettingsJSONRequestBody defines body for SetAmoMarketSettings for application/json ContentType.
+type SetAmoMarketSettingsJSONRequestBody = SetAmoMarketSettings
+
 // SetInstallationDealSettingsJSONRequestBody defines body for SetInstallationDealSettings for application/json ContentType.
 type SetInstallationDealSettingsJSONRequestBody = SetInstallationDealSettings
 
@@ -3895,6 +3975,11 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
+	// ReadAmoMarketSnapshots performs a GET /internal/platform/v1/amo-market/snapshots (the `ReadAmoMarketSnapshots` operationId) request.
+	//
+	// Серверная доставка снимков amoМаркета по mTLS Manager BFF. Актор сотрудника не передаётся.
+	ReadAmoMarketSnapshots(ctx context.Context, params *ReadAmoMarketSnapshotsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListAccounts performs a GET /internal/platform/v1/managers/accounts (the `ListAccounts` operationId) request.
 	ListAccounts(ctx context.Context, params *ListAccountsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -3985,6 +4070,21 @@ type ClientInterface interface {
 
 	// ListAccountWidgets performs a GET /internal/platform/v1/managers/accounts/{id}/widgets (the `ListAccountWidgets` operationId) request.
 	ListAccountWidgets(ctx context.Context, id openapi_types.UUID, params *ListAccountWidgetsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAmoMarketSettings performs a GET /internal/platform/v1/managers/amo-market/settings (the `GetAmoMarketSettings` operationId) request.
+	GetAmoMarketSettings(ctx context.Context, params *GetAmoMarketSettingsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetAmoMarketSettingsWithBody performs a PUT /internal/platform/v1/managers/amo-market/settings (the `SetAmoMarketSettings` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Управляет проверкой amoМаркета при плановом автообновлении аккаунтов.
+	SetAmoMarketSettingsWithBody(ctx context.Context, params *SetAmoMarketSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetAmoMarketSettings performs a PUT /internal/platform/v1/managers/amo-market/settings (the `SetAmoMarketSettings` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// Управляет проверкой amoМаркета при плановом автообновлении аккаунтов.
+	SetAmoMarketSettings(ctx context.Context, params *SetAmoMarketSettingsParams, body SetAmoMarketSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetCommandReceipt performs a GET /internal/platform/v1/managers/commands/{id} (the `GetCommandReceipt` operationId) request.
 	//
@@ -4116,6 +4216,21 @@ type ClientInterface interface {
 
 	// GetProductMetrics performs a GET /internal/platform/v1/managers/products/{id}/metrics (the `GetProductMetrics` operationId) request.
 	GetProductMetrics(ctx context.Context, id openapi_types.UUID, params *GetProductMetricsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// ReadAmoMarketSnapshots performs a GET /internal/platform/v1/amo-market/snapshots (the `ReadAmoMarketSnapshots` operationId) request.
+//
+// Серверная доставка снимков amoМаркета по mTLS Manager BFF. Актор сотрудника не передаётся.
+func (c *Client) ReadAmoMarketSnapshots(ctx context.Context, params *ReadAmoMarketSnapshotsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReadAmoMarketSnapshotsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // ListAccounts performs a GET /internal/platform/v1/managers/accounts (the `ListAccounts` operationId) request.
@@ -4429,6 +4544,51 @@ func (c *Client) ChangeAccountSubscription(ctx context.Context, id openapi_types
 // ListAccountWidgets performs a GET /internal/platform/v1/managers/accounts/{id}/widgets (the `ListAccountWidgets` operationId) request.
 func (c *Client) ListAccountWidgets(ctx context.Context, id openapi_types.UUID, params *ListAccountWidgetsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListAccountWidgetsRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetAmoMarketSettings performs a GET /internal/platform/v1/managers/amo-market/settings (the `GetAmoMarketSettings` operationId) request.
+func (c *Client) GetAmoMarketSettings(ctx context.Context, params *GetAmoMarketSettingsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAmoMarketSettingsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetAmoMarketSettingsWithBody performs a PUT /internal/platform/v1/managers/amo-market/settings (the `SetAmoMarketSettings` operationId) request,
+// with any type of body and a specified content type.
+//
+// Управляет проверкой amoМаркета при плановом автообновлении аккаунтов.
+func (c *Client) SetAmoMarketSettingsWithBody(ctx context.Context, params *SetAmoMarketSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetAmoMarketSettingsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetAmoMarketSettings performs a PUT /internal/platform/v1/managers/amo-market/settings (the `SetAmoMarketSettings` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// Управляет проверкой amoМаркета при плановом автообновлении аккаунтов.
+func (c *Client) SetAmoMarketSettings(ctx context.Context, params *SetAmoMarketSettingsParams, body SetAmoMarketSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetAmoMarketSettingsRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -4898,6 +5058,56 @@ func (c *Client) GetProductMetrics(ctx context.Context, id openapi_types.UUID, p
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewReadAmoMarketSnapshotsRequest constructs an http.Request for the ReadAmoMarketSnapshots method
+func NewReadAmoMarketSnapshotsRequest(server string, params *ReadAmoMarketSnapshotsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/amo-market/snapshots")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "after", params.After, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewListAccountsRequest constructs an http.Request for the ListAccounts method
@@ -6449,6 +6659,117 @@ func NewListAccountWidgetsRequest(server string, id openapi_types.UUID, params *
 		}
 
 		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetAmoMarketSettingsRequest constructs an http.Request for the GetAmoMarketSettings method
+func NewGetAmoMarketSettingsRequest(server string, params *GetAmoMarketSettingsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/amo-market/settings")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewSetAmoMarketSettingsRequest calls the generic SetAmoMarketSettings builder with application/json body
+func NewSetAmoMarketSettingsRequest(server string, params *SetAmoMarketSettingsParams, body SetAmoMarketSettingsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetAmoMarketSettingsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewSetAmoMarketSettingsRequestWithBody constructs an http.Request for the SetAmoMarketSettings method, with any body, and a specified content type
+func NewSetAmoMarketSettingsRequestWithBody(server string, params *SetAmoMarketSettingsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/amo-market/settings")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam2)
 
 	}
 
@@ -8296,6 +8617,13 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// ReadAmoMarketSnapshotsWithResponse performs a GET /internal/platform/v1/amo-market/snapshots (the `ReadAmoMarketSnapshots` operationId) request.
+	//
+	// Серверная доставка снимков amoМаркета по mTLS Manager BFF. Актор сотрудника не передаётся.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ReadAmoMarketSnapshotsWithResponse(ctx context.Context, params *ReadAmoMarketSnapshotsParams, reqEditors ...RequestEditorFn) (*ReadAmoMarketSnapshotsResponse, error)
+
 	// ListAccountsWithResponse performs a GET /internal/platform/v1/managers/accounts (the `ListAccounts` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -8418,6 +8746,25 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	ListAccountWidgetsWithResponse(ctx context.Context, id openapi_types.UUID, params *ListAccountWidgetsParams, reqEditors ...RequestEditorFn) (*ListAccountWidgetsResponse, error)
+
+	// GetAmoMarketSettingsWithResponse performs a GET /internal/platform/v1/managers/amo-market/settings (the `GetAmoMarketSettings` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetAmoMarketSettingsWithResponse(ctx context.Context, params *GetAmoMarketSettingsParams, reqEditors ...RequestEditorFn) (*GetAmoMarketSettingsResponse, error)
+
+	// SetAmoMarketSettingsWithBodyWithResponse performs a PUT /internal/platform/v1/managers/amo-market/settings (the `SetAmoMarketSettings` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Управляет проверкой amoМаркета при плановом автообновлении аккаунтов.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SetAmoMarketSettingsWithBodyWithResponse(ctx context.Context, params *SetAmoMarketSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetAmoMarketSettingsResponse, error)
+
+	// SetAmoMarketSettingsWithResponse performs a PUT /internal/platform/v1/managers/amo-market/settings (the `SetAmoMarketSettings` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Управляет проверкой amoМаркета при плановом автообновлении аккаунтов.
+	SetAmoMarketSettingsWithResponse(ctx context.Context, params *SetAmoMarketSettingsParams, body SetAmoMarketSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetAmoMarketSettingsResponse, error)
 
 	// GetCommandReceiptWithResponse performs a GET /internal/platform/v1/managers/commands/{id} (the `GetCommandReceipt` operationId) request.
 	//
@@ -8595,6 +8942,79 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetProductMetricsWithResponse(ctx context.Context, id openapi_types.UUID, params *GetProductMetricsParams, reqEditors ...RequestEditorFn) (*GetProductMetricsResponse, error)
+}
+
+// ReadAmoMarketSnapshotsResponse503Headers the declared response headers of an HTTP 503 response for ReadAmoMarketSnapshots
+type ReadAmoMarketSnapshotsResponse503Headers struct {
+	RetryAfter *string
+}
+
+type ReadAmoMarketSnapshotsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Items []AmoMarketSnapshot `json:"items"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *ReadAmoMarketSnapshotsResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ReadAmoMarketSnapshotsResponse) GetJSON200() *struct {
+	Items []AmoMarketSnapshot `json:"items"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ReadAmoMarketSnapshotsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ReadAmoMarketSnapshotsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ReadAmoMarketSnapshotsResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ReadAmoMarketSnapshotsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ReadAmoMarketSnapshotsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReadAmoMarketSnapshotsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReadAmoMarketSnapshotsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 // ListAccountsResponse429Headers the declared response headers of an HTTP 429 response for ListAccounts
@@ -10269,6 +10689,200 @@ func (r ListAccountWidgetsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListAccountWidgetsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetAmoMarketSettingsResponse200Headers the declared response headers of an HTTP 200 response for GetAmoMarketSettings
+type GetAmoMarketSettingsResponse200Headers struct {
+	ETag *string
+}
+
+// GetAmoMarketSettingsResponse503Headers the declared response headers of an HTTP 503 response for GetAmoMarketSettings
+type GetAmoMarketSettingsResponse503Headers struct {
+	RetryAfter *string
+}
+
+type GetAmoMarketSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AmoMarketSettings
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetAmoMarketSettingsResponse200Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *GetAmoMarketSettingsResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAmoMarketSettingsResponse) GetJSON200() *AmoMarketSettings {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetAmoMarketSettingsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetAmoMarketSettingsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetAmoMarketSettingsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetAmoMarketSettingsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetAmoMarketSettingsResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAmoMarketSettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAmoMarketSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAmoMarketSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAmoMarketSettingsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// SetAmoMarketSettingsResponse200Headers the declared response headers of an HTTP 200 response for SetAmoMarketSettings
+type SetAmoMarketSettingsResponse200Headers struct {
+	ETag *string
+}
+
+// SetAmoMarketSettingsResponse503Headers the declared response headers of an HTTP 503 response for SetAmoMarketSettings
+type SetAmoMarketSettingsResponse503Headers struct {
+	RetryAfter *string
+}
+
+type SetAmoMarketSettingsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AmoMarketSettings
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *SetAmoMarketSettingsResponse200Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *SetAmoMarketSettingsResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetAmoMarketSettingsResponse) GetJSON200() *AmoMarketSettings {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SetAmoMarketSettingsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SetAmoMarketSettingsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SetAmoMarketSettingsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SetAmoMarketSettingsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r SetAmoMarketSettingsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r SetAmoMarketSettingsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r SetAmoMarketSettingsResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SetAmoMarketSettingsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetAmoMarketSettingsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetAmoMarketSettingsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetAmoMarketSettingsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -12681,6 +13295,19 @@ func (r GetProductMetricsResponse) ContentType() string {
 	return ""
 }
 
+// ReadAmoMarketSnapshotsWithResponse performs a GET /internal/platform/v1/amo-market/snapshots (the `ReadAmoMarketSnapshots` operationId) request.
+//
+// Серверная доставка снимков amoМаркета по mTLS Manager BFF. Актор сотрудника не передаётся.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ReadAmoMarketSnapshotsWithResponse(ctx context.Context, params *ReadAmoMarketSnapshotsParams, reqEditors ...RequestEditorFn) (*ReadAmoMarketSnapshotsResponse, error) {
+	rsp, err := c.ReadAmoMarketSnapshots(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReadAmoMarketSnapshotsResponse(rsp)
+}
+
 // ListAccountsWithResponse performs a GET /internal/platform/v1/managers/accounts (the `ListAccounts` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -12940,6 +13567,43 @@ func (c *ClientWithResponses) ListAccountWidgetsWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseListAccountWidgetsResponse(rsp)
+}
+
+// GetAmoMarketSettingsWithResponse performs a GET /internal/platform/v1/managers/amo-market/settings (the `GetAmoMarketSettings` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetAmoMarketSettingsWithResponse(ctx context.Context, params *GetAmoMarketSettingsParams, reqEditors ...RequestEditorFn) (*GetAmoMarketSettingsResponse, error) {
+	rsp, err := c.GetAmoMarketSettings(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAmoMarketSettingsResponse(rsp)
+}
+
+// SetAmoMarketSettingsWithBodyWithResponse performs a PUT /internal/platform/v1/managers/amo-market/settings (the `SetAmoMarketSettings` operationId) request,
+// with any type of body and a specified content type.
+//
+// Управляет проверкой amoМаркета при плановом автообновлении аккаунтов.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SetAmoMarketSettingsWithBodyWithResponse(ctx context.Context, params *SetAmoMarketSettingsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetAmoMarketSettingsResponse, error) {
+	rsp, err := c.SetAmoMarketSettingsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetAmoMarketSettingsResponse(rsp)
+}
+
+// SetAmoMarketSettingsWithResponse performs a PUT /internal/platform/v1/managers/amo-market/settings (the `SetAmoMarketSettings` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Управляет проверкой amoМаркета при плановом автообновлении аккаунтов.
+func (c *ClientWithResponses) SetAmoMarketSettingsWithResponse(ctx context.Context, params *SetAmoMarketSettingsParams, body SetAmoMarketSettingsJSONRequestBody, reqEditors ...RequestEditorFn) (*SetAmoMarketSettingsResponse, error) {
+	rsp, err := c.SetAmoMarketSettings(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetAmoMarketSettingsResponse(rsp)
 }
 
 // GetCommandReceiptWithResponse performs a GET /internal/platform/v1/managers/commands/{id} (the `GetCommandReceipt` operationId) request.
@@ -13315,6 +13979,68 @@ func (c *ClientWithResponses) GetProductMetricsWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseGetProductMetricsResponse(rsp)
+}
+
+// ParseReadAmoMarketSnapshotsResponse parses an HTTP response from a ReadAmoMarketSnapshotsWithResponse call
+func ParseReadAmoMarketSnapshotsResponse(rsp *http.Response) (*ReadAmoMarketSnapshotsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReadAmoMarketSnapshotsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items []AmoMarketSnapshot `json:"items"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 503:
+		var headers ReadAmoMarketSnapshotsResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
 }
 
 // ParseListAccountsResponse parses an HTTP response from a ListAccountsWithResponse call
@@ -14907,6 +15633,188 @@ func ParseListAccountWidgetsResponse(rsp *http.Response) (*ListAccountWidgetsRes
 		response.Headers429 = &headers
 	case rsp.StatusCode == 503:
 		var headers ListAccountWidgetsResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetAmoMarketSettingsResponse parses an HTTP response from a GetAmoMarketSettingsWithResponse call
+func ParseGetAmoMarketSettingsResponse(rsp *http.Response) (*GetAmoMarketSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAmoMarketSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AmoMarketSettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetAmoMarketSettingsResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 503:
+		var headers GetAmoMarketSettingsResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseSetAmoMarketSettingsResponse parses an HTTP response from a SetAmoMarketSettingsWithResponse call
+func ParseSetAmoMarketSettingsResponse(rsp *http.Response) (*SetAmoMarketSettingsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetAmoMarketSettingsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AmoMarketSettings
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers SetAmoMarketSettingsResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 503:
+		var headers SetAmoMarketSettingsResponse503Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

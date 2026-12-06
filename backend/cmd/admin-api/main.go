@@ -104,6 +104,7 @@ func run() error {
 	if cfg.ManagerPublicOrigin != "" {
 		managerSessions = auth.NewManagerService(pool, cfg.DatabaseTimeout, cfg.SessionAbsoluteTTL, cfg.SessionIdleTTL, cfg.CookieSecure)
 	}
+	marketStore := managermarket.NewStore(pool, cfg.DatabaseTimeout)
 	var managerPlatform *managerplatform.Service
 	if cfg.ManagerPlatform.URL != "" {
 		client, err := managerplatform.NewClient(managerplatform.ClientConfig{
@@ -119,10 +120,16 @@ func run() error {
 		managerDone := make(chan struct{})
 		go func() { defer close(managerDone); managerPlatform.Reconcile(managerCtx) }()
 		defer func() { stopManager(); <-managerDone }()
+		marketDone := make(chan struct{})
+		go func() {
+			defer close(marketDone)
+			marketStore.ReconcileDelivery(managerCtx, client.FetchAmoMarketSnapshot, logger)
+		}()
+		defer func() { stopManager(); <-marketDone }()
 	}
 	public := httpapi.New(httpapi.Dependencies{
 		ManagerSessions: managerSessions,
-		ManagerMarket:   managermarket.NewStore(pool, cfg.DatabaseTimeout),
+		ManagerMarket:   marketStore,
 		ManagerPlatform: managerPlatform,
 		ManagerOrigin:   cfg.ManagerPublicOrigin,
 		Operations:      operationService,

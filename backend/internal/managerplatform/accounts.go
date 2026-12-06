@@ -63,6 +63,8 @@ func AccountEndpoints() []AccountEndpoint {
 		{apicontract.ManagerFeed, "listFeed", "", auth.GrantFeedRead, http.StatusOK, newManagerModel[wire.EventList]},
 		{apicontract.ManagerAccountHistory, "listAccountHistory", "", auth.GrantClientsRead, http.StatusOK, newManagerModel[wire.EventList]},
 		{apicontract.ManagerCompanyWorkflowMetadata, "getCompanyWorkflowMetadata", "", auth.GrantCatalogManage, http.StatusOK, newManagerModel[wire.CompanyWorkflowMetadata]},
+		{apicontract.ManagerMarketSettings, "getAmoMarketSettings", "", auth.GrantConfigurationManage, http.StatusOK, newManagerModel[wire.AmoMarketSettings]},
+		{apicontract.ManagerMarketSettingsSet, "setAmoMarketSettings", kindAmoMarketSettings, auth.GrantConfigurationManage, http.StatusOK, newManagerModel[wire.AmoMarketSettings]},
 		{apicontract.ManagerInstallationDealSettings, "getInstallationDealSettings", "", auth.GrantCatalogManage, http.StatusOK, newManagerModel[wire.InstallationDealSettings]},
 		{apicontract.ManagerInstallationDealSettingsSet, "setInstallationDealSettings", kindInstallationDealSettings, auth.GrantCatalogManage, http.StatusOK, newManagerModel[wire.InstallationDealSettings]},
 		{apicontract.ManagerProductCompanyWorkflow, "getProductCompanyWorkflow", "", auth.GrantCatalogManage, http.StatusOK, newManagerModel[wire.ProductCompanyWorkflow]},
@@ -389,6 +391,8 @@ func (c *Client) clientAccountRequest(ctx context.Context, principal auth.Princi
 
 func accountResponseVersion(value any) int {
 	switch model := value.(type) {
+	case *wire.AmoMarketSettings:
+		return model.Version
 	case *wire.InstallationDealSettings:
 		return model.Version
 	case *wire.ProductCompanyWorkflow:
@@ -415,6 +419,11 @@ func validManagerAccountDTO(
 	switch model := value.(type) {
 	case *wire.CompanyWorkflowMetadata:
 		return validCompanyMetadata(model)
+	case *wire.AmoMarketSettings:
+		if item.Kind == "" {
+			return model.Version > 0
+		}
+		return int64(model.Version) == item.Version || int64(model.Version) == item.Version+1
 	case *wire.InstallationDealSettings:
 		return (item.Kind == "" || int64(model.Version) == item.Version+1) &&
 			validWorkflowConfiguration(model.Version, model.Configuration, item)
