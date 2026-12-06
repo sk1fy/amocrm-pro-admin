@@ -2230,12 +2230,15 @@ type AmoMarketSnapshot struct {
 	AmoAccountId string             `json:"amo_account_id"`
 	Coverage     string             `json:"coverage"`
 	Domain       string             `json:"domain"`
-	Facts        []AmoMarketFact    `json:"facts"`
-	Id           openapi_types.UUID `json:"id"`
-	Name         string             `json:"name"`
-	ObservedAt   time.Time          `json:"observed_at"`
-	Position     string             `json:"position"`
-	SourceEpoch  string             `json:"source_epoch"`
+
+	// ExcludedCodes Коды, для которых снимок отзывает видимость связи с аккаунтом.
+	ExcludedCodes *[]string          `json:"excluded_codes,omitempty"`
+	Facts         []AmoMarketFact    `json:"facts"`
+	Id            openapi_types.UUID `json:"id"`
+	Name          string             `json:"name"`
+	ObservedAt    time.Time          `json:"observed_at"`
+	Position      string             `json:"position"`
+	SourceEpoch   string             `json:"source_epoch"`
 }
 
 // AuditDate defines model for AuditDate.
