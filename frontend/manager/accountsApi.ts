@@ -209,11 +209,31 @@ function parseSubscription(raw: unknown) {
     changed_at: date(item.changed_at),
   }
 }
+function parseMarketReauthorization(raw: unknown) {
+  const item = record(raw)
+  const url = new URL(text(item.url))
+  if (
+    url.protocol !== 'https:' ||
+    url.username ||
+    url.password ||
+    url.hash ||
+    url.pathname !== '/oauth/amocrm/start' ||
+    url.searchParams.size !== 2 ||
+    !isUUID(url.searchParams.get('installation_id')) ||
+    !/^(0|[1-9][0-9]*)$/.test(url.searchParams.get('lifecycle_sequence') ?? '')
+  ) {
+    invalid()
+  }
+  return { name: text(item.name), url: url.toString() }
+}
 function parseAccount(raw: unknown) {
   const item = record(raw)
   return {
     ...parseAccountSummary(item),
     feedbackProducts: optional(item.feedback_product_ids, (value) => array(value, uuid)),
+    marketReauthorization:
+      optional(item.market_reauthorization, (value) => array(value, parseMarketReauthorization)) ??
+      [],
     subscription: optional(item.subscription, parseSubscription),
     previous_subscription: optional(item.previous_subscription, parseSubscription),
     identity_observed_at: optional(item.identity_observed_at, date),

@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import type { FormEvent, ReactNode } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import type { AccountDetail } from './accountsApi'
 import { MarketSettings } from './MarketSettings'
 import { isApiError } from '../src/api/client'
 import { StatusBadge } from '../src/components/StatusBadge'
@@ -413,14 +414,54 @@ function MarketAccounts({
   )
 }
 
+function ReauthorizationNotice({ name, url }: AccountDetail['marketReauthorization'][number]) {
+  const heading = useId()
+  const [copyState, setCopyState] = useState<'copied' | 'manual'>()
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopyState('copied')
+    } catch {
+      setCopyState('manual')
+    }
+  }
+
+  return (
+    <section className={styles.reauthorization} aria-labelledby={heading}>
+      <div className={styles.reauthorizationAction}>
+        <div>
+          <h3 id={heading}>Требуется переавторизация</h3>
+          <p>{name}</p>
+        </div>
+        <button type="button" data-variant="primary" onClick={() => void copy()}>
+          Скопировать ссылку для клиента
+        </button>
+      </div>
+      {copyState ? (
+        <p role="status">
+          {copyState === 'copied' ? 'Ссылка скопирована' : 'Скопируйте ссылку из поля ниже'}
+        </p>
+      ) : null}
+      {copyState === 'manual' ? (
+        <label>
+          Ссылка для клиента
+          <input value={url} readOnly onFocus={(event) => event.currentTarget.select()} />
+        </label>
+      ) : null}
+    </section>
+  )
+}
+
 export function AccountMarketWidgets({
   id,
+  reauthorization,
   search,
   navigate,
   scope,
   onExpired,
   onForbidden,
-}: Props & { id: string }) {
+}: Props & { id: string; reauthorization: AccountDetail['marketReauthorization'] }) {
   const params = new URLSearchParams(search)
   const cursor = params.get('market_account_cursor') ?? ''
   const revision = params.get('market_account_revision')
@@ -442,6 +483,9 @@ export function AccountMarketWidgets({
   const latest = marketSearch(first, { account_revision: null, account_as_of: null })
   return (
     <section className={styles.page} aria-label="Установленные виджеты">
+      {reauthorization.map((link) => (
+        <ReauthorizationNotice key={link.url} {...link} />
+      ))}
       {result.isError ? (
         <ReadError
           error={result.error}
@@ -483,7 +527,9 @@ export function AccountMarketWidgets({
             <p role="status">
               {result.data.covered
                 ? 'Для аккаунта нет записей о виджетах.'
-                : 'Аккаунт пока не входит в снимок amoМаркета.'}
+                : reauthorization.length
+                  ? 'Установленные виджеты появятся после восстановления доступа и первой успешной проверки.'
+                  : 'Аккаунт пока не входит в снимок amoМаркета.'}
             </p>
           )}
           <PaginationLink

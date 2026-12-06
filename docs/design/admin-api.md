@@ -601,3 +601,7 @@ grant, renew, seats и revoke. Требует clients.renew, версию про
 планировщик Platform. `POST /accounts/{id}/refresh` принимает компоненты
 `users`, `license` и `amostart`. Чтение карточки принимает пару
 `revision` и `as_of` для проверки снимка при переходе из списка.
+
+В ответе карточки клиента опциональный список `market_reauthorization`
+содержит название виджета и ссылку Core для действующей установки.
+Admin API передаёт только ссылки, выданные Platform после проверки прав.

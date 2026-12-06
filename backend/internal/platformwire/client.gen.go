@@ -2081,7 +2081,13 @@ type AccountDetail struct {
 	License            ObservationLicense `json:"license"`
 
 	// LicenseEndsOn Дата срока лицензии или пробного периода по Москве.
-	LicenseEndsOn        *openapi_types.Date       `json:"license_ends_on,omitempty"`
+	LicenseEndsOn *openapi_types.Date `json:"license_ends_on,omitempty"`
+
+	// MarketReauthorization Действующие установки, которым нужна переавторизация.
+	MarketReauthorization *[]struct {
+		Name string `json:"name"`
+		Url  string `json:"url"`
+	} `json:"market_reauthorization,omitempty"`
 	Note                 nullable.Nullable[string] `json:"note"`
 	PartnerName          nullable.Nullable[string] `json:"partner_name,omitempty"`
 	PreviousSubscription *AccountSubscription      `json:"previous_subscription,omitempty"`

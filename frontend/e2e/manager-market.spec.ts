@@ -40,6 +40,9 @@ test('working Managers bundle navigates observations and recovers after a newer 
   let requestedCatalog = ''
   let automatic = false
   let settingsVersion = 1
+  let requiresReauthorization = false
+  const reauthorizationURL =
+    'https://core.example.invalid/oauth/amocrm/start?installation_id=661cf98b-8df1-42cc-beb4-443745c9a1c5&lifecycle_sequence=2'
   await page.route('**/api/v1/managers/**', async (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname.slice('/api/v1/managers'.length)
@@ -135,6 +138,9 @@ test('working Managers bundle navigates observations and recovers after a newer 
           active_users: { state: 'unknown', source: 'amocrm' },
           amostart: { state: 'unknown', source: 'amocrm' },
           capabilities: [],
+          ...(requiresReauthorization
+            ? { market_reauthorization: [{ name: 'Календарь пилота', url: reauthorizationURL }] }
+            : {}),
         },
       })
     } else if (path === accountPath + '/amo-market-widgets') {
@@ -195,6 +201,33 @@ test('working Managers bundle navigates observations and recovers after a newer 
   await page.goto(deepLink)
   await expect(page.getByRole('rowheader', { name: /Календарь пилота/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Обновить виджеты amoМаркета' })).toHaveCount(0)
+  const copyReauthorization = page.getByRole('button', { name: 'Скопировать ссылку для клиента' })
+  await expect(copyReauthorization).toHaveCount(0)
+  requiresReauthorization = true
+  await page.goto(deepLink)
+  await expect(page.getByRole('heading', { name: 'Требуется переавторизация' })).toBeVisible()
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: () => Promise.reject(new Error('clipboard unavailable')) },
+    })
+  })
+  await copyReauthorization.click()
+  await expect(page.getByRole('textbox', { name: 'Ссылка для клиента' })).toHaveValue(
+    reauthorizationURL,
+  )
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: () => Promise.resolve() },
+    })
+  })
+  await copyReauthorization.click()
+  await expect(page.getByText('Ссылка скопирована', { exact: true })).toBeVisible()
+  requiresReauthorization = false
+  await page.goto(deepLink)
+  await expect(page.getByRole('rowheader', { name: /Календарь пилота/ })).toBeVisible()
+  await expect(copyReauthorization).toHaveCount(0)
   await page.getByRole('navigation', { name: 'Путь к карточке аккаунта' }).getByRole('link').click()
   await expect(page.getByText('Найдено: 2')).toBeVisible()
   await page.getByRole('link', { name: 'amoМаркет', exact: true }).last().click()
