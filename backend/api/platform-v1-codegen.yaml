@@ -36,6 +36,9 @@ output-options:
     - getCompanyWorkflowMetadata
     - getProductCompanyWorkflow
     - setProductCompanyWorkflow
+    - getAmoMarketSettings
+    - setAmoMarketSettings
+    - readAmoMarketSnapshots
     - getInstallationDealSettings
     - setInstallationDealSettings
     - listProducts

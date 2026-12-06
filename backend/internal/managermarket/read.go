@@ -313,10 +313,14 @@ func (s *Store) Accounts(ctx context.Context, code, state string, selection *Sna
 }
 
 func (s *Store) ForAccount(ctx context.Context, id uuid.UUID, list List) (AccountWidgets, error) {
+	return s.ForAccountSnapshot(ctx, id, nil, list)
+}
+
+func (s *Store) ForAccountSnapshot(ctx context.Context, id uuid.UUID, snapshot *Snapshot, list List) (AccountWidgets, error) {
 	if id == uuid.Nil {
 		return AccountWidgets{}, ErrInvalid
 	}
-	params, err := preparePage(list, nil, nowUTC(), "account", id.String())
+	params, err := preparePage(list, snapshot, nowUTC(), "account", id.String())
 	if err != nil {
 		return AccountWidgets{}, err
 	}

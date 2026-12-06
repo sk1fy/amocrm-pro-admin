@@ -594,3 +594,10 @@ grant, renew, seats и revoke. Требует clients.renew, версию про
 сервер возвращает `409`. В ответе есть охват аккаунтов и сведения
 об источнике. Маршруты регистрации, формат ответов и ошибки описаны
 в [OpenAPI](../../backend/api/openapi.yaml).
+
+`GET /amo-market/settings` и `PUT /amo-market/settings` под
+`/api/v1/managers` требуют `configuration.manage`. Изменение принимает
+`enabled`, `If-Match` и `Idempotency-Key`. Проверку amoМаркета запускает
+планировщик Platform. `POST /accounts/{id}/refresh` принимает компоненты
+`users`, `license` и `amostart`. Чтение карточки принимает пару
+`revision` и `as_of` для проверки снимка при переходе из списка.

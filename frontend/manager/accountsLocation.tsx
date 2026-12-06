@@ -62,6 +62,10 @@ export function listSearch(search: string, section?: string) {
     params.delete('users_filter')
     params.delete('users_q')
     params.delete('market_account_cursor')
+    params.delete('market_account_revision')
+    params.delete('market_account_as_of')
+    params.delete('market_account_revision')
+    params.delete('market_account_as_of')
   }
   params.delete('product')
   params.delete('product_new')

@@ -20,6 +20,10 @@ import (
 func TestMigratorLifecycle(t *testing.T) {
 	pool := testkit.Postgres(t)
 	dir := testkit.MigrationsDir(t)
+	upFiles, err := filepath.Glob(filepath.Join(dir, "*.up.sql"))
+	if err != nil || len(upFiles) == 0 {
+		t.Fatalf("list up migrations: found %d, err %v", len(upFiles), err)
+	}
 	runner := migrations.New(pool, dir)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -29,8 +33,8 @@ func TestMigratorLifecycle(t *testing.T) {
 	}
 	testkit.Reset(t, pool)
 	assertAppTables(t, pool, true)
-	if count := migrationCount(t, pool); count != 17 {
-		t.Fatalf("applied = %d, want 17", count)
+	if count := migrationCount(t, pool); count != len(upFiles) {
+		t.Fatalf("applied = %d, want %d", count, len(upFiles))
 	}
 
 	if err := migrations.RequireDownConfirmation(func(string) string { return "" }); err == nil {
@@ -66,8 +70,8 @@ func TestMigratorLifecycle(t *testing.T) {
 			t.Fatalf("parallel up: %v", err)
 		}
 	}
-	if count := migrationCount(t, pool); count != 17 {
-		t.Fatalf("parallel up applied = %d, want 17", count)
+	if count := migrationCount(t, pool); count != len(upFiles) {
+		t.Fatalf("parallel up applied = %d, want %d", count, len(upFiles))
 	}
 	assertAppTables(t, pool, true)
 	if err := runner.EnsureCurrent(ctx); err != nil {
@@ -79,18 +83,20 @@ func assertAppTables(t *testing.T, pool *pgxpool.Pool, wantPresent bool) {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	var employees, sessions, audit, grants, intents *string
+	var employees, sessions, audit, grants, intents, marketDelivery *string
 	if err := pool.QueryRow(ctx, `
 		SELECT to_regclass('public.employees')::text,
 		       to_regclass('public.sessions')::text,
 		       to_regclass('public.admin_audit_log')::text,
 		       to_regclass('public.manager_grants')::text,
-		       to_regclass('public.manager_command_intents')::text`).Scan(&employees, &sessions, &audit, &grants, &intents); err != nil {
+		       to_regclass('public.manager_command_intents')::text,
+		       to_regclass('public.manager_market_delivery')::text`).Scan(&employees, &sessions, &audit, &grants, &intents, &marketDelivery); err != nil {
 		t.Fatal(err)
 	}
 	for name, table := range map[string]*string{
 		"employees": employees, "sessions": sessions, "admin_audit_log": audit,
 		"manager_grants": grants, "manager_command_intents": intents,
+		"manager_market_delivery": marketDelivery,
 	} {
 		if present := table != nil; present != wantPresent {
 			t.Errorf("table %s present=%t, want %t", name, present, wantPresent)

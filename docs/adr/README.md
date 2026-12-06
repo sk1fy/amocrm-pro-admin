@@ -51,3 +51,4 @@
 - [0042. Отчёт по звонкам через Platform](0042-manager-call-report.md).
 
 - [ADR-0043. Проекция amoМаркета для кабинета менеджеров](0043-manager-amo-market-projection.md).
+- [ADR-0044. Доставка снимков amoМаркета](0044-manager-amo-market-delivery.md).

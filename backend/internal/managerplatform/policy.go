@@ -9,6 +9,7 @@ import (
 type commandKind string
 
 const (
+	kindAmoMarketSettings        commandKind = "amo_market.settings"
 	kindInstallationDealSettings commandKind = "installation.deal_settings.set"
 	kindCompanyWorkflow          commandKind = "product.company_workflow.set"
 	kindCreateProduct            commandKind = "product.create"
@@ -55,6 +56,8 @@ func (kind commandKind) policy() commandPolicy {
 		return commandPolicy{grant: auth.GrantClientsRenew, target: "account", bound: true, version: true}
 	case kindRenewal:
 		return commandPolicy{grant: auth.GrantClientsRenew, target: "account", bound: true, version: true, related: true}
+	case kindAmoMarketSettings:
+		return commandPolicy{grant: auth.GrantConfigurationManage, target: "amo_market_settings", version: true}
 	case kindTemplate:
 		return commandPolicy{grant: auth.GrantConfigurationManage, target: "portrait_template", version: true}
 	case kindCreateNiche:

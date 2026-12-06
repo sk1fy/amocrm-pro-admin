@@ -28,6 +28,10 @@ func (c *Client) callAccount(ctx context.Context, action accountAction, actor st
 		return c.wire.ListAccountHistory(ctx, target, &wire.ListAccountHistoryParams{XPlatformActor: actor}, editQuery)
 	case "getCompanyWorkflowMetadata":
 		return c.wire.GetCompanyWorkflowMetadata(ctx, &wire.GetCompanyWorkflowMetadataParams{XPlatformActor: actor}, editQuery)
+	case "getAmoMarketSettings":
+		return c.wire.GetAmoMarketSettings(ctx, &wire.GetAmoMarketSettingsParams{XPlatformActor: actor}, editQuery)
+	case "setAmoMarketSettings":
+		return c.wire.SetAmoMarketSettingsWithBody(ctx, &wire.SetAmoMarketSettingsParams{XPlatformActor: actor, IdempotencyKey: item.Key, IfMatch: etag}, media, bytes.NewReader(body), editQuery)
 	case "getInstallationDealSettings":
 		return c.wire.GetInstallationDealSettings(ctx, &wire.GetInstallationDealSettingsParams{XPlatformActor: actor}, editQuery)
 	case "setInstallationDealSettings":

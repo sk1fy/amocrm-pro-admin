@@ -472,6 +472,16 @@ export function parseTemplate(raw: unknown) {
 }
 export type PortraitTemplate = ReturnType<typeof parseTemplate>
 
+const marketSettingsPath = managerApi + '/amo-market/settings'
+
+export async function getAmoMarketSettings(signal: AbortSignal) {
+  const { data, etag } = await apiFetchResponse<unknown>(marketSettingsPath, { signal })
+  const settings = record(data)
+  const version = integer(settings.version, 1)
+  assertETag(etag, version)
+  return { enabled: boolean(settings.enabled), version }
+}
+
 export const templatePath = managerApi + '/portrait-template'
 export async function getTemplate(signal: AbortSignal) {
   const { data, etag } = await apiFetchResponse<unknown>(templatePath, { signal })
@@ -510,7 +520,7 @@ export type AccountCommand =
       body: string
       version: number
     }>
-  | Readonly<{ kind: 'template'; key: string; body: string; version: number }>
+  | Readonly<{ kind: 'template' | 'market-settings'; key: string; body: string; version: number }>
 
 const suffixes = {
   refresh: '/refresh',
@@ -596,13 +606,15 @@ export async function sendAccountCommand(
   const headers = new Headers({ 'Idempotency-Key': command.key })
   if ('version' in command) headers.set('If-Match', versionETag(command.version))
   const path =
-    command.kind === 'template'
-      ? templatePath
-      : accountPath(command.account) + suffixes[command.kind]
+    'account' in command
+      ? accountPath(command.account) + suffixes[command.kind]
+      : command.kind === 'template'
+        ? templatePath
+        : marketSettingsPath
   const method =
     command.kind === 'profile' || command.kind === 'portrait'
       ? 'PATCH'
-      : command.kind === 'template'
+      : command.kind === 'template' || command.kind === 'market-settings'
         ? 'PUT'
         : 'POST'
   const { data, status, etag, retryNotBefore } = await apiFetchResponse<unknown>(path, {
@@ -621,6 +633,11 @@ export async function sendAccountCommand(
   } else {
     if (status !== 200) invalid()
     assertETag(etag, integer(body.version, 1))
+    if (
+      command.kind === 'market-settings' &&
+      boolean(body.enabled) !== record(JSON.parse(command.body)).enabled
+    )
+      invalid()
   }
   return { kind: 'completed' }
 }

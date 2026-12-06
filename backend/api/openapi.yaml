@@ -1118,6 +1118,8 @@ paths:
       - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
       - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100, default: 25}}
       - {name: cursor, in: query, schema: {type: string, maxLength: 2048}}
+      - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}}
+      - {name: as_of, in: query, required: false, schema: {type: string, format: date-time}}
       responses:
         '200':
           description: Widget observations from the most recent imported projection.
@@ -4507,6 +4509,136 @@ paths:
       x-manager-grant: catalog.manage
       tags:
       - Managers
+  /api/v1/managers/amo-market/settings:
+    get:
+      operationId: getAmoMarketSettingsForManagers
+      security:
+      - managerSession: []
+      parameters:
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerAmoMarketSettings'
+          headers:
+            ETag:
+              schema:
+                type: string
+                pattern: ^"[1-9][0-9]*"$
+        '400':
+          description: Безопасная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Безопасная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Безопасная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Безопасная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          description: Безопасная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+      x-manager-grant: configuration.manage
+      tags:
+      - Managers
+    put:
+      operationId: setAmoMarketSettingsForManagers
+      security:
+      - managerSession: []
+      parameters:
+      - $ref: '#/components/parameters/RequestedWith'
+      - $ref: '#/components/parameters/ManagerOrigin'
+      - $ref: '#/components/parameters/ManagerIdempotencyKey'
+      - $ref: '#/components/parameters/ManagerIfMatch'
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerAmoMarketSettings'
+          headers:
+            ETag:
+              schema:
+                type: string
+                pattern: ^"[1-9][0-9]*"$
+        '400':
+          description: Безопасная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Безопасная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '403':
+          description: Безопасная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          description: Безопасная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          description: Безопасная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: Безопасная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '422':
+          description: Безопасная ошибка
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '202':
+          description: Исход команды пока неизвестен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ManagerOperation'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ManagerSetAmoMarketSettings'
+      description: Управляет плановой проверкой установок amoМаркета.
+      x-manager-grant: configuration.manage
+      tags:
+      - Managers
 components:
   securitySchemes:
     adminSession:
@@ -7142,6 +7274,19 @@ components:
       - version
       - configuration
       - write_ready
+    ManagerAmoMarketSettings:
+      type: object
+      additionalProperties: false
+      required: [enabled, version]
+      properties:
+        enabled: {type: boolean}
+        version: {type: integer, minimum: 1, maximum: 9007199254740991}
+    ManagerSetAmoMarketSettings:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: {type: boolean}
     ManagerInstallationDealSettings:
       type: object
       additionalProperties: false
