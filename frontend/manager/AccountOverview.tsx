@@ -67,8 +67,18 @@ export function AccountEvidence<T>({
   )
 }
 
-function AccountRefresh({ account, ...actions }: AccountActions & { account: AccountDetail }) {
-  const attempt = useAccountCommand(account.account_id + ':refresh', actions)
+function AccountRefresh({
+  account,
+  onRefreshed,
+  ...actions
+}: AccountActions & { account: AccountDetail; onRefreshed: () => void }) {
+  const attempt = useAccountCommand(account.account_id + ':refresh', {
+    ...actions,
+    onSaved: () => {
+      onRefreshed()
+      actions.onSaved()
+    },
+  })
   const refreshButton = useRef<HTMLButtonElement>(null)
   const completed = attempt.entry.state.kind === 'saved' || attempt.entry.state.kind === 'error'
   return (
@@ -330,12 +340,14 @@ export function AccountOverview({
   canWrite,
   canRenew,
   usersLink,
+  onRefreshed,
   ...actions
 }: AccountActions & {
   account: AccountDetail
   canWrite: boolean
   canRenew: boolean
   usersLink: (label: string) => ReactNode
+  onRefreshed: () => void
 }) {
   const updatedAt = [
     account.identity_observed_at,
@@ -486,7 +498,7 @@ export function AccountOverview({
           </dl>
           {canRefresh ? (
             <div className={card.refreshArea}>
-              <AccountRefresh account={account} {...actions} />
+              <AccountRefresh account={account} onRefreshed={onRefreshed} {...actions} />
             </div>
           ) : null}
         </div>

@@ -54,3 +54,4 @@
 - [ADR-0044. Доставка снимков amoМаркета](0044-manager-amo-market-delivery.md).
 
 - [0045. Переавторизация виджета клиента](0045-manager-client-widget-reauthorization.md).
+- [0046. Отметки и показ виджетов в портрете](0046-manager-market-widget-preferences.md).

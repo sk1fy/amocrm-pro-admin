@@ -11,34 +11,35 @@ import (
 )
 
 type managerInstallationDTO struct {
-	TrialExtensionDays *int                                `json:"trial_extension_days,omitempty"`
-	InstalledBy        *string                             `json:"installed_by,omitempty"`
-	ID                 uuid.UUID                           `json:"id"`
-	AccountID          uuid.UUID                           `json:"account_id"`
-	AmoAccountID       string                              `json:"amo_account_id"`
-	ProductID          uuid.UUID                           `json:"product_id"`
-	ProductCode        string                              `json:"product_code"`
-	ProductName        string                              `json:"product_name"`
-	ProductLine        string                              `json:"product_line,omitempty"`
-	AccountDomain      *string                             `json:"account_domain,omitempty"`
-	AccountName        *string                             `json:"account_name,omitempty"`
-	AccountClass       *string                             `json:"account_classification,omitempty"`
-	AccountZone        *string                             `json:"account_time_zone,omitempty"`
-	CoreInstallationID uuid.UUID                           `json:"core_installation_id"`
-	Generation         int                                 `json:"generation"`
-	Kind               string                              `json:"kind"`
-	InstalledAt        time.Time                           `json:"installed_at"`
-	RemovedAt          *time.Time                          `json:"removed_at"`
-	LastLifecycleEvent string                              `json:"last_lifecycle_event"`
-	Lifecycle          string                              `json:"lifecycle"`
-	Authorization      string                              `json:"authorization"`
-	ActivationStatus   string                              `json:"activation_status"`
-	Review             managerInstallationReviewDTO        `json:"review"`
-	CRMWorkflow        string                              `json:"crm_workflow"`
-	Contact            *wire.InstallationActivationContact `json:"contact,omitempty"`
-	Deal               *wire.InstallationDeal              `json:"deal,omitempty"`
-	Access             managerInstallationAccessDTO        `json:"access"`
-	Version            int                                 `json:"version"`
+	TrialExtensionDays          *int                                `json:"trial_extension_days,omitempty"`
+	InstalledBy                 *string                             `json:"installed_by,omitempty"`
+	ID                          uuid.UUID                           `json:"id"`
+	AccountID                   uuid.UUID                           `json:"account_id"`
+	AmoAccountID                string                              `json:"amo_account_id"`
+	ProductID                   uuid.UUID                           `json:"product_id"`
+	ProductCode                 string                              `json:"product_code"`
+	ProductName                 string                              `json:"product_name"`
+	ProductLine                 string                              `json:"product_line,omitempty"`
+	AccountDomain               *string                             `json:"account_domain,omitempty"`
+	AccountName                 *string                             `json:"account_name,omitempty"`
+	AccountClass                *string                             `json:"account_classification,omitempty"`
+	AccountZone                 *string                             `json:"account_time_zone,omitempty"`
+	CoreInstallationID          uuid.UUID                           `json:"core_installation_id"`
+	Generation                  int                                 `json:"generation"`
+	Kind                        string                              `json:"kind"`
+	InstalledAt                 time.Time                           `json:"installed_at"`
+	RemovedAt                   *time.Time                          `json:"removed_at"`
+	LastLifecycleEvent          string                              `json:"last_lifecycle_event"`
+	Lifecycle                   string                              `json:"lifecycle"`
+	Authorization               string                              `json:"authorization"`
+	ActivationStatus            string                              `json:"activation_status"`
+	Review                      managerInstallationReviewDTO        `json:"review"`
+	CRMWorkflow                 string                              `json:"crm_workflow"`
+	Contact                     *wire.InstallationActivationContact `json:"contact,omitempty"`
+	ActivationPhoneAccountCount *int                                `json:"activation_phone_account_count,omitempty"`
+	Deal                        *wire.InstallationDeal              `json:"deal,omitempty"`
+	Access                      managerInstallationAccessDTO        `json:"access"`
+	Version                     int                                 `json:"version"`
 }
 
 type managerInstallationReviewDTO struct {
@@ -111,6 +112,7 @@ func toManagerInstallationDTO(row *wire.Installation) managerInstallationDTO {
 		Authorization: string(row.Authorization), ActivationStatus: string(row.ActivationStatus),
 		Review:      managerInstallationReviewDTO{Reviewed: review.Reviewed, ReviewedBy: review.ReviewedBy, ReviewedAt: utcPointer(review.ReviewedAt)},
 		CRMWorkflow: string(row.CrmWorkflow), Version: row.Version, Contact: row.Contact, Deal: row.Deal,
+		ActivationPhoneAccountCount: row.ActivationPhoneAccountCount,
 		Access: managerInstallationAccessDTO{
 			AccountID: access.AccountId, ProductID: access.ProductId, Active: access.Active, Source: string(access.Source),
 			ValidUntil: utcPointer(nullablePointer(access.ValidUntil)), ReasonCodes: access.ReasonCodes,

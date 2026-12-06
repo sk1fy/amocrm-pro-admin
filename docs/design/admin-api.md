@@ -587,6 +587,7 @@ grant, renew, seats и revoke. Требует clients.renew, версию про
 | `GET /api/v1/managers/amo-market/widgets` | Каталог замеченных у клиентов публичных виджетов |
 | `GET /api/v1/managers/amo-market/widgets/{code}/accounts` | Аккаунты с состоянием `current` или `removed` |
 | `GET /api/v1/managers/accounts/{id}/amo-market-widgets` | Наблюдения одного аккаунта и признак его охвата |
+| `PUT /api/v1/managers/amo-market/widgets/{code}/preferences` | Сохранение отметки и показа публичного виджета в портрете |
 
 Все три маршрута читают проекцию Admin и требуют `clients.read`.
 Пагинация курсорная. В выборку можно передать пару `revision` и
@@ -594,6 +595,15 @@ grant, renew, seats и revoke. Требует clients.renew, версию про
 сервер возвращает `409`. В ответе есть охват аккаунтов и сведения
 об источнике. Маршруты регистрации, формат ответов и ошибки описаны
 в [OpenAPI](../../backend/api/openapi.yaml).
+
+Для выдачи виджетов аккаунта доступны фильтр `presence` и режим
+`in_portrait=true`. Обычная сводка по аккаунту сохраняет итоги независимо
+от страницы и фильтра присутствия.
+
+Изменение метаданных требует `clients.read` и `catalog.manage`,
+`If-Match` с версией записи и `Idempotency-Key`. Ответ включает новую
+версию и `ETag`. Правка обновляет ревизию чтения и сохраняется отдельно
+от снимков источника.
 
 `GET /amo-market/settings` и `PUT /amo-market/settings` под
 `/api/v1/managers` требуют `configuration.manage`. Изменение принимает

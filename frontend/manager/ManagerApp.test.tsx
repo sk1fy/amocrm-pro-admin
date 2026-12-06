@@ -270,17 +270,17 @@ describe('manager installation queue', () => {
       const deal = retrySent
         ? { state: 'succeeded', id: '123', url: target, retry_version: 3, can_retry: false }
         : { state: 'reconciling', retry_version: 2, can_retry: true }
-      const item = { ...row, contact, deal }
+      const item = { ...row, contact, deal, activation_phone_account_count: 2 }
       return installationPage(item)
     })
     openManager('?section=installations')
-    expect(await screen.findByRole('link', { name: contact.phone })).toHaveAttribute(
+    expect(await screen.findByText('+7 (900) 123-45-67')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Клиенты по телефону активации (2)' })).toHaveAttribute(
       'href',
-      'tel:' + contact.phone,
+      '?section=clients&clients_activation_episode_id=' + row.id,
     )
-    expect(screen.getByText('Активировал: Сотрудник amoCRM')).toBeVisible()
+    expect(screen.getByText('Сотрудник amoCRM · Менеджер')).toBeVisible()
     expect(screen.getByText(contact.email)).toBeVisible()
-    expect(screen.queryByText(/Активировал:.*Менеджер/)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Проверить сделку' }))
     expect(await screen.findByRole('link', { name: /^№123/ })).toHaveAttribute('href', target)
   })

@@ -21,8 +21,10 @@ import {
 } from './accountsLocation'
 import { moscowOffset } from './accountTimeZone'
 import { accountLicense } from './accountLicense'
+import { useInvalidAccountListCursor } from './accountListCursors'
 import { clearFilterDateError, readFilterDates } from './accountFilterDates'
 import { ClientPortraitFilter } from './ClientPortraitFilter'
+import { formatActivationPhone } from './installationsApi'
 import sharedStyles from './Accounts.module.css'
 import styles from './ClientsDirectory.module.css'
 
@@ -203,7 +205,7 @@ function ClientTable({
             <th scope="col">ID amoCRM</th>
             <th scope="col">Название</th>
             <th scope="col">amoCRM до</th>
-            <th scope="col">Категории виджетов</th>
+            <th scope="col">Тариф</th>
             <th scope="col">Активные пользователи</th>
             <th scope="col">Чей клиент</th>
             <th scope="col">Данные обновлены</th>
@@ -218,6 +220,7 @@ function ClientTable({
             const secondaryName =
               subdomain && name !== subdomain && name !== account.current_domain ? name : null
             const license = accountLicense(account)
+            const tariff = license.evidence?.tariff?.trim()
             const usersCheck = account.checks?.find((check) => check.component === 'users')
             const refreshed = usersCheck?.succeeded_at ?? account.active_users.observed_at
             return (
@@ -260,6 +263,13 @@ function ClientTable({
                       {zone}
                     </span>
                   ) : null}
+                  {account.widgetCategories?.length ? (
+                    <div className={styles.tariffs} aria-label="Категории виджетов">
+                      {account.widgetCategories.map((category) => (
+                        <StatusBadge domain="product_line" state={category} key={category} />
+                      ))}
+                    </div>
+                  ) : null}
                 </td>
                 <td>
                   {license.day ? <time dateTime={license.day}>{license.dateLabel}</time> : EMPTY}
@@ -273,9 +283,6 @@ function ClientTable({
                     >
                       <StatusBadge domain="amo_license" state={license.status.state} calm />
                     </small>
-                  ) : null}
-                  {license.evidence?.tariff ? (
-                    <small aria-label="Тариф amoCRM">{license.evidence.tariff}</small>
                   ) : null}
                   {account.license.state !== 'fresh' || license.day || license.evidence?.tariff ? (
                     <small
@@ -298,16 +305,19 @@ function ClientTable({
                     </div>
                   ) : null}
                 </td>
-                <td>
-                  {account.widgetCategories?.length ? (
-                    <div className={styles.tariffs}>
-                      {account.widgetCategories.map((category) => (
-                        <StatusBadge domain="product_line" state={category} key={category} />
-                      ))}
-                    </div>
-                  ) : (
-                    EMPTY
-                  )}
+                <td className={styles.tariffValue}>
+                  {tariff || 'Не указано'}
+                  {tariff && account.license.state === 'stale' ? (
+                    <small
+                      title={
+                        account.license.observed_at
+                          ? formatTime(account.license.observed_at)
+                          : undefined
+                      }
+                    >
+                      Данные устарели
+                    </small>
+                  ) : null}
                 </td>
                 <td>
                   {account.active_users.value ?? EMPTY}
@@ -361,22 +371,33 @@ export function AccountsPage({
   onForbidden,
 }: AccountAccess & {
   search: string
-  navigate: (search: string) => void
+  navigate: (search: string, replace?: boolean) => void
   managerId: string
 }) {
   const { query: params, filter, filterKey, invalid } = getAccountSearch(search, managerId)
+  const hasActivationFilter = params.has('activation_episode_id')
+  const resetCursor = useInvalidAccountListCursor(scope, params.get('cursor'))
+  useEffect(() => {
+    if (resetCursor) navigate(updateAccountSearch(search, { cursor: null }), true)
+  }, [navigate, resetCursor, search])
   const [portraitOpen, setPortraitOpen] = useState(false)
   const queryString = params.toString()
   const page = useQuery({
     queryKey: [...accountsKey, scope, queryString, filterKey],
     queryFn: ({ signal }) => listAccounts(queryString, filter, signal),
-    enabled: !invalid,
-    placeholderData: keepPreviousData,
+    enabled: !invalid && !resetCursor,
+    refetchOnMount: hasActivationFilter ? 'always' : true,
+    placeholderData: hasActivationFilter ? undefined : keepPreviousData,
     retry: false,
   })
   useAccountAccessError(page.error, onExpired, onForbidden)
   const invalidCursor =
-    Boolean(params.get('cursor')) && isApiError(page.error) && page.error.status === 400
+    Boolean(params.get('cursor')) &&
+    isApiError(page.error) &&
+    page.error.status === 400 &&
+    page.error.detailCode === 'invalid_cursor'
+  const unavailableActivationFilter =
+    hasActivationFilter && isApiError(page.error) && page.error.status === 404
   const classificationsSelected = params.getAll('classification')
   const classification =
     classificationsSelected.length > 1 ? 'multiple' : (classificationsSelected[0] ?? '')
@@ -395,8 +416,17 @@ export function AccountsPage({
     return () => window.clearTimeout(timer)
   }, [navigate, query, search, trimmedQuery])
   const limit = params.get('limit') ?? '25'
-  const ready = page.isSuccess && !page.isPlaceholderData && !invalid ? page.data : undefined
-  const overview = page.data?.overview
+  const activationFilterConfirmed =
+    !hasActivationFilter || (page.isFetchedAfterMount && page.fetchStatus === 'idle')
+  const ready =
+    page.isSuccess &&
+    !page.isPlaceholderData &&
+    !invalid &&
+    !resetCursor &&
+    activationFilterConfirmed
+      ? page.data
+      : undefined
+  const overview = hasActivationFilter || resetCursor ? ready?.overview : page.data?.overview
   const resetSearch = resetAccountSearch(search)
   const activeFilters = resetSearch !== new URLSearchParams(search).toString()
 
@@ -454,6 +484,17 @@ export function AccountsPage({
             </svg>
           </button>
         </form>
+        {ready?.activationPhone ? (
+          <button
+            type="button"
+            className={styles.activationPhoneFilter}
+            aria-label={`Снять фильтр по телефону из активаций: ${formatActivationPhone(ready.activationPhone)}`}
+            onClick={() => change({ activation_episode_id: null })}
+          >
+            Телефон из активаций: {formatActivationPhone(ready.activationPhone)}
+            <span aria-hidden="true">×</span>
+          </button>
+        ) : null}
         <form
           className={styles.dates}
           key={licenseFrom + '/' + licenseTo}
@@ -552,11 +593,22 @@ export function AccountsPage({
           </p>
         ) : null}
       </div>
-      {invalid ? (
+      {resetCursor ? (
+        <p className={styles.meta} role="status">
+          Загружаем клиентов…
+        </p>
+      ) : invalid ? (
         <div className={sharedStyles.actions} role="alert">
           Некорректный фильтр портрета.
           <button type="button" onClick={() => change({ portrait: null })}>
             Сбросить фильтр
+          </button>
+        </div>
+      ) : unavailableActivationFilter ? (
+        <div className={sharedStyles.actions} role="alert">
+          Телефон исходной активации недоступен.
+          <button type="button" onClick={() => change({ activation_episode_id: null })}>
+            Снять фильтр
           </button>
         </div>
       ) : page.isError ? (

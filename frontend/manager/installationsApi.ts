@@ -46,6 +46,7 @@ export type Installation = {
   authorization: string
   activation_status: string
   contact?: InstallationContact
+  activation_phone_account_count?: number
   deal?: InstallationDeal
   review: {
     reviewed: boolean
@@ -143,11 +144,19 @@ export function integer(value: unknown, min: number): number {
   return value
 }
 
+export function isActivationPhone(value: unknown): value is string {
+  return typeof value === 'string' && /^\+[1-9][0-9]{7,14}$/.test(value)
+}
+
+export function formatActivationPhone(phone: string): string {
+  return phone.replace(/^(\+7)([0-9]{3})([0-9]{3})([0-9]{2})([0-9]{2})$/, '$1 ($2) $3-$4-$5')
+}
+
 function parseContact(value: unknown): InstallationContact | undefined {
   if (value === undefined) return undefined
   const contact = record(value)
-  const phone = string(contact.phone)
-  if (!isAmoAccountId(contact.amo_user_id) || !/^\+[1-9][0-9]{7,14}$/.test(phone)) invalidResponse()
+  const phone = contact.phone
+  if (!isAmoAccountId(contact.amo_user_id) || !isActivationPhone(phone)) invalidResponse()
   return {
     amo_user_id: contact.amo_user_id,
     name: string(contact.name),
@@ -233,6 +242,10 @@ export function parseInstallation(value: unknown): Installation {
     authorization: string(item.authorization),
     activation_status: string(item.activation_status),
     contact: parseContact(item.contact),
+    activation_phone_account_count:
+      item.activation_phone_account_count === undefined
+        ? undefined
+        : integer(item.activation_phone_account_count, 1),
     deal: parseDeal(item.deal),
     review: {
       reviewed: review.reviewed,

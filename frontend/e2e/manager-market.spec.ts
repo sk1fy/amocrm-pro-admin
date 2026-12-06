@@ -41,6 +41,14 @@ test('working Managers bundle navigates observations and recovers after a newer 
   let automatic = false
   let settingsVersion = 1
   let requiresReauthorization = false
+  let portraitRestarted = false
+  let changedAfterVisit = false
+  let releaseMarketReads: () => void = () => undefined
+  const marketReads = new Promise<void>((resolve) => {
+    releaseMarketReads = resolve
+  })
+  const portraitQueries: Array<[string | null, string | null, string | null]> = []
+  const freshAt = '2026-12-02T12:05:00Z'
   const reauthorizationURL =
     'https://core.example.invalid/oauth/amocrm/start?installation_id=661cf98b-8df1-42cc-beb4-443745c9a1c5&lifecycle_sequence=2'
   await page.route('**/api/v1/managers/**', async (route) => {
@@ -75,7 +83,16 @@ test('working Managers bundle navigates observations and recovers after a newer 
           ? {
               ...snapshot,
               revision: newRevision ? 2 : 1,
-              items: [{ widget, first_seen_at: timestamp, current: 2, removed: 1, uncertain: 1 }],
+              items: [
+                {
+                  widget,
+                  first_seen_at: timestamp,
+                  current: 2,
+                  removed: 1,
+                  uncertain: 1,
+                  preferences: { mark: 'partner', in_portrait: true, version: 1 },
+                },
+              ],
             }
           : {
               ...snapshot,
@@ -143,13 +160,87 @@ test('working Managers bundle navigates observations and recovers after a newer 
             : {}),
         },
       })
+    } else if (path === accountPath + '/portrait') {
+      await route.fulfill({
+        headers: { ETag: '"1"' },
+        json: {
+          account_id: account,
+          template_version: 1,
+          version: 1,
+          company: {},
+          topics: [],
+          maturity_signals: [],
+          audit_dates: [],
+        },
+      })
+    } else if (path === '/portrait-template') {
+      await route.fulfill({ headers: { ETag: '"1"' }, json: { version: 1, topics: [] } })
+    } else if (path === '/portrait-niches') {
+      await route.fulfill({
+        json: { items: [], next_cursor: null, snapshot_at: timestamp, query_hash: 'fixture' },
+      })
+    } else if (path === accountPath + '/amo-market-widgets' && changedAfterVisit) {
+      await marketReads
+      await route.fulfill({
+        json: {
+          ...snapshot,
+          revision: 3,
+          as_of: freshAt,
+          account_covered: true,
+          items: [],
+          summary: {
+            current: 0,
+            removed: 0,
+            uncertain: 0,
+            status: 'fresh',
+            observed_at: freshAt,
+          },
+        },
+      })
+    } else if (
+      path === accountPath + '/amo-market-widgets' &&
+      url.searchParams.has('in_portrait')
+    ) {
+      const cursor = url.searchParams.get('cursor')
+      const revision = url.searchParams.get('revision')
+      const asOf = url.searchParams.get('as_of')
+      portraitQueries.push([cursor, revision, asOf])
+      if (cursor === 'portrait-changed') {
+        portraitRestarted = true
+        await route.fulfill({ status: 409, json: { error: { code: 'conflict' } } })
+        return
+      }
+      const name = portraitRestarted
+        ? 'Свежий снимок портрета'
+        : cursor
+          ? 'Вторая страница портрета'
+          : 'Виджет из снимка каталога'
+      await route.fulfill({
+        json: {
+          ...snapshot,
+          revision: portraitRestarted ? 2 : 1,
+          as_of: portraitRestarted ? freshAt : timestamp,
+          account_covered: true,
+          next_cursor: portraitRestarted ? null : cursor ? 'portrait-changed' : 'portrait-page-2',
+          items: [{ widget: { ...widget, code: cursor ?? 'fixture-portrait', name }, observation }],
+        },
+      })
     } else if (path === accountPath + '/amo-market-widgets') {
-      expect(url.searchParams.get('revision')).toBe('1')
-      expect(url.searchParams.get('as_of')).toBe(timestamp)
+      if (!portraitRestarted) {
+        expect(url.searchParams.get('revision')).toBe('1')
+        expect(url.searchParams.get('as_of')).toBe(timestamp)
+      }
       await route.fulfill({
         json: {
           ...snapshot,
           account_covered: true,
+          summary: {
+            current: 1,
+            removed: 0,
+            uncertain: 1,
+            status: 'fresh',
+            observed_at: timestamp,
+          },
           items: [
             { widget, observation },
             {
@@ -190,7 +281,7 @@ test('working Managers bundle navigates observations and recovers after a newer 
   await page.getByRole('searchbox', { name: 'Виджет' }).press('Enter')
   await expect(page.getByRole('rowheader', { name: /Календарь пилота/ })).toBeVisible()
   expect(requestedCatalog).toBe('календарь')
-  await page.getByRole('link', { name: /Календарь пилота · Стоит сейчас · 2/ }).click()
+  await page.getByRole('link', { name: /У 2 · Клиенты с виджетом Календарь пилота/ }).click()
   await expect(page.getByText('Найдено: 2')).toBeVisible()
   await page.getByRole('link', { name: 'Текущий клиент', exact: true }).click()
   await expect(
@@ -228,6 +319,66 @@ test('working Managers bundle navigates observations and recovers after a newer 
   await page.goto(deepLink)
   await expect(page.getByRole('rowheader', { name: /Календарь пилота/ })).toBeVisible()
   await expect(copyReauthorization).toHaveCount(0)
+  await page.getByRole('link', { name: 'Портрет клиента', exact: true }).click()
+  const tracked = page.getByRole('region', { name: 'Виджеты из amoМаркета' })
+  await expect(tracked.getByText('Виджет из снимка каталога')).toBeVisible()
+  await tracked.getByRole('button', { name: 'Показать ещё' }).click()
+  await expect(tracked.getByText('Вторая страница портрета')).toBeVisible()
+  await tracked.getByRole('button', { name: 'Показать ещё' }).click()
+  await expect(tracked.getByRole('alert')).toContainText('Снимок amoМаркета изменился')
+  await tracked.getByRole('button', { name: 'Открыть свежий снимок' }).click()
+  await expect(tracked.getByText('Свежий снимок портрета')).toBeVisible()
+  const portraitSteps = portraitQueries.filter((query, index) =>
+    query.some((value, part) => value !== portraitQueries[index - 1]?.[part]),
+  )
+  expect(portraitSteps).toEqual([
+    [null, '1', timestamp],
+    ['portrait-page-2', '1', timestamp],
+    ['portrait-changed', '1', timestamp],
+    [null, null, null],
+  ])
+  const freshPortrait = new URL(page.url())
+  expect(freshPortrait.searchParams.get('tab')).toBe('portrait')
+  expect(freshPortrait.searchParams.has('market_account_revision')).toBe(false)
+  expect(freshPortrait.searchParams.has('market_account_as_of')).toBe(false)
+  const installedTab = page.getByRole('link', { name: 'Установленные виджеты', exact: true })
+  const portraitTab = page.getByRole('link', { name: 'Портрет клиента', exact: true })
+  const breadcrumb = page.getByRole('navigation', { name: 'Путь к карточке аккаунта' })
+  await installedTab.click()
+  await expect(page.getByRole('rowheader', { name: 'Календарь пилота' })).toBeVisible()
+  await expect(installedTab).toHaveAccessibleDescription(/Подтверждённых текущих установок: 1/)
+  await portraitTab.click()
+  await expect(tracked.getByText('Свежий снимок портрета')).toBeVisible()
+  await breadcrumb.getByRole('link').click()
+  await expect(page.getByText('Найдено: 2')).toBeVisible()
+  changedAfterVisit = true
+  const requestedMarket = (path: string, portrait: boolean) => {
+    const url = new URL(path)
+    return (
+      url.pathname.endsWith('/amo-market-widgets') &&
+      url.searchParams.has('in_portrait') === portrait
+    )
+  }
+  const returnToPortrait = page.waitForRequest((request) => requestedMarket(request.url(), true))
+  const refreshAccount = page.waitForRequest((request) => requestedMarket(request.url(), false))
+  await page.goBack()
+  try {
+    await Promise.all([returnToPortrait, refreshAccount])
+    await expect(tracked.getByRole('status')).toHaveText('Загружаем виджеты из amoМаркета…')
+    await expect(tracked.getByText('Свежий снимок портрета')).toHaveCount(0)
+    await expect(installedTab).toHaveAccessibleDescription('Загружается снимок amoМаркета')
+    await installedTab.click()
+    await expect(page.getByText('Загружаем установленные виджеты…')).toBeVisible()
+    await expect(page.getByRole('rowheader', { name: 'Календарь пилота' })).toHaveCount(0)
+  } finally {
+    releaseMarketReads()
+  }
+  await expect(page.getByText('Для аккаунта нет записей о виджетах.')).toBeVisible()
+  await expect(installedTab).toHaveAccessibleDescription('Подтверждённых текущих установок: 0')
+  const newPortrait = page.waitForResponse((response) => requestedMarket(response.url(), true))
+  await portraitTab.click()
+  await newPortrait
+  await expect(tracked).toHaveCount(0)
   await page.getByRole('navigation', { name: 'Путь к карточке аккаунта' }).getByRole('link').click()
   await expect(page.getByText('Найдено: 2')).toBeVisible()
   await page.getByRole('link', { name: 'amoМаркет', exact: true }).last().click()
@@ -243,4 +394,121 @@ test('working Managers bundle navigates observations and recovers after a newer 
   await page.goto(address)
   await expect(page.getByRole('alert')).toContainText('Нет доступа к клиентам.')
   await expect(page.getByRole('link', { name: 'amoМаркет', exact: true })).toHaveCount(0)
+})
+
+test('catalog preferences keep public installation counts and separate rights', async ({
+  page,
+}) => {
+  test.skip(!origin, 'requires the Managers frontend URL')
+  let reader = false
+  let mark = 'unknown'
+  let tracked = false
+  let version = 1
+  const methods: string[] = []
+  await page.route('**/api/v1/managers/**', async (route) => {
+    const url = new URL(route.request().url())
+    const path = url.pathname.slice('/api/v1/managers'.length)
+    if (path === '/me') {
+      await route.fulfill({
+        json: {
+          id: account,
+          name: 'Менеджер',
+          email: 'market@example.invalid',
+          grants: reader ? ['clients.read'] : ['clients.read', 'catalog.manage'],
+        },
+      })
+      return
+    }
+    if (path === market) {
+      const selectedMark = url.searchParams.get('mark')
+      const items = [
+        {
+          widget: { ...widget, mark },
+          first_seen_at: timestamp,
+          current: 3,
+          removed: 1,
+          uncertain: 2,
+          preferences: { mark, in_portrait: tracked, version },
+        },
+        {
+          widget: { ...widget, code: 'fixture-own', name: 'Свой виджет', mark: 'ours' },
+          first_seen_at: timestamp,
+          current: 1,
+          removed: 0,
+          uncertain: 0,
+          preferences: { mark: 'ours', in_portrait: false, version: 2 },
+        },
+      ]
+      await route.fulfill({
+        json: {
+          ...snapshot,
+          revision: version,
+          editing_enabled: true,
+          mark_counts: {
+            unknown: Number(mark === 'unknown'),
+            partner: Number(mark === 'partner'),
+            ours: 1,
+          },
+          items: selectedMark ? items.filter((item) => item.widget.mark === selectedMark) : items,
+        },
+      })
+      return
+    }
+    if (path === market + '/' + widget.code + '/preferences') {
+      const request = route.request()
+      expect(request.method()).toBe('PUT')
+      expect(request.headers()['idempotency-key']).toMatch(/^[a-f0-9-]+$/)
+      expect(request.headers()['if-match']).toBe('"' + version + '"')
+      const patch = request.postDataJSON()
+      methods.push(JSON.stringify(patch))
+      if (patch.mark) {
+        mark = patch.mark
+      }
+      tracked = mark === 'unknown' ? false : (patch.in_portrait ?? tracked)
+      version++
+      await route.fulfill({
+        headers: { ETag: '"' + version + '"' },
+        json: { mark, in_portrait: tracked, version },
+      })
+      return
+    }
+    await route.fulfill({ status: 404, json: { error: { code: 'not_found' } } })
+  })
+
+  await page.goto(new URL('/managers?section=market', origin).href)
+  const table = page.getByRole('table', { name: '' })
+  const row = page.getByRole('row').filter({ hasText: widget.name })
+  const own = page.getByRole('row').filter({ hasText: 'Свой виджет' })
+  const track = row.getByRole('switch')
+  await expect(table.getByRole('columnheader')).toHaveCount(6)
+  await expect(row.getByText('Без свежего подтверждения · 2')).toBeVisible()
+  await row.getByText('Без свежего подтверждения · 2').press('Enter')
+  await expect(row.getByText(/последнее подтверждение устарело/)).toBeVisible()
+  await expect(track).toHaveCount(0)
+  await expect(own.getByText('Наш', { exact: true })).toBeVisible()
+  await expect(own.getByRole('button', { name: 'Партнёрский' })).toHaveCount(0)
+  await expect(own.getByRole('switch')).not.toBeChecked()
+
+  await row.getByRole('button', { name: 'Партнёрский' }).click()
+  await expect(track).not.toBeChecked()
+  await track.click()
+  await expect(track).toBeChecked()
+  await expect(row.getByText('У 3', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Партнёрские · 1' }).click()
+  await expect(own).toHaveCount(0)
+  await row.getByRole('button', { name: 'Неизвестно' }).click()
+  await expect(page.getByText('По этим условиям виджеты не найдены.')).toBeVisible()
+  await page.getByRole('button', { name: 'Все · 2' }).click()
+  await expect(row.getByRole('button', { name: 'Неизвестно' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(track).toHaveCount(0)
+  expect(methods).toEqual(['{"mark":"partner"}', '{"in_portrait":true}', '{"mark":"unknown"}'])
+
+  reader = true
+  await page.reload()
+  await expect(row.getByText('Неизвестно', { exact: true })).toBeVisible()
+  await expect(row.getByRole('button', { name: 'Партнёрский' })).toHaveCount(0)
+  await expect(own.getByRole('switch')).toHaveCount(0)
 })

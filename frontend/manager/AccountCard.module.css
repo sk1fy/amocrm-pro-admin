@@ -325,15 +325,32 @@
   padding: 1px 7px;
   border: 1px solid var(--color-border-soft);
   border-radius: 100px;
-  background: var(--color-surface);
+  background: var(--color-surface-2);
+  color: var(--color-muted);
   font-size: 12px;
   text-align: center;
 }
 
-.tabs a[aria-current='page'] .tabCount {
+.tabs a[aria-current='page'] .tabCount:not([data-muted]) {
   border-color: var(--color-primary);
   background: var(--color-primary);
   color: white;
+}
+
+.tabCount[data-muted] {
+  border-style: dashed;
+}
+
+.usersTable td {
+  color: var(--color-muted);
+}
+
+.usersTable td:first-child {
+  color: var(--color-text);
+}
+
+.usersTable .inactiveUser td {
+  color: var(--color-muted);
 }
 
 .tableScroll .widgetsTable th {

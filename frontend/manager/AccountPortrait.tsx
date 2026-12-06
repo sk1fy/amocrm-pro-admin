@@ -1,6 +1,8 @@
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { StatusBadge } from '../src/components/StatusBadge'
+import { isApiError } from '../src/api/client'
+import { formatTime } from '../src/lib/format'
 import {
   type AccountId,
   getPortrait,
@@ -12,6 +14,8 @@ import {
 import { AccountForm } from './AccountForms'
 import type { AccountActions } from './AccountOverview'
 import { accountsKey, ReadFailure, useAccountAccessError } from './AccountsPage'
+import { getAccountMarketSnapshot, latestAccountMarketSearch } from './accountsLocation'
+import { listAccountMarketWidgets, marketKey } from './marketApi'
 import { maturitySignals } from './portraitSignals'
 import { PortraitPeople } from './PortraitPeople'
 import { PortraitTemplateEditor } from './PortraitTemplateEditor'
@@ -648,6 +652,8 @@ type PortraitTabProps = AccountActions & {
   canWrite: boolean
 }
 
+type PortraitLocation = { search: string; navigate: (search: string) => void }
+
 function usePortrait(account: AccountId, scope: string) {
   return useQuery({
     queryKey: [...accountsKey, scope, account, 'portrait'],
@@ -656,13 +662,108 @@ function usePortrait(account: AccountId, scope: string) {
   })
 }
 
+function PortraitMarketWidgets({
+  account,
+  scope,
+  search,
+  navigate,
+  onExpired,
+  onForbidden,
+}: Pick<PortraitTabProps, 'account' | 'scope' | 'onExpired' | 'onForbidden'> & PortraitLocation) {
+  const cache = useQueryClient()
+  const pin = getAccountMarketSnapshot(new URLSearchParams(search))
+  const rootKey = [...marketKey, scope, 'portrait', account]
+  const queryKey = [...rootKey, pin?.revision ?? '', pin?.asOf ?? '']
+  const widgets = useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam, signal }) => {
+      const query = new URLSearchParams({ in_portrait: 'true' })
+      if (pageParam.cursor) query.set('cursor', pageParam.cursor)
+      if (pageParam.revision && pageParam.asOf) {
+        query.set('revision', pageParam.revision)
+        query.set('as_of', pageParam.asOf)
+      }
+      return listAccountMarketWidgets(account, query, signal)
+    },
+    initialPageParam: { cursor: '', ...pin },
+    getNextPageParam: (page) =>
+      page.nextCursor
+        ? { cursor: page.nextCursor, revision: String(page.revision), asOf: page.asOf }
+        : undefined,
+    refetchOnMount: true,
+    retry: false,
+  })
+  useAccountAccessError(widgets.error, onExpired, onForbidden)
+  const summary = widgets.data?.pages[0]?.summary
+  const items = widgets.data?.pages.flatMap((page) => page.items) ?? []
+  const loading = widgets.isPending || widgets.isRefetching || widgets.isPaused
+  function restart() {
+    if (pin) {
+      cache.removeQueries({ queryKey: [...rootKey, '', ''], exact: true })
+      navigate(latestAccountMarketSearch(search))
+    } else {
+      void cache.resetQueries({ queryKey, exact: true })
+    }
+  }
+  if (!loading && !widgets.isError && items.length === 0 && !summary?.uncertain) return null
+  return (
+    <section className={styles.marketWidgets} aria-label="Виджеты из amoМаркета">
+      <h3>Виджеты из amoМаркета</h3>
+      {loading ? (
+        <p role="status">Загружаем виджеты из amoМаркета…</p>
+      ) : widgets.isError ? (
+        isApiError(widgets.error) && widgets.error.status === 409 ? (
+          <p role="alert">
+            Снимок amoМаркета изменился.{' '}
+            <button type="button" onClick={restart}>
+              Открыть свежий снимок
+            </button>
+          </p>
+        ) : (
+          <ReadFailure error={widgets.error} retry={() => void widgets.refetch()} />
+        )
+      ) : (
+        <>
+          {summary?.observedAt ? (
+            <p className={styles.meta}>
+              Данные на {formatTime(summary.observedAt)}
+              {summary.uncertain > 0 ? ' · Без свежего подтверждения: ' + summary.uncertain : ''}
+            </p>
+          ) : null}
+          {items.length > 0 ? (
+            <ul>
+              {items.map(({ widget }) => (
+                <li key={widget.code}>
+                  <span>{widget.name}</span>
+                  <StatusBadge domain="market_mark" state={widget.mark} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {widgets.hasNextPage ? (
+            <button
+              type="button"
+              disabled={widgets.isFetchingNextPage}
+              onClick={() => void widgets.fetchNextPage()}
+            >
+              Показать ещё
+            </button>
+          ) : null}
+        </>
+      )}
+    </section>
+  )
+}
+
 export function AccountPortrait({
   account,
   scope,
   canWrite,
   canConfigure,
+  search,
+  navigate,
   ...actions
-}: PortraitTabProps & { canConfigure: boolean }) {
+}: PortraitTabProps & PortraitLocation & { canConfigure: boolean }) {
   const portrait = usePortrait(account, scope)
   const template = useQuery({
     queryKey: [...accountsKey, scope, 'template'],
@@ -732,6 +833,7 @@ export function AccountPortrait({
             )}
             <PortraitPeople portrait={current} canWrite={canWrite} {...actions} />
             <PortraitWidgetTiers tiers={current.widget_tiers} />
+            <PortraitMarketWidgets {...{ account, scope, search, navigate }} {...actions} />
             {canWrite && globalTemplate ? (
               <PortraitTopicFields portrait={current} template={globalTemplate} {...actions} />
             ) : globalTemplate || template.isError || current.topics.length > 0 ? (

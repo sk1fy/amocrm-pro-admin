@@ -2071,6 +2071,7 @@ type AccountDetail struct {
 		Reason     *AccountDetailClassificationChangeReason `json:"reason,omitempty"`
 		Source     AccountDetailClassificationChangeSource  `json:"source"`
 	} `json:"classification_change,omitempty"`
+	CrmUsersSummary    *ObservationCRMUsersSummary `json:"crm_users_summary,omitempty"`
 	CurrentDomain      nullable.Nullable[string]   `json:"current_domain"`
 	DisplayName        nullable.Nullable[string]   `json:"display_name"`
 	DomainAliases      nullable.Nullable[[]string] `json:"domain_aliases"`
@@ -2108,11 +2109,13 @@ type AccountDetailClassificationChangeSource string
 
 // AccountList defines model for AccountList.
 type AccountList struct {
-	Items      []AccountSummary          `json:"items"`
-	NextCursor nullable.Nullable[string] `json:"next_cursor"`
-	QueryHash  string                    `json:"query_hash"`
-	SnapshotAt time.Time                 `json:"snapshot_at"`
-	Summary    AccountListSummary        `json:"summary"`
+	// ActivationPhone Телефон подтверждённого контакта исходного эпизода.
+	ActivationPhone *string                   `json:"activation_phone,omitempty"`
+	Items           []AccountSummary          `json:"items"`
+	NextCursor      nullable.Nullable[string] `json:"next_cursor"`
+	QueryHash       string                    `json:"query_hash"`
+	SnapshotAt      time.Time                 `json:"snapshot_at"`
+	Summary         AccountListSummary        `json:"summary"`
 }
 
 // AccountListSummary defines model for AccountListSummary.
@@ -2528,35 +2531,38 @@ type Grant string
 
 // Installation defines model for Installation.
 type Installation struct {
-	Access                AccessState                    `json:"access"`
-	AccountClassification *string                        `json:"account_classification,omitempty"`
-	AccountDomain         *string                        `json:"account_domain,omitempty"`
-	AccountId             openapi_types.UUID             `json:"account_id"`
-	AccountName           *string                        `json:"account_name,omitempty"`
-	AccountTimeZone       *string                        `json:"account_time_zone,omitempty"`
-	ActivationStatus      InstallationActivationStatus   `json:"activation_status"`
-	AmoAccountId          AmoID                          `json:"amo_account_id"`
-	Authorization         InstallationAuthorization      `json:"authorization"`
-	Contact               *InstallationActivationContact `json:"contact,omitempty"`
-	CoreInstallationId    openapi_types.UUID             `json:"core_installation_id"`
-	CrmWorkflow           InstallationCrmWorkflow        `json:"crm_workflow"`
-	Deal                  *InstallationDeal              `json:"deal,omitempty"`
-	Generation            int                            `json:"generation"`
-	Id                    openapi_types.UUID             `json:"id"`
-	InstalledAt           time.Time                      `json:"installed_at"`
-	InstalledBy           *string                        `json:"installed_by,omitempty"`
-	Kind                  InstallationKind               `json:"kind"`
-	LastLifecycleEvent    InstallationLastLifecycleEvent `json:"last_lifecycle_event"`
-	Lifecycle             InstallationLifecycle          `json:"lifecycle"`
-	ProductCode           ProductCode                    `json:"product_code"`
-	ProductId             openapi_types.UUID             `json:"product_id"`
-	ProductLine           *InstallationProductLine       `json:"product_line,omitempty"`
-	ProductName           string                         `json:"product_name"`
-	RemovedAt             nullable.Nullable[time.Time]   `json:"removed_at"`
-	Review                Review                         `json:"review"`
-	TrialExtensionDays    *int                           `json:"trial_extension_days,omitempty"`
-	Version               int                            `json:"version"`
-	WidgetVersion         *string                        `json:"widget_version,omitempty"`
+	Access                AccessState        `json:"access"`
+	AccountClassification *string            `json:"account_classification,omitempty"`
+	AccountDomain         *string            `json:"account_domain,omitempty"`
+	AccountId             openapi_types.UUID `json:"account_id"`
+	AccountName           *string            `json:"account_name,omitempty"`
+	AccountTimeZone       *string            `json:"account_time_zone,omitempty"`
+
+	// ActivationPhoneAccountCount Доступные уникальные аккаунты с этим телефоном активации.
+	ActivationPhoneAccountCount *int                           `json:"activation_phone_account_count,omitempty"`
+	ActivationStatus            InstallationActivationStatus   `json:"activation_status"`
+	AmoAccountId                AmoID                          `json:"amo_account_id"`
+	Authorization               InstallationAuthorization      `json:"authorization"`
+	Contact                     *InstallationActivationContact `json:"contact,omitempty"`
+	CoreInstallationId          openapi_types.UUID             `json:"core_installation_id"`
+	CrmWorkflow                 InstallationCrmWorkflow        `json:"crm_workflow"`
+	Deal                        *InstallationDeal              `json:"deal,omitempty"`
+	Generation                  int                            `json:"generation"`
+	Id                          openapi_types.UUID             `json:"id"`
+	InstalledAt                 time.Time                      `json:"installed_at"`
+	InstalledBy                 *string                        `json:"installed_by,omitempty"`
+	Kind                        InstallationKind               `json:"kind"`
+	LastLifecycleEvent          InstallationLastLifecycleEvent `json:"last_lifecycle_event"`
+	Lifecycle                   InstallationLifecycle          `json:"lifecycle"`
+	ProductCode                 ProductCode                    `json:"product_code"`
+	ProductId                   openapi_types.UUID             `json:"product_id"`
+	ProductLine                 *InstallationProductLine       `json:"product_line,omitempty"`
+	ProductName                 string                         `json:"product_name"`
+	RemovedAt                   nullable.Nullable[time.Time]   `json:"removed_at"`
+	Review                      Review                         `json:"review"`
+	TrialExtensionDays          *int                           `json:"trial_extension_days,omitempty"`
+	Version                     int                            `json:"version"`
+	WidgetVersion               *string                        `json:"widget_version,omitempty"`
 }
 
 // InstallationActivationStatus defines model for Installation.ActivationStatus.
@@ -2733,6 +2739,20 @@ type ObservationCRMUsers struct {
 		IsActive bool   `json:"is_active"`
 		IsAdmin  bool   `json:"is_admin"`
 		Name     string `json:"name"`
+	} `json:"value,omitempty"`
+}
+
+// ObservationCRMUsersSummary defines model for ObservationCRMUsersSummary.
+type ObservationCRMUsersSummary struct {
+	ErrorCode  *string             `json:"error_code,omitempty"`
+	EvidenceId *openapi_types.UUID `json:"evidence_id,omitempty"`
+	FreshUntil *time.Time          `json:"fresh_until,omitempty"`
+	ObservedAt *time.Time          `json:"observed_at,omitempty"`
+	Source     string              `json:"source"`
+	State      Freshness           `json:"state"`
+	Value      *struct {
+		Active int `json:"active"`
+		Total  int `json:"total"`
 	} `json:"value,omitempty"`
 }
 
@@ -3170,7 +3190,10 @@ type ListAccountsParams struct {
 	// Classification Значение unclassified выбирает аккаунты без принадлежности.
 	Classification *[]string           `form:"classification,omitempty" json:"classification,omitempty"`
 	ProductId      *openapi_types.UUID `form:"product_id,omitempty" json:"product_id,omitempty"`
-	LicenseBefore  *time.Time          `form:"license_before,omitempty" json:"license_before,omitempty"`
+
+	// ActivationEpisodeId Видимый эпизод с подтверждённым контактом активации.
+	ActivationEpisodeId *openapi_types.UUID `form:"activation_episode_id,omitempty" json:"activation_episode_id,omitempty"`
+	LicenseBefore       *time.Time          `form:"license_before,omitempty" json:"license_before,omitempty"`
 
 	// LicenseFrom Первый включительный день срока по Москве.
 	LicenseFrom *openapi_types.Date `form:"license_from,omitempty" json:"license_from,omitempty"`
@@ -3212,7 +3235,10 @@ type SearchAccountsParams struct {
 	// Classification Значение unclassified выбирает аккаунты без принадлежности.
 	Classification *[]string           `form:"classification,omitempty" json:"classification,omitempty"`
 	ProductId      *openapi_types.UUID `form:"product_id,omitempty" json:"product_id,omitempty"`
-	LicenseBefore  *time.Time          `form:"license_before,omitempty" json:"license_before,omitempty"`
+
+	// ActivationEpisodeId Видимый эпизод с подтверждённым контактом активации.
+	ActivationEpisodeId *openapi_types.UUID `form:"activation_episode_id,omitempty" json:"activation_episode_id,omitempty"`
+	LicenseBefore       *time.Time          `form:"license_before,omitempty" json:"license_before,omitempty"`
 
 	// LicenseFrom Первый включительный день срока по Москве.
 	LicenseFrom *openapi_types.Date `form:"license_from,omitempty" json:"license_from,omitempty"`
@@ -5207,6 +5233,18 @@ func NewListAccountsRequest(server string, params *ListAccountsParams) (*http.Re
 
 		}
 
+		if params.ActivationEpisodeId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "activation_episode_id", *params.ActivationEpisodeId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.LicenseBefore != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "license_before", *params.LicenseBefore, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
@@ -5432,6 +5470,18 @@ func NewSearchAccountsRequestWithBody(server string, params *SearchAccountsParam
 		if params.ProductId != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "product_id", *params.ProductId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ActivationEpisodeId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "activation_episode_id", *params.ActivationEpisodeId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

@@ -37,6 +37,7 @@ it('requires refs and grants for links and never infers an installation parent f
   }
   expect(eventLinks(withParent, ['feed.read'], '')).toEqual([])
   expect(eventLinks(withParent, ['clients.read'], '')[0]?.search).toContain('episode=' + account)
+  expect(eventLinks(withParent, ['clients.read'], '', 'other-account')).toEqual([])
 })
 it('refreshes cached first-page data when explicitly refreshing from page two', async () => {
   const client = new QueryClient()
@@ -232,4 +233,78 @@ it('shows the widget and applies history groups across the event stream', async 
     'account_profile_updated',
     'portrait_updated',
   ])
+})
+
+it('renders readable account-history details and only the permitted links', async () => {
+  const episode = '483566af-f705-4aa2-9a3f-8d857733333e'
+  const product = '28859932-a098-486c-b83e-e66669656b49'
+  const installation = parseEvent({
+    id: '6bb84823-bdb0-4ebb-a47a-7a1aae566dbb',
+    kind: 'reinstalled',
+    occurred_at: '2026-11-17T21:15:04Z',
+    recorded_at: '2026-11-17T21:41:01Z',
+    summary: 'Виджет переустановлен',
+    product_display_name: 'Тестовый виджет',
+    actor_display: 'Мария',
+    related_refs: [
+      { kind: 'account', id: account },
+      { kind: 'installation', id: episode },
+      { kind: 'product', id: product },
+    ],
+  })
+  const profile = parseEvent({
+    ...event,
+    kind: 'account_profile_updated',
+    summary: 'Профиль аккаунта обновлён',
+    actor_display: ' ',
+    related_refs: [{ kind: 'account', id: account }],
+  })
+  vi.mocked(listEvents).mockResolvedValue({
+    items: [installation, profile],
+    next_cursor: null,
+    snapshot_at: '2026-11-17T22:00:00Z',
+    query_hash: 'snapshot',
+  })
+  const client = new QueryClient()
+  const navigate = vi.fn<(search: string) => void>()
+  const context = { kind: 'history', account } as const
+  function history(grants: string[]) {
+    return (
+      <QueryClientProvider client={client}>
+        <Timeline
+          context={context}
+          search={'section=clients&account=' + account + '&tab=history'}
+          navigate={navigate}
+          scope="subject"
+          grants={grants}
+          onExpired={vi.fn()}
+          onForbidden={vi.fn()}
+        />
+      </QueryClientProvider>
+    )
+  }
+  const view = render(history(['clients.read', 'catalog.read']))
+  const row = await screen.findByRole('row', { name: /Повторная установка/ })
+  expect(within(row).getByText('Тестовый виджет')).toBeVisible()
+  expect(within(row).getByText('Мария')).toBeVisible()
+  expect(within(row).getByText('18.11.2026')).toBeVisible()
+  expect(within(row).getByTitle(/18\.11\.2026.*00:15:04 МСК/)).toHaveAttribute(
+    'datetime',
+    installation.occurred_at,
+  )
+  expect(within(row).queryByText('Виджет переустановлен')).not.toBeInTheDocument()
+  expect(row).not.toHaveTextContent(installation.id)
+  expect(row).not.toHaveTextContent(episode)
+  expect(row).not.toHaveTextContent('00:41:01')
+  const productLink = within(row).getByRole('link', { name: 'Открыть виджет' })
+  expect(productLink).toHaveAttribute('href', expect.stringContaining('product=' + product))
+  fireEvent.click(within(row).getByRole('link', { name: 'Открыть установку' }))
+  expect(new URLSearchParams(navigate.mock.calls[0]?.[0]).get('episode')).toBe(episode)
+  expect(within(row).queryByRole('link', { name: 'Аккаунт' })).not.toBeInTheDocument()
+  const profileRow = screen.getByRole('row', { name: /Профиль изменён/ })
+  expect(within(profileRow).getAllByText('—')).toHaveLength(3)
+
+  view.rerender(history(['clients.read']))
+  expect(within(row).queryByRole('link', { name: 'Открыть виджет' })).not.toBeInTheDocument()
+  expect(within(row).getByRole('link', { name: 'Открыть установку' })).toBeVisible()
 })

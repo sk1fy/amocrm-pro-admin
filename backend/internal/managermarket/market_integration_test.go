@@ -51,7 +51,7 @@ func TestPlatformSnapshotPreservesConfirmedPresenceAndSnapshotMembership(t *test
 		}
 		return store.ApplyPlatformSnapshot(ctx, bytes.NewReader(raw))
 	}
-	catalog := func() Page[CatalogItem] {
+	catalog := func() CatalogWidgets {
 		t.Helper()
 		data, err := store.Catalog(ctx, CatalogFilter{List: List{Limit: 25}, Sort: "current", Query: "пилота"})
 		if err != nil {

@@ -1,6 +1,6 @@
 import { WidgetAccessStatus } from './WidgetAccessStatus'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { isApiError, isForbidden, isUnauthorized } from '../src/api/client'
 import { DataTablePager } from '../src/components/DataTable'
 import { EmptyState } from '../src/components/EmptyState'
@@ -11,7 +11,12 @@ import { moscowOffset } from './accountTimeZone'
 import { InstallationDealSettings } from './CompanyWorkflowPanel'
 import type { AccountAccess } from './AccountsPage'
 import { InstallationFilters } from './InstallationFilters'
-import { listInstallations, retryInstallationDeal, type Installation } from './installationsApi'
+import {
+  formatActivationPhone,
+  listInstallations,
+  retryInstallationDeal,
+  type Installation,
+} from './installationsApi'
 import { getInstallationSearch, type useManagerLocation } from './installationsLocation'
 import { useInstallationReview } from './useInstallationReview'
 import styles from './InstallationsPage.module.css'
@@ -46,13 +51,96 @@ function installationAge(installed: string, snapshot: string) {
     : relativeDays.format(-Math.sign(age) * days, 'day')
 }
 
-export function ContactCell({ contact }: { contact: Installation['contact'] }) {
+function UnspecifiedClientStatus() {
+  const descriptionId = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const hint = useRef<HTMLDivElement>(null)
+
+  function showHint() {
+    const button = trigger.current
+    const popup = hint.current
+    if (!button || !popup || popup.matches(':popover-open')) return
+
+    const bounds = button.getBoundingClientRect()
+    popup.showPopover()
+    const left = Math.min(bounds.left, document.documentElement.clientWidth - popup.offsetWidth - 8)
+    const fitsBelow = bounds.bottom + popup.offsetHeight + 8 <= window.innerHeight
+    popup.style.left = Math.max(8, left) + 'px'
+    popup.style.top =
+      (fitsBelow ? bounds.bottom : Math.max(8, bounds.top - popup.offsetHeight)) + 'px'
+  }
+
+  function hideHint() {
+    hint.current?.hidePopover()
+  }
+
+  return (
+    <div
+      className={styles.statusHint}
+      onMouseEnter={showHint}
+      onMouseLeave={() => {
+        if (document.activeElement !== trigger.current) hideHint()
+      }}
+      onFocus={showHint}
+      onBlur={hideHint}
+    >
+      <button
+        ref={trigger}
+        className={styles.statusHintTrigger}
+        type="button"
+        aria-describedby={descriptionId}
+        onClick={showHint}
+      >
+        <StatusBadge domain="client_classification" state="unknown" />
+      </button>
+      <div
+        ref={hint}
+        id={descriptionId}
+        className={styles.statusHintPopup}
+        popover="auto"
+        role="tooltip"
+      >
+        Для этого аккаунта не задан статус клиента. Его можно выбрать в карточке клиента.
+      </div>
+    </div>
+  )
+}
+
+export function ContactCell({
+  contact,
+  queue,
+}: {
+  contact: Installation['contact']
+  queue?: { episode: string; accountCount?: number; navigate: Props['navigate'] }
+}) {
   if (!contact)
     return <StatusBadge domain="installation_contact" state="unavailable" variant="text" />
   return (
     <>
-      <a href={'tel:' + contact.phone}>{contact.phone}</a>
-      <small>Активировал: {contact.name}</small>
+      {queue ? (
+        <div className={styles.activationContact}>
+          <span>{formatActivationPhone(contact.phone)}</span>
+          {queue.accountCount === undefined ? null : (
+            <ManagerLink
+              className={styles.activationAccountsLink}
+              search={new URLSearchParams({
+                section: 'clients',
+                clients_activation_episode_id: queue.episode,
+              }).toString()}
+              navigate={queue.navigate}
+              label={`Клиенты по телефону активации (${queue.accountCount})`}
+            >
+              ({queue.accountCount})
+            </ManagerLink>
+          )}
+        </div>
+      ) : (
+        <a href={'tel:' + contact.phone}>{contact.phone}</a>
+      )}
+      <small>
+        {queue ? contact.name : `Активировал: ${contact.name}`}
+        {queue && contact.role ? ` · ${contact.role}` : null}
+      </small>
       {contact.email ? <small>{contact.email}</small> : null}
     </>
   )
@@ -62,14 +150,16 @@ export function DealCell({
   deal,
   retry,
   disabled,
+  inQueue = false,
 }: {
   deal: Installation['deal']
   retry?: () => void
   disabled: boolean
+  inQueue?: boolean
 }) {
   if (deal?.url) {
     return (
-      <a href={deal.url} target="_blank" rel="noopener noreferrer">
+      <a className={styles.dealLink} href={deal.url} target="_blank" rel="noopener noreferrer">
         №{deal.id} ↗
       </a>
     )
@@ -79,7 +169,13 @@ export function DealCell({
   const status = waitingForTariff ? deal.reason : (deal?.state ?? 'unavailable')
   return (
     <>
-      <StatusBadge domain="installation_deal" state={status} variant="text" />
+      <span className={styles.dealStatus} data-state={status}>
+        <StatusBadge
+          domain="installation_deal"
+          state={status}
+          variant={inQueue && (status === 'pending' || status === 'failed') ? 'badge' : 'text'}
+        />
+      </span>
       {waitingForTariff ? <small>Запустите поддерживаемый виджет в amoCRM</small> : null}
       {technicalAccount ? <small>Технический аккаунт</small> : null}
       {deal?.next_run_at ? (
@@ -490,7 +586,7 @@ export function InstallationsPage({
                                       : installationAge(row.installed_at, snapshot.snapshot_at)}
                                   </small>
                                 </td>
-                                <td>
+                                <td className={styles.widgetCell}>
                                   <div className={styles.widgetName}>
                                     {row.product_line ? (
                                       <span
@@ -537,10 +633,15 @@ export function InstallationsPage({
                                   ) : null}
                                   <div className={styles.tags}>
                                     {zone ? <span className={styles.zone}>{zone}</span> : null}
-                                    <StatusBadge
-                                      domain="client_classification"
-                                      state={row.account_classification ?? 'unknown'}
-                                    />
+                                    {row.account_classification &&
+                                    row.account_classification !== 'unknown' ? (
+                                      <StatusBadge
+                                        domain="client_classification"
+                                        state={row.account_classification}
+                                      />
+                                    ) : (
+                                      <UnspecifiedClientStatus />
+                                    )}
                                   </div>
                                 </td>
                                 <td>
@@ -552,12 +653,20 @@ export function InstallationsPage({
                                     {row.amo_account_id}
                                   </ManagerLink>
                                 </td>
-                                <td>
-                                  <ContactCell contact={row.contact} />
+                                <td className={styles.contactCell}>
+                                  <ContactCell
+                                    contact={row.contact}
+                                    queue={{
+                                      episode: row.id,
+                                      accountCount: row.activation_phone_account_count,
+                                      navigate,
+                                    }}
+                                  />
                                 </td>
-                                <td>
+                                <td className={styles.dealCell}>
                                   <DealCell
                                     deal={row.deal}
+                                    inQueue
                                     disabled={dealRetry.isPending}
                                     retry={
                                       canWrite && row.deal

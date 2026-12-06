@@ -40,6 +40,7 @@ var (
 	ManagerMarketSettings              = Route{Method: http.MethodGet, Path: ManagerPrefix + "/amo-market/settings"}
 	ManagerMarketSettingsSet           = Route{Method: http.MethodPut, Path: ManagerPrefix + "/amo-market/settings"}
 	ManagerMarketCatalog               = Route{Method: http.MethodGet, Path: ManagerPrefix + "/amo-market/widgets"}
+	ManagerMarketPreferencesSet        = Route{Method: http.MethodPut, Path: ManagerPrefix + "/amo-market/widgets/{code}/preferences"}
 	ManagerMarketAccounts              = Route{Method: http.MethodGet, Path: ManagerPrefix + "/amo-market/widgets/{code}/accounts"}
 	ManagerMarketAccountWidgets        = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/amo-market-widgets"}
 	ManagerAccountWidgets              = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/widgets"}
@@ -128,7 +129,7 @@ var (
 		ManagerAccountCallReport, ManagerAccountCallReportRefresh,
 		ManagerAccountLicenseHistory,
 		ManagerAccountWidgets,
-		ManagerMarketCatalog, ManagerMarketAccounts, ManagerMarketAccountWidgets, ManagerMarketSettings, ManagerMarketSettingsSet,
+		ManagerMarketCatalog, ManagerMarketPreferencesSet, ManagerMarketAccounts, ManagerMarketAccountWidgets, ManagerMarketSettings, ManagerMarketSettingsSet,
 		ManagerAccountCRMUsers,
 		ManagerAccountRenewal,
 		ManagerAccountPortrait,

@@ -161,6 +161,7 @@ func validInstallation(raw []byte, item *wire.Installation) bool {
 		len(item.ProductCode) > 63 || !productCodePattern.MatchString(string(item.ProductCode)) ||
 		!validVersion(item.Version) || !validGeneration ||
 		!validInstallationContact(item.Contact) || !validInstallationDeal(item.Deal) ||
+		(item.ActivationPhoneAccountCount != nil && (item.Contact == nil || *item.ActivationPhoneAccountCount < 1)) ||
 		(observed && (item.Contact != nil || item.Deal != nil)) ||
 		item.InstalledAt.IsZero() || !item.RemovedAt.IsSpecified() ||
 		!item.Kind.Valid() || !item.Lifecycle.Valid() || !item.LastLifecycleEvent.Valid() ||

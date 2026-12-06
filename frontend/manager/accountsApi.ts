@@ -3,6 +3,7 @@ import { apiFetchResponse } from '../src/api/client'
 import {
   date,
   integer,
+  isActivationPhone,
   isAmoAccountId,
   isUUID,
   parseInstallation,
@@ -230,6 +231,15 @@ function parseAccount(raw: unknown) {
   const item = record(raw)
   return {
     ...parseAccountSummary(item),
+    crm_users_summary: optional(item.crm_users_summary, (observation) =>
+      parseObservation(observation, (raw) => {
+        const summary = record(raw)
+        const active = integer(summary.active, 0)
+        const total = integer(summary.total, 0)
+        if (active > total || total > 1000) invalid()
+        return { active, total }
+      }),
+    ),
     feedbackProducts: optional(item.feedback_product_ids, (value) => array(value, uuid)),
     marketReauthorization:
       optional(item.market_reauthorization, (value) => array(value, parseMarketReauthorization)) ??
@@ -287,10 +297,17 @@ export async function listAccounts(search: string, filter: string | null, signal
   const source = record(page.sources[0])
   if (source.backend !== 'platform' || source.status !== 'available') invalid()
   const summary = record(page.summary)
+  const activationPhone = optional(page.activation_phone, text)
+  if (
+    new URLSearchParams(search).has('activation_episode_id') !== (activationPhone !== undefined) ||
+    (activationPhone !== undefined && !isActivationPhone(activationPhone))
+  )
+    invalid()
   return {
     ...parsePage(page, parseAccountSummary),
     total: integer(summary.total, 0),
     overview: optional(summary.overview, parseOverview),
+    activationPhone,
     source: { backend: source.backend, observed_at: date(source.observed_at) },
   }
 }
