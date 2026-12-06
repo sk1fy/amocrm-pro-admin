@@ -122,4 +122,32 @@ func TestAmoMarketDeliveryUsesOneRevisionAndPreservesPriorFacts(t *testing.T) {
 		t.Fatal(err)
 	}
 	assert("current", 4)
+	snapshot.ExcludedCodes = []string{fact.Code}
+	if _, err := send(5, first.Add(4*time.Minute), &present); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("conflicting inclusion and exclusion = %v", err)
+	}
+	exclusion, err := send(5, first.Add(4*time.Minute), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.ApplyDelivery(ctx, exclusion); err != nil {
+		t.Fatal(err)
+	}
+	card, err := store.ForAccount(ctx, snapshot.Account, List{Limit: 25})
+	if err != nil || len(card.Items) != 0 {
+		t.Fatalf("excluded widget visible in account: %+v, %v", card, err)
+	}
+	catalog, err := store.Catalog(ctx, CatalogFilter{List: List{Limit: 25}, Sort: "current"})
+	if err != nil || len(catalog.Items) != 0 || catalog.Revision != 5 {
+		t.Fatalf("excluded widget visible in catalogue: %+v, %v", catalog, err)
+	}
+	snapshot.ExcludedCodes = nil
+	if _, err := send(6, first.Add(5*time.Minute), &present); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.ApplyDelivery(ctx, exclusion); err != nil {
+		t.Fatal(err)
+	}
+	assert("current", 6)
+
 }

@@ -19,16 +19,17 @@ import (
 )
 
 type deliveredSnapshot struct {
-	ID          uuid.UUID       `json:"id"`
-	Position    string          `json:"position"`
-	Account     uuid.UUID       `json:"account_id"`
-	AmoAccount  string          `json:"amo_account_id"`
-	Name        string          `json:"name"`
-	Domain      string          `json:"domain"`
-	ObservedAt  time.Time       `json:"observed_at"`
-	SourceEpoch string          `json:"source_epoch"`
-	Coverage    string          `json:"coverage"`
-	Facts       []deliveredFact `json:"facts"`
+	ID            uuid.UUID       `json:"id"`
+	Position      string          `json:"position"`
+	Account       uuid.UUID       `json:"account_id"`
+	AmoAccount    string          `json:"amo_account_id"`
+	Name          string          `json:"name"`
+	Domain        string          `json:"domain"`
+	ObservedAt    time.Time       `json:"observed_at"`
+	SourceEpoch   string          `json:"source_epoch"`
+	Coverage      string          `json:"coverage"`
+	Facts         []deliveredFact `json:"facts"`
+	ExcludedCodes []string        `json:"excluded_codes,omitempty"`
 }
 
 type deliveredFact struct {
@@ -63,7 +64,7 @@ func parseDeliveredSnapshot(raw json.RawMessage, now time.Time) (deliveredSnapsh
 	if !positionOK || !amoOK || snapshot.Account == uuid.Nil || snapshot.ID == uuid.Nil ||
 		!validDate(snapshot.ObservedAt, now.Add(time.Minute)) || !validText(snapshot.Name, 200) ||
 		!accountDomain.MatchString(snapshot.Domain) || !deliveredEpoch.MatchString(snapshot.SourceEpoch) ||
-		!deliveredCoverage.MatchString(snapshot.Coverage) || snapshot.Facts == nil || len(snapshot.Facts) > maxWidgets {
+		!deliveredCoverage.MatchString(snapshot.Coverage) || snapshot.Facts == nil || len(snapshot.Facts)+len(snapshot.ExcludedCodes) > maxWidgets {
 		return snapshot, 0, 0, ErrInvalid
 	}
 	seen := make(map[string]bool, len(snapshot.Facts))
@@ -76,6 +77,12 @@ func parseDeliveredSnapshot(raw json.RawMessage, now time.Time) (deliveredSnapsh
 			return snapshot, 0, 0, ErrInvalid
 		}
 		seen[fact.Code] = true
+	}
+	for _, code := range snapshot.ExcludedCodes {
+		if !widgetCode.MatchString(code) || seen[code] {
+			return snapshot, 0, 0, ErrInvalid
+		}
+		seen[code] = true
 	}
 	return snapshot, position, amoID, nil
 }
@@ -145,6 +152,13 @@ func (s *Store) ApplyDelivery(ctx context.Context, raw json.RawMessage) error {
 	}
 	if _, err := tx.Exec(ctx, mergeDeliveredObservations, snapshot.Account, canonicalFacts); err != nil {
 		return fmt.Errorf("apply delivered amoMarket facts: %w", err)
+	}
+	if len(snapshot.ExcludedCodes) > 0 {
+		if _, err := tx.Exec(ctx, `DELETE FROM manager_market_observations
+			WHERE account_id=$1 AND widget_code=ANY($2::text[])
+			AND (observed_at IS NULL OR observed_at<=$3)`, snapshot.Account, snapshot.ExcludedCodes, snapshot.ObservedAt); err != nil {
+			return fmt.Errorf("withdraw excluded amoMarket facts: %w", err)
+		}
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO manager_market_imports
 		(id,fingerprint,export_at,account_count,widget_count,observation_count,complete_count)
