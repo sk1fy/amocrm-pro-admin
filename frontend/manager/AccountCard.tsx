@@ -887,6 +887,7 @@ export function ManagerAccountCard({
           {selected.tab === 'market_widgets' ? (
             <AccountMarketWidgets
               id={selected.id}
+              reauthorization={canWrite ? account.marketReauthorization : []}
               search={search}
               navigate={navigate}
               scope={scope}
