@@ -515,6 +515,11 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: activation_episode_id
+        in: query
+        required: false
+        description: Видимый эпизод с подтверждённым контактом активации.
+        schema: {type: string, format: uuid}
       - name: data_group
         in: query
         required: false
@@ -635,6 +640,11 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: activation_episode_id
+        in: query
+        required: false
+        description: Видимый эпизод с подтверждённым контактом активации.
+        schema: {type: string, format: uuid}
       - name: data_group
         in: query
         required: false
@@ -1076,6 +1086,68 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/v1/managers/amo-market/widgets/{code}/preferences:
+    put:
+      operationId: setAmoMarketWidgetPreferencesForManagers
+      tags: [Managers]
+      x-manager-grants: [clients.read, catalog.manage]
+      security: [{managerSession: []}]
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - {$ref: '#/components/parameters/RequestedWith'}
+      - {$ref: '#/components/parameters/ManagerOrigin'}
+      - {name: code, in: path, required: true, schema: {type: string, pattern: '^[a-z0-9_-]{1,100}$'}}
+      - {name: If-Match, in: header, required: true, schema: {type: string}}
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              additionalProperties: false
+              properties:
+                mark: {type: string, enum: [unknown, partner]}
+                in_portrait: {type: boolean}
+      responses:
+        '200':
+          description: Saved preferences for a public widget. The ETag is the row version.
+          headers:
+            ETag: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerMarketPreferences'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: A version conflict returns details.current_version and details.current with the saved preferences. Reusing a command for a different request returns idempotency_conflict.
+          content:
+            application/json:
+              schema:
+                allOf:
+                - {$ref: '#/components/schemas/ErrorEnvelope'}
+                - type: object
+                  properties:
+                    error:
+                      type: object
+                      required: [details]
+                      properties:
+                        details:
+                          type: object
+                          required: [code]
+                          properties:
+                            code: {type: string, enum: [version_conflict, idempotency_conflict]}
+                            current_version: {type: integer, minimum: 1}
+                            current: {$ref: '#/components/schemas/ManagerMarketPreferences'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+        '504':
+          description: The preferences command timed out.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
   /api/v1/managers/amo-market/widgets/{code}/accounts:
     get:
       operationId: listAmoMarketAccountsForManagers
@@ -1120,6 +1192,8 @@ paths:
       - {name: cursor, in: query, schema: {type: string, maxLength: 2048}}
       - {name: revision, in: query, required: false, schema: {type: integer, minimum: 1}}
       - {name: as_of, in: query, required: false, schema: {type: string, format: date-time}}
+      - {name: presence, in: query, schema: {type: string, enum: [all, current, removed]}}
+      - {name: in_portrait, in: query, description: Return tracked and currently confirmed widgets. Omit presence., schema: {type: boolean, enum: [true]}}
       responses:
         '200':
           description: Widget observations from the most recent imported projection.
@@ -4798,6 +4872,15 @@ components:
         current: {type: integer, minimum: 0}
         removed: {type: integer, minimum: 0}
         uncertain: {type: integer, minimum: 0}
+        preferences: {$ref: '#/components/schemas/ManagerMarketPreferences'}
+    ManagerMarketPreferences:
+      type: object
+      additionalProperties: false
+      required: [mark, in_portrait, version]
+      properties:
+        mark: {type: string, enum: [unknown, partner, ours]}
+        in_portrait: {type: boolean}
+        version: {type: integer, minimum: 1}
     ManagerMarketObservation:
       type: object
       additionalProperties: false
@@ -4827,6 +4910,15 @@ components:
         account_count: {type: integer, minimum: 0}
         next_cursor: {type: string, nullable: true}
         sources: {type: array, items: {$ref: '#/components/schemas/ManagerMarketSource'}}
+        editing_enabled: {type: boolean}
+        mark_counts:
+          type: object
+          additionalProperties: false
+          required: [unknown, partner, ours]
+          properties:
+            unknown: {type: integer, minimum: 0}
+            partner: {type: integer, minimum: 0}
+            ours: {type: integer, minimum: 0}
     ManagerMarketAccounts:
       type: object
       additionalProperties: false
@@ -4852,6 +4944,16 @@ components:
         account_count: {type: integer, minimum: 0}
         next_cursor: {type: string, nullable: true}
         sources: {type: array, items: {$ref: '#/components/schemas/ManagerMarketSource'}}
+        summary:
+          type: object
+          additionalProperties: false
+          required: [current, removed, uncertain, status]
+          properties:
+            current: {type: integer, minimum: 0}
+            removed: {type: integer, minimum: 0}
+            uncertain: {type: integer, minimum: 0}
+            status: {type: string, enum: [fresh, stale, unknown]}
+            observed_at: {type: string, format: date-time}
 
     ManagerMarketAccount:
       type: object
@@ -5019,6 +5121,11 @@ components:
           type: string
         summary:
           $ref: '#/components/schemas/ManagerAccountListSummary'
+        activation_phone:
+          type: string
+          pattern: '^\+[1-9][0-9]{7,14}$'
+          maxLength: 16
+          description: Телефон подтверждённого контакта исходного эпизода.
         sources:
           type: array
           items:
@@ -5176,6 +5283,24 @@ components:
       required:
       - state
       - source
+    ManagerObservationCRMUsersSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        state: {$ref: '#/components/schemas/ManagerFreshness'}
+        source: {type: string}
+        value:
+          type: object
+          additionalProperties: false
+          required: [active, total]
+          properties:
+            active: {type: integer, minimum: 0, maximum: 1000}
+            total: {type: integer, minimum: 0, maximum: 1000}
+        observed_at: {type: string, format: date-time}
+        fresh_until: {type: string, format: date-time}
+        evidence_id: {type: string, format: uuid}
+        error_code: {type: string}
+      required: [state, source]
     ManagerAccountListSummary:
       type: object
       additionalProperties: false
@@ -5348,6 +5473,8 @@ components:
           type: integer
           minimum: 1
           maximum: 9007199254740991
+        crm_users_summary:
+          $ref: '#/components/schemas/ManagerObservationCRMUsersSummary'
         note:
           type:
           - string
@@ -5893,6 +6020,7 @@ components:
         product_id: {type: string, format: uuid}
         product_code: {type: string, maxLength: 63, pattern: '^[a-z0-9]+(?:[-_][a-z0-9]+)*$'}
         trial_extension_days: {type: integer, minimum: 1, maximum: 365}
+        activation_phone_account_count: {type: integer, minimum: 1, description: Доступные уникальные аккаунты с этим телефоном активации.}
         product_name: {type: string}
         product_line: {type: string, enum: [FREE, TOP, PRO]}
         account_domain: {type: string}

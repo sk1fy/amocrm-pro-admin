@@ -1,6 +1,8 @@
-import { apiFetch } from '../src/api/client'
+import { apiFetch, apiFetchResponse } from '../src/api/client'
 import { date, integer, isAmoAccountId, isUUID, record } from './installationsApi'
 import { managerApi } from './session'
+
+export const marketKey = ['managers', 'amo-market'] as const
 
 function invalid(): never {
   throw new Error('invalid amoMarket response')
@@ -28,6 +30,35 @@ function parseWidget(raw: unknown) {
     category: widget.category === null ? null : text(widget.category),
     mark: enumValue(widget.mark, ['unknown', 'partner', 'ours'] as const),
   }
+}
+
+function parsePreferences(raw: unknown) {
+  const preference = record(raw)
+  if (typeof preference.in_portrait !== 'boolean') invalid()
+  return {
+    mark: enumValue(preference.mark, ['unknown', 'partner', 'ours'] as const),
+    inPortrait: preference.in_portrait,
+    version: integer(preference.version, 1),
+  }
+}
+
+export type MarketPreferencePatch = { mark: 'unknown' | 'partner' } | { in_portrait: boolean }
+
+export async function setMarketPreferences(
+  code: string,
+  version: number,
+  key: string,
+  patch: MarketPreferencePatch,
+) {
+  const path = '/amo-market/widgets/' + encodeURIComponent(code) + '/preferences'
+  const response = await apiFetchResponse<unknown>(managerApi + path, {
+    method: 'PUT',
+    headers: { 'If-Match': '"' + version + '"', 'Idempotency-Key': key },
+    body: JSON.stringify(patch),
+  })
+  const preferences = parsePreferences(response.data)
+  if (response.etag !== '"' + preferences.version + '"') invalid()
+  return preferences
 }
 
 function parseSource(raw: unknown) {
@@ -69,16 +100,27 @@ export async function listMarket(query: URLSearchParams, signal?: AbortSignal) {
   const response = record(
     await apiFetch<unknown>(managerApi + '/amo-market/widgets' + queryString(query), { signal }),
   )
-  return parsePage(response, (raw) => {
-    const item = record(raw)
-    return {
-      widget: parseWidget(item.widget),
-      firstSeenAt: date(item.first_seen_at),
-      current: integer(item.current, 0),
-      removed: integer(item.removed, 0),
-      uncertain: integer(item.uncertain, 0),
-    }
-  })
+  const counts = response.mark_counts === undefined ? undefined : record(response.mark_counts)
+  return {
+    ...parsePage(response, (raw) => {
+      const item = record(raw)
+      return {
+        widget: parseWidget(item.widget),
+        firstSeenAt: date(item.first_seen_at),
+        current: integer(item.current, 0),
+        removed: integer(item.removed, 0),
+        uncertain: integer(item.uncertain, 0),
+        preferences:
+          item.preferences === undefined ? undefined : parsePreferences(item.preferences),
+      }
+    }),
+    editingEnabled: response.editing_enabled === true,
+    markCounts: counts && {
+      unknown: integer(counts.unknown, 0),
+      partner: integer(counts.partner, 0),
+      ours: integer(counts.ours, 0),
+    },
+  }
 }
 
 export async function listMarketAccounts(
@@ -117,12 +159,20 @@ export async function listAccountMarketWidgets(
     await apiFetch<unknown>(managerApi + path + queryString(query), { signal }),
   )
   if (typeof response.account_covered !== 'boolean') invalid()
+  const summary = response.summary === undefined ? undefined : record(response.summary)
   return {
     ...parsePage(response, (raw) => {
       const item = record(raw)
       return { widget: parseWidget(item.widget), observation: parseObservation(item.observation) }
     }),
     covered: response.account_covered,
+    summary: summary && {
+      current: integer(summary.current, 0),
+      removed: integer(summary.removed, 0),
+      uncertain: integer(summary.uncertain, 0),
+      status: enumValue(summary.status, ['fresh', 'stale', 'unknown'] as const),
+      observedAt: summary.observed_at === undefined ? null : date(summary.observed_at),
+    },
   }
 }
 

@@ -157,6 +157,7 @@ function AuthenticatedManagerApp() {
               {...location}
               scope={scope}
               canConfigure={manager.grants.includes('configuration.manage')}
+              canManage={manager.grants.includes('catalog.manage')}
               onExpired={expire}
               onForbidden={checkGrants}
             />

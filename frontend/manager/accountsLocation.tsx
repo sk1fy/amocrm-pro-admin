@@ -41,12 +41,29 @@ export function accountSearch(search: string, id: string, tab: AccountTab = 'wid
     params.delete('users_filter')
     params.delete('users_q')
     params.delete('market_account_cursor')
+    params.delete('market_account_presence')
+    params.delete('market_account_revision')
+    params.delete('market_account_as_of')
   }
   params.delete('product')
   params.delete('product_new')
   params.set('account', id)
   params.set('tab', tab)
   params.delete('episode')
+  return params.toString()
+}
+
+export function getAccountMarketSnapshot(params: URLSearchParams) {
+  const revision = params.get('market_account_revision')
+  const asOf = params.get('market_account_as_of')
+  return revision && asOf ? { revision, asOf } : undefined
+}
+
+export function latestAccountMarketSearch(search: string) {
+  const params = new URLSearchParams(search)
+  params.delete('market_account_cursor')
+  params.delete('market_account_revision')
+  params.delete('market_account_as_of')
   return params.toString()
 }
 
@@ -62,8 +79,7 @@ export function listSearch(search: string, section?: string) {
     params.delete('users_filter')
     params.delete('users_q')
     params.delete('market_account_cursor')
-    params.delete('market_account_revision')
-    params.delete('market_account_as_of')
+    params.delete('market_account_presence')
     params.delete('market_account_revision')
     params.delete('market_account_as_of')
   }
@@ -79,6 +95,7 @@ export function ManagerLink({
   navigate,
   current,
   label,
+  describedBy,
   className,
   children,
 }: {
@@ -86,6 +103,7 @@ export function ManagerLink({
   navigate: (search: string) => void
   current?: boolean
   label?: string
+  describedBy?: string
   className?: string
   children: ReactNode
 }) {
@@ -95,6 +113,7 @@ export function ManagerLink({
       href={search ? '?' + search : window.location.pathname}
       aria-current={current ? 'page' : undefined}
       aria-label={label}
+      aria-describedby={describedBy}
       title={label}
       onClick={(event) => {
         if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -114,6 +133,7 @@ const accountFilters = [
   'tariff',
   'renewal_channel',
   'product_id',
+  'activation_episode_id',
   'license_from',
   'license_to',
   'active_users_min',

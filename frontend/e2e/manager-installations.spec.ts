@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
 const origin = process.env.E2E_MANAGER_ORIGIN ?? ''
+const managersFrontend = process.env.E2E_MANAGER_FRONTEND_URL ?? origin
 const email = process.env.E2E_MANAGER_EMAIL ?? ''
 const password = process.env.E2E_MANAGER_PASSWORD ?? ''
 const readerEmail = process.env.E2E_MANAGER_READ_ONLY_EMAIL ?? ''
@@ -10,6 +11,92 @@ const accountId = process.env.E2E_MANAGER_AMO_ACCOUNT_ID ?? ''
 const productCode = process.env.E2E_MANAGER_PRODUCT_CODE ?? ''
 const phase = process.env.E2E_MANAGER_INSTALLATIONS_PHASE
 const path = '/api/v1/managers/installations'
+
+test('the unspecified client status explains where to set it', async ({ page }) => {
+  test.skip(!managersFrontend, 'requires the Managers frontend URL')
+  const timestamp = '2026-12-06T12:00:00Z'
+  const account = '0bf87452-f1a3-44ac-a267-394e311ef5ef'
+  const installation = {
+    id: 'c307eb26-3a0a-4573-9250-ce388be35cce',
+    account_id: account,
+    amo_account_id: '100100',
+    account_domain: 'fixture-retail.amocrm.test',
+    product_code: 'fixture-widget',
+    product_name: 'Тестовый виджет',
+    generation: 1,
+    kind: 'install',
+    installed_at: timestamp,
+    removed_at: null,
+    last_lifecycle_event: 'installed',
+    lifecycle: 'current',
+    authorization: 'authorized',
+    activation_status: 'unavailable',
+    review: { reviewed: false },
+    access: {
+      active: false,
+      source: 'none',
+      valid_until: null,
+      own_until: null,
+      computed_at: timestamp,
+    },
+    version: 1,
+  }
+  await page.route('**/api/v1/managers/me', (route) =>
+    route.fulfill({
+      json: {
+        id: account,
+        email: 'manager@example.invalid',
+        name: 'Менеджер',
+        grants: ['clients.read'],
+      },
+    }),
+  )
+  await page.route('**/api/v1/managers/installations?**', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          installation,
+          {
+            ...installation,
+            id: 'd510991c-8394-4a5b-b379-636e119eec7b',
+            account_id: '85eb5b0c-45fa-48b8-865c-137f34641ff8',
+            amo_account_id: '100101',
+            account_classification: 'Наш клиент',
+          },
+        ],
+        next_cursor: null,
+        snapshot_at: timestamp,
+        summary: { total: 2, reviewed: 0, unreviewed: 2 },
+        sources: [{ backend: 'platform', status: 'available', observed_at: timestamp }],
+      },
+    }),
+  )
+
+  await page.goto(new URL('/managers?section=installations', managersFrontend).href)
+  const status = page.getByRole('button', { name: 'Не указано' })
+  const hint = page.getByRole('tooltip')
+  await expect(status).toBeVisible()
+  await expect(hint).toBeHidden()
+  await status.hover()
+  await expect(hint).toBeVisible()
+  await expect(hint).toHaveText(
+    'Для этого аккаунта не задан статус клиента. Его можно выбрать в карточке клиента.',
+  )
+  await hint.hover()
+  await expect(hint).toBeVisible()
+  await page.getByRole('heading', { name: 'Установки' }).hover()
+  await expect(hint).toBeHidden()
+
+  await status.focus()
+  await expect(hint).toBeVisible()
+  await expect(status).toHaveAccessibleDescription(/статус клиента/)
+  await page.keyboard.press('Escape')
+  await expect(hint).toBeHidden()
+  const assigned = page.getByText('Наш клиент', { exact: true })
+  await expect(assigned).toBeVisible()
+  await assigned.hover()
+  await expect(hint).toBeHidden()
+})
 
 function queueUrl(review: 'reviewed' | 'unreviewed'): URL {
   const url = new URL('/managers', origin)

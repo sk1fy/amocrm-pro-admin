@@ -195,6 +195,34 @@
   margin-top: 2px;
 }
 
+.statusHint {
+  display: inline-flex;
+}
+
+.statusHintTrigger {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: help;
+}
+
+.statusHintPopup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: min(17rem, calc(100vw - 16px));
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-pop);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
 .tags span,
 .productLine span {
   border-radius: 4px;
@@ -242,7 +270,39 @@
 
 .table small {
   display: block;
+  color: var(--color-subtle);
+  font-size: 12px;
+}
+
+.dateCell,
+.widgetCell,
+.contactCell,
+.dealCell {
   color: var(--color-muted);
+}
+
+.activationContact {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px var(--space-2);
+}
+
+.activationAccountsLink {
+  color: var(--color-link);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.activationAccountsLink:hover,
+.dealLink {
+  text-decoration: underline;
+}
+
+.dealCell .dealStatus[data-state='pending'] > span {
+  color: var(--color-link);
+  background: var(--color-accent-soft);
 }
 
 .id,

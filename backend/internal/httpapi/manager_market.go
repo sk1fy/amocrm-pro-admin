@@ -12,19 +12,72 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 
 	"github.com/sk1fy/amocrm-pro-admin/internal/apicontract"
+	"github.com/sk1fy/amocrm-pro-admin/internal/audit"
 	"github.com/sk1fy/amocrm-pro-admin/internal/auth"
 	"github.com/sk1fy/amocrm-pro-admin/internal/managermarket"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/httpx"
 )
 
-func registerManagerMarket(router chi.Router, store *managermarket.Store, logger *slog.Logger) {
+func registerManagerMarket(router chi.Router, store *managermarket.Store, sessions *auth.Service, audits *audit.Store, logger *slog.Logger) {
 	// Manager client access is domain-wide under clients.read.
 	for _, route := range []apicontract.Route{
 		apicontract.ManagerMarketCatalog, apicontract.ManagerMarketAccounts, apicontract.ManagerMarketAccountWidgets,
 	} {
 		router.Method(route.Method, route.Path, managerMarketRead(store, logger, route))
+	}
+	route := apicontract.ManagerMarketPreferencesSet
+	router.Method(route.Method, route.Path, managerMarketPreferencesSet(store, sessions, audits, logger))
+}
+
+func managerMarketPreferencesSet(store *managermarket.Store, sessions *auth.Service, audits *audit.Store, logger *slog.Logger) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !requireManagerGrant(w, r, auth.GrantClientsRead) || !requireManagerGrant(w, r, auth.GrantCatalogManage) {
+			return
+		}
+		if store == nil || audits == nil {
+			httpx.WriteError(w, r, httpx.BackendUnavailable("amoMarket unavailable"))
+			return
+		}
+		version, validVersion := managerReviewVersion(singleHeader(r.Header, "If-Match"))
+		key, err := uuid.Parse(singleHeader(r.Header, "Idempotency-Key"))
+		var patch managermarket.PreferencePatch
+		if !validVersion || err != nil || key == uuid.Nil || decodeJSON(r, &patch) != nil {
+			httpx.WriteError(w, r, httpx.InvalidArgument("invalid amoMarket preference"))
+			return
+		}
+		result, err := store.SetPreferences(r.Context(), sessions, audits, managermarket.PreferenceCommand{
+			Code: chi.URLParam(r, "code"), SessionID: managerStaffSession(r), ID: key, Version: version, Patch: patch,
+			Event: audit.Event{RequestID: httpx.RequestIDFromContext(r.Context()), IP: auth.ClientIP(r)},
+		})
+		switch {
+		case err == nil:
+			w.Header().Set("ETag", `"`+strconv.FormatInt(result.Version, 10)+`"`)
+			httpx.WriteJSON(w, http.StatusOK, result)
+		case errors.Is(err, managermarket.ErrInvalid):
+			httpx.WriteError(w, r, httpx.InvalidArgument("invalid amoMarket preference"))
+		case errors.Is(err, auth.ErrUnauthenticated):
+			httpx.WriteError(w, r, httpx.Unauthenticated("authentication required"))
+		case errors.Is(err, managermarket.ErrPreferenceDenied), errors.Is(err, managermarket.ErrPreferencesDisabled):
+			httpx.WriteError(w, r, httpx.Forbidden("amoMarket preference editing unavailable"))
+		case errors.Is(err, managermarket.ErrNotFound):
+			httpx.WriteError(w, r, httpx.NotFound("amoMarket widget not found"))
+		case errors.Is(err, managermarket.ErrPreferenceVersion):
+			httpx.WriteErrorDetails(w, r, httpx.Conflict("amoMarket preference changed"), map[string]any{
+				"code": "version_conflict", "current_version": result.Version, "current": result,
+			})
+		case errors.Is(err, managermarket.ErrPreferenceReplay):
+			httpx.WriteErrorDetails(w, r, httpx.Conflict("idempotency key already used"), map[string]any{"code": "idempotency_conflict"})
+		case errors.Is(err, context.DeadlineExceeded):
+			httpx.WriteError(w, r, httpx.BackendTimeout("amoMarket preference timed out"))
+		default:
+			if logger != nil {
+				logger.WarnContext(r.Context(), "amoMarket preference write failed", "request_id", httpx.RequestIDFromContext(r.Context()))
+			}
+			httpx.WriteError(w, r, httpx.BackendUnavailable("amoMarket unavailable"))
+		}
 	}
 }
 
@@ -122,7 +175,7 @@ func readManagerMarket(r *http.Request, route apicontract.Route, store *managerm
 		if !ok {
 			return nil, managermarket.ErrInvalid
 		}
-		list, err := marketList(query, "revision", "as_of")
+		list, err := marketList(query, "revision", "as_of", "presence", "in_portrait")
 		if err != nil {
 			return nil, err
 		}
@@ -130,6 +183,12 @@ func readManagerMarket(r *http.Request, route apicontract.Route, store *managerm
 		if err != nil {
 			return nil, err
 		}
-		return store.ForAccountSnapshot(r.Context(), id, snapshot, list)
+		portrait := query.Get("in_portrait")
+		if query.Has("in_portrait") && portrait != "true" {
+			return nil, managermarket.ErrInvalid
+		}
+		return store.FilterAccountSnapshot(r.Context(), id, snapshot, managermarket.AccountWidgetFilter{
+			List: list, Presence: query.Get("presence"), Portrait: portrait == "true",
+		})
 	}
 }

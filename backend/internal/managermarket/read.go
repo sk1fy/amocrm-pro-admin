@@ -25,11 +25,30 @@ type Widget struct {
 }
 
 type CatalogItem struct {
-	Widget      Widget    `json:"widget"`
-	FirstSeenAt time.Time `json:"first_seen_at"`
-	Current     int       `json:"current"`
-	Removed     int       `json:"removed"`
-	Uncertain   int       `json:"uncertain"`
+	Widget      Widget       `json:"widget"`
+	FirstSeenAt time.Time    `json:"first_seen_at"`
+	Current     int          `json:"current"`
+	Removed     int          `json:"removed"`
+	Uncertain   int          `json:"uncertain"`
+	Preferences *Preferences `json:"preferences,omitempty"`
+}
+
+type Preferences struct {
+	Mark       string `json:"mark"`
+	InPortrait bool   `json:"in_portrait"`
+	Version    int64  `json:"version"`
+}
+
+type MarkCounts struct {
+	Unknown int `json:"unknown"`
+	Partner int `json:"partner"`
+	Ours    int `json:"ours"`
+}
+
+type CatalogWidgets struct {
+	Page[CatalogItem]
+	EditingEnabled bool       `json:"editing_enabled"`
+	MarkCounts     MarkCounts `json:"mark_counts"`
 }
 
 type Observation struct {
@@ -76,7 +95,22 @@ type WidgetAccounts struct {
 
 type AccountWidgets struct {
 	Page[AccountWidget]
-	Covered bool `json:"account_covered"`
+	Covered bool                 `json:"account_covered"`
+	Summary AccountWidgetSummary `json:"summary"`
+}
+
+type AccountWidgetSummary struct {
+	Current    int        `json:"current"`
+	Removed    int        `json:"removed"`
+	Uncertain  int        `json:"uncertain"`
+	Status     string     `json:"status"`
+	ObservedAt *time.Time `json:"observed_at,omitempty"`
+}
+
+type AccountWidgetFilter struct {
+	List
+	Presence string
+	Portrait bool
 }
 
 type Snapshot struct {
@@ -150,7 +184,8 @@ func startRead(ctx context.Context, pool interface {
 	var count int
 	source := Source{Backend: "platform", Status: "unknown"}
 	err = tx.QueryRow(ctx, `
-		SELECT COALESCE(max(revision),0), max(export_at), (SELECT count(*) FROM manager_market_accounts)
+		SELECT greatest(COALESCE(max(revision),0),(SELECT revision FROM manager_market_preferences_state)),
+		  max(export_at), (SELECT count(*) FROM manager_market_accounts)
 		FROM manager_market_imports`).Scan(&revision, &source.ObservedAt, &count)
 	if err != nil {
 		rollback(tx, ctx)
@@ -199,45 +234,59 @@ func readRows[T any](rows pgx.Rows, params pagination, limit, accounts int, sour
 	return page, nil
 }
 
+const catalogSelector = `
+ WHERE ($2='' OR strpos(lower(w.name),lower($2))>0 OR strpos(w.code,lower($2))>0)
+   AND ($3='' OR w.category=$3)`
+
 const catalogQuery = `
 WITH counts AS (
- SELECT w.code, w.name, w.category, w.mark, min(o.first_seen_at) AS first_seen_at,
+ SELECT w.code, w.name, w.category, w.mark, w.in_portrait, w.version, min(o.first_seen_at) AS first_seen_at,
    count(*) FILTER (WHERE o.presence='current' AND o.observed_at >= $1) AS current_count,
    count(*) FILTER (WHERE o.presence='removed') AS removed_count,
    count(*) FILTER (WHERE o.presence='unknown' OR (o.presence='current' AND o.observed_at < $1)) AS uncertain_count
- FROM manager_market_widgets w JOIN manager_market_observations o ON o.widget_code=w.code
- WHERE ($2='' OR strpos(lower(w.name),lower($2))>0 OR strpos(w.code,lower($2))>0)
-   AND ($3='' OR w.category=$3) AND ($4='' OR w.mark=$4)
- GROUP BY w.id
+ FROM manager_market_effective_widgets w JOIN manager_market_observations o ON o.widget_code=w.code
+` + catalogSelector + ` AND ($4='' OR w.mark=$4)
+ GROUP BY w.code,w.name,w.category,w.mark,w.in_portrait,w.version
 ), sorted AS (
- SELECT code, name, category, mark, first_seen_at, current_count, removed_count, uncertain_count,
+ SELECT code, name, category, mark, in_portrait, version, first_seen_at, current_count, removed_count, uncertain_count,
    CASE $5 WHEN 'current' THEN -current_count WHEN 'removed' THEN -removed_count
      WHEN 'first_seen' THEN -((extract(epoch from first_seen_at)*1000000)::bigint) ELSE 0 END AS rank,
    CASE WHEN $5='name' THEN lower(name) ELSE '' END AS sort_name
  FROM counts
 )
-SELECT code, name, category, mark, first_seen_at, current_count, removed_count, uncertain_count, rank, sort_name
+SELECT code, name, category, mark, in_portrait, version, first_seen_at, current_count, removed_count, uncertain_count, rank, sort_name
 FROM sorted WHERE ($6::text IS NULL OR (rank,sort_name,code)>($7,$8,$6))
 ORDER BY rank,sort_name,code LIMIT $9`
 
-func (s *Store) Catalog(ctx context.Context, filter CatalogFilter) (Page[CatalogItem], error) {
+func (s *Store) Catalog(ctx context.Context, filter CatalogFilter) (CatalogWidgets, error) {
+	var result CatalogWidgets
 	if (filter.Query != "" && !validText(filter.Query, 100)) ||
 		(filter.Category != "" && !validText(filter.Category, 100)) ||
 		(filter.Mark != "" && filter.Mark != "unknown" && filter.Mark != "partner" && filter.Mark != "ours") ||
 		(filter.Sort != "current" && filter.Sort != "removed" && filter.Sort != "name" && filter.Sort != "first_seen") {
-		return Page[CatalogItem]{}, ErrInvalid
+		return result, ErrInvalid
 	}
 	params, err := preparePage(filter.List, nil, nowUTC(), "catalog", filter.Query, filter.Category, filter.Mark, filter.Sort)
 	if err != nil {
-		return Page[CatalogItem]{}, err
+		return result, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
 	tx, count, source, err := startRead(ctx, s.pool, &params)
 	if err != nil {
-		return Page[CatalogItem]{}, err
+		return result, err
 	}
 	defer rollback(tx, ctx)
+	if err := tx.QueryRow(ctx, `SELECT (SELECT enabled FROM manager_market_preferences_state),
+		count(*) FILTER (WHERE w.mark='unknown'),count(*) FILTER (WHERE w.mark='partner'),
+		count(*) FILTER (WHERE w.mark='ours')
+		FROM manager_market_effective_widgets w WHERE ($1='' OR strpos(lower(w.name),lower($1))>0 OR strpos(w.code,lower($1))>0)
+		  AND ($2='' OR w.category=$2)
+		  AND EXISTS (SELECT 1 FROM manager_market_observations o WHERE o.widget_code=w.code)`,
+		filter.Query, filter.Category).Scan(&result.EditingEnabled, &result.MarkCounts.Unknown,
+		&result.MarkCounts.Partner, &result.MarkCounts.Ours); err != nil {
+		return result, fmt.Errorf("read market classification counts: %w", err)
+	}
 	var afterCode *string
 	after := pageKey{}
 	if params.After != nil {
@@ -247,16 +296,23 @@ func (s *Store) Catalog(ctx context.Context, filter CatalogFilter) (Page[Catalog
 	rows, err := tx.Query(ctx, catalogQuery, params.AsOf.Add(-freshFor), filter.Query, filter.Category, filter.Mark, filter.Sort,
 		afterCode, after.Rank, after.Name, filter.Limit+1)
 	if err != nil {
-		return Page[CatalogItem]{}, fmt.Errorf("read market catalog: %w", err)
+		return result, fmt.Errorf("read market catalog: %w", err)
 	}
-	return readRows(rows, params, filter.Limit, count, source, func(row pgx.CollectableRow) (CatalogItem, pageKey, error) {
+	result.Page, err = readRows(rows, params, filter.Limit, count, source, func(row pgx.CollectableRow) (CatalogItem, pageKey, error) {
 		var item CatalogItem
 		var key pageKey
-		err := row.Scan(&item.Widget.Code, &item.Widget.Name, &item.Widget.Category, &item.Widget.Mark, &item.FirstSeenAt,
+		var pref Preferences
+		err := row.Scan(&item.Widget.Code, &item.Widget.Name, &item.Widget.Category, &item.Widget.Mark,
+			&pref.InPortrait, &pref.Version, &item.FirstSeenAt,
 			&item.Current, &item.Removed, &item.Uncertain, &key.Rank, &key.Name)
+		if result.EditingEnabled {
+			pref.Mark = item.Widget.Mark
+			item.Preferences = &pref
+		}
 		key.Code = item.Widget.Code
 		return item, key, err
 	})
+	return result, err
 }
 
 const accountMembership = `
@@ -279,7 +335,7 @@ func (s *Store) Accounts(ctx context.Context, code, state string, selection *Sna
 	}
 	defer rollback(tx, ctx)
 	var result WidgetAccounts
-	err = tx.QueryRow(ctx, `SELECT code,name,category,mark FROM manager_market_widgets w WHERE code=$1 AND
+	err = tx.QueryRow(ctx, `SELECT code,name,category,mark FROM manager_market_effective_widgets w WHERE code=$1 AND
 	 EXISTS (SELECT 1 FROM manager_market_observations o WHERE o.widget_code=w.code)`, code).
 		Scan(&result.Widget.Code, &result.Widget.Name, &result.Widget.Category, &result.Widget.Mark)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -317,10 +373,22 @@ func (s *Store) ForAccount(ctx context.Context, id uuid.UUID, list List) (Accoun
 }
 
 func (s *Store) ForAccountSnapshot(ctx context.Context, id uuid.UUID, snapshot *Snapshot, list List) (AccountWidgets, error) {
-	if id == uuid.Nil {
+	return s.FilterAccountSnapshot(ctx, id, snapshot, AccountWidgetFilter{List: list})
+}
+
+func (s *Store) FilterAccountSnapshot(ctx context.Context, id uuid.UUID, snapshot *Snapshot, filter AccountWidgetFilter) (AccountWidgets, error) {
+	if filter.Presence == "all" {
+		filter.Presence = ""
+	}
+	if id == uuid.Nil || (filter.Presence != "" && filter.Presence != "current" && filter.Presence != "removed") ||
+		(filter.Portrait && filter.Presence != "") {
 		return AccountWidgets{}, ErrInvalid
 	}
-	params, err := preparePage(list, snapshot, nowUTC(), "account", id.String())
+	scope := []string{"account", id.String()}
+	if filter.Presence != "" || filter.Portrait {
+		scope = append(scope, filter.Presence, "filtered", fmt.Sprint(filter.Portrait))
+	}
+	params, err := preparePage(filter.List, snapshot, nowUTC(), scope...)
 	if err != nil {
 		return AccountWidgets{}, err
 	}
@@ -332,8 +400,24 @@ func (s *Store) ForAccountSnapshot(ctx context.Context, id uuid.UUID, snapshot *
 	}
 	defer rollback(tx, ctx)
 	var result AccountWidgets
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM manager_market_accounts WHERE id=$1)`, id).Scan(&result.Covered); err != nil {
+	cutoff := params.AsOf.Add(-freshFor)
+	summary := &result.Summary
+	if err := tx.QueryRow(ctx, `SELECT (SELECT export_at FROM manager_market_accounts WHERE id=$1),
+		count(*) FILTER (WHERE o.presence='current' AND o.observed_at >= $2),
+		count(*) FILTER (WHERE o.presence='removed'),
+		count(*) FILTER (WHERE o.presence='unknown' OR (o.presence='current' AND o.observed_at < $2))
+		FROM manager_market_observations o JOIN manager_market_effective_widgets w ON w.code=o.widget_code
+		WHERE o.account_id=$1 AND (NOT $3::boolean OR w.in_portrait)`, id, cutoff, filter.Portrait).
+		Scan(&summary.ObservedAt, &summary.Current, &summary.Removed, &summary.Uncertain); err != nil {
 		return AccountWidgets{}, fmt.Errorf("read market account coverage: %w", err)
+	}
+	result.Covered = summary.ObservedAt != nil
+	summary.Status = "unknown"
+	if result.Covered {
+		summary.Status = "fresh"
+		if summary.ObservedAt.Before(cutoff) {
+			summary.Status = "stale"
+		}
 	}
 	after := ""
 	if params.After != nil {
@@ -341,13 +425,15 @@ func (s *Store) ForAccountSnapshot(ctx context.Context, id uuid.UUID, snapshot *
 	}
 	rows, err := tx.Query(ctx, `
 	 SELECT w.code,w.name,w.category,w.mark,o.first_seen_at,o.presence,o.observed_at
-	 FROM manager_market_observations o JOIN manager_market_widgets w ON w.code=o.widget_code
-	 WHERE o.account_id=$1 AND o.widget_code>$2 ORDER BY o.widget_code LIMIT $3`, id, after, list.Limit+1)
+	 FROM manager_market_observations o JOIN manager_market_effective_widgets w ON w.code=o.widget_code
+	 WHERE o.account_id=$1 AND o.widget_code>$2
+	   AND (NOT $4::boolean OR (w.in_portrait AND o.presence='current' AND o.observed_at >= $5))
+	   AND ($6='' OR (o.presence=$6 AND ($6='removed' OR o.observed_at >= $5)))
+	 ORDER BY o.widget_code LIMIT $3`, id, after, filter.Limit+1, filter.Portrait, cutoff, filter.Presence)
 	if err != nil {
 		return AccountWidgets{}, fmt.Errorf("read account market widgets: %w", err)
 	}
-	cutoff := params.AsOf.Add(-freshFor)
-	result.Page, err = readRows(rows, params, list.Limit, count, source, func(row pgx.CollectableRow) (AccountWidget, pageKey, error) {
+	result.Page, err = readRows(rows, params, filter.Limit, count, source, func(row pgx.CollectableRow) (AccountWidget, pageKey, error) {
 		var item AccountWidget
 		w, o := &item.Widget, &item.Observation
 		err := row.Scan(&w.Code, &w.Name, &w.Category, &w.Mark, &o.FirstSeenAt, &o.Value, &o.ObservedAt)

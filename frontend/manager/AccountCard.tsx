@@ -4,9 +4,9 @@ import type { AccountDetail } from './accountsApi'
 import { WidgetAccessStatus } from './WidgetAccessStatus'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Timeline } from './Timeline'
-import { AccountMarketWidgets } from './MarketPage'
+import { AccountMarketWidgets, useAccountMarketWidgets } from './MarketPage'
 import { resolveEpisode } from './episodeResolver'
-import { useState, type FormEvent } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { isUnauthorized } from '../src/api/client'
 import { StatusBadge } from '../src/components/StatusBadge'
 import { lookupState } from '../src/states'
@@ -17,6 +17,7 @@ import {
   accountTabs,
   listSearch,
   ManagerLink,
+  updateAccountSearch,
   type getAccountLocation,
   type AccountTab,
 } from './accountsLocation'
@@ -28,6 +29,7 @@ import {
   type AccountActions,
 } from './AccountOverview'
 import { AccountPortrait } from './AccountPortrait'
+import { invalidateAccountListCursor, useInvalidAccountListCursor } from './accountListCursors'
 import { accountsKey, ReadFailure, useAccountAccessError, type AccountAccess } from './AccountsPage'
 import {
   ContactCell,
@@ -622,6 +624,79 @@ const userFilters = {
 type UserFilter = keyof typeof userFilters
 type CrmUser = NonNullable<Awaited<ReturnType<typeof listUsers>>['value']>[number]
 
+function useAccountUsers(selected: AccountLocation, scope: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...accountsKey, scope, selected.id, 'crm-users'],
+    queryFn: ({ signal }) => listUsers(selected.id, signal),
+    enabled: enabled && selected.tab === 'users',
+    retry: false,
+  })
+}
+
+function userCounts(items: CrmUser[]) {
+  const active = items.filter((user) => user.is_active).length
+  return {
+    active,
+    all: items.length,
+    inactive: items.length - active,
+    admins: items.filter((user) => user.is_admin).length,
+  }
+}
+
+type TabCount = { value: string; description: string; muted?: boolean }
+
+function unavailableTabCount(description: string): TabCount {
+  return { value: '—', description, muted: true }
+}
+
+function usersTabCount(
+  users: ReturnType<typeof useAccountUsers> | undefined,
+  summary: AccountDetail['crm_users_summary'],
+): TabCount {
+  if (users?.isError) return unavailableTabCount('Не удалось получить реестр пользователей')
+  const observation = users?.data ?? summary
+  if (
+    (observation?.state !== 'fresh' && observation?.state !== 'stale') ||
+    observation.value === undefined
+  ) {
+    return unavailableTabCount('Нет подтверждённых данных о пользователях')
+  }
+  const counts = Array.isArray(observation.value)
+    ? { active: userCounts(observation.value).active, total: observation.value.length }
+    : observation.value
+  const stale = observation.state === 'stale'
+  const time = observation.observed_at ? ' от ' + formatTime(observation.observed_at) : ''
+  return {
+    value: counts.active + '/' + counts.total,
+    description: `Активных ${counts.active} из ${counts.total}${stale ? '. Устаревший снимок' + time : ''}`,
+    muted: stale,
+  }
+}
+
+function marketTabCount(market: ReturnType<typeof useAccountMarketWidgets>): TabCount {
+  if (market.isPending || market.isFetching || market.isPaused)
+    return unavailableTabCount('Загружается снимок amoМаркета')
+  if (market.isError) return unavailableTabCount('Не удалось получить снимок amoМаркета')
+  if (!market.data?.covered)
+    return unavailableTabCount('Аккаунт пока не входит в снимок amoМаркета')
+  const { summary } = market.data
+  if (summary?.status === 'stale') {
+    return unavailableTabCount(
+      'Снимок аккаунта устарел' +
+        (summary.observedAt ? ' · ' + formatTime(summary.observedAt) : ''),
+    )
+  }
+  if (summary?.status !== 'fresh') return unavailableTabCount('Нет свежих данных об установках')
+  const uncertainty = summary.uncertain ? ' · Без свежего подтверждения: ' + summary.uncertain : ''
+  if (summary.current === 0 && summary.uncertain > 0) {
+    return unavailableTabCount('Данных недостаточно для подтверждения нуля' + uncertainty)
+  }
+  return {
+    value: String(summary.current),
+    description: 'Подтверждённых текущих установок: ' + summary.current + uncertainty,
+  }
+}
+
 function matchesUser(user: CrmUser, filter: UserFilter) {
   if (filter === 'active') return user.is_active
   if (filter === 'inactive') return !user.is_active
@@ -630,19 +705,12 @@ function matchesUser(user: CrmUser, filter: UserFilter) {
 }
 
 function Users({
-  selected,
-  scope,
   search,
   navigate,
-  onExpired,
-  onForbidden,
-}: Pick<Props, 'selected' | 'scope' | 'search' | 'navigate' | 'onExpired' | 'onForbidden'>) {
-  const users = useQuery({
-    queryKey: [...accountsKey, scope, selected.id, 'crm-users'],
-    queryFn: ({ signal }) => listUsers(selected.id, signal),
-    retry: false,
-  })
-  useAccountAccessError(users.error, onExpired, onForbidden)
+  users,
+}: Pick<Props, 'search' | 'navigate'> & {
+  users: ReturnType<typeof useAccountUsers>
+}) {
   if (users.isError) return <ReadFailure error={users.error} retry={() => void users.refetch()} />
   if (users.isPending) return <p role="status">Загружаем пользователей…</p>
   const params = new URLSearchParams(search)
@@ -661,11 +729,7 @@ function Users({
   return (
     <AccountEvidence title="Пользователи amoCRM" value={users.data}>
       {(items) => {
-        const counts = { all: items.length, active: 0, inactive: 0, admins: 0 }
-        for (const user of items) {
-          counts[user.is_active ? 'active' : 'inactive']++
-          if (user.is_admin) counts.admins++
-        }
+        const counts = userCounts(items)
         const rows = items.filter(
           (user) =>
             matchesUser(user, filter) &&
@@ -715,7 +779,7 @@ function Users({
                 // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Enable horizontal keyboard scrolling.
                 tabIndex={0}
               >
-                <table className={styles.table}>
+                <table className={`${styles.table} ${card.usersTable}`}>
                   <thead>
                     <tr>
                       <th scope="col">Имя</th>
@@ -777,6 +841,21 @@ export function ManagerAccountCard({
   }
   const tabLinks = Object.entries(accountTabs) as [AccountTab, string][]
   const account = detail.isError ? undefined : detail.data
+  const users = useAccountUsers(selected, scope, !!account)
+  useAccountAccessError(selected.tab === 'users' ? users.error : null, onExpired, onForbidden)
+  const market = useAccountMarketWidgets(selected.id, scope, search, !!account)
+  useAccountAccessError(market.error, onExpired, onForbidden)
+  const tabCountId = useId()
+  const tabCounts: Partial<Record<AccountTab, TabCount | undefined>> = {
+    widgets: account
+      ? {
+          value: String(account.active_products_count),
+          description: 'Активных продуктов: ' + account.active_products_count,
+        }
+      : undefined,
+    users: usersTabCount(selected.tab === 'users' ? users : undefined, account?.crm_users_summary),
+    market_widgets: marketTabCount(market),
+  }
   const canWrite = grants.includes('clients.write')
   const canWritePortrait =
     canWrite &&
@@ -785,10 +864,17 @@ export function ManagerAccountCard({
     ) ??
       false)
   const parent = workspaceSection(search)
+  const clientsCursor =
+    parent === 'clients' ? new URLSearchParams(search).get('clients_cursor') : null
+  const invalidClientsCursor = useInvalidAccountListCursor(scope, clientsCursor)
+  const listLocation = listSearch(search)
+  const returnLocation = invalidClientsCursor
+    ? updateAccountSearch(listLocation, { cursor: null })
+    : listLocation
   return (
     <article className={styles.workspace}>
       <nav aria-label="Путь к карточке аккаунта" className={card.breadcrumb}>
-        <ManagerLink search={listSearch(search)} navigate={navigate}>
+        <ManagerLink search={returnLocation} navigate={navigate}>
           {accountListLabels[parent] ?? 'Установки'}
         </ManagerLink>
         {account ? (
@@ -808,6 +894,9 @@ export function ManagerAccountCard({
             canRenew={grants.includes('clients.renew')}
             account={account}
             canWrite={canWrite}
+            onRefreshed={() => {
+              if (clientsCursor) invalidateAccountListCursor(cache, scope, clientsCursor)
+            }}
             usersLink={(label) => (
               <ManagerLink
                 search={accountSearch(search, account.account_id, 'users')}
@@ -820,25 +909,36 @@ export function ManagerAccountCard({
             {...actions}
           />
           <nav className={styles.tabs + ' ' + card.tabs} aria-label="Вкладки клиента">
-            {tabLinks.map(([tab, label]) => (
-              <ManagerLink
-                key={tab}
-                search={accountSearch(search, account.account_id, tab)}
-                navigate={navigate}
-                current={selected.tab === tab}
-              >
-                {label}
-                {tab === 'widgets' ? (
-                  <span
-                    className={card.tabCount}
-                    title="Число активных продуктов"
-                    aria-hidden="true"
-                  >
-                    {account.active_products_count}
-                  </span>
-                ) : null}
-              </ManagerLink>
-            ))}
+            {tabLinks.map(([tab, label]) => {
+              const count = tabCounts[tab]
+              const descriptionId = count ? tabCountId + '-' + tab : undefined
+              return (
+                <ManagerLink
+                  key={tab}
+                  search={accountSearch(search, account.account_id, tab)}
+                  navigate={navigate}
+                  current={selected.tab === tab}
+                  describedBy={descriptionId}
+                >
+                  {label}
+                  {count ? (
+                    <>
+                      <span
+                        className={card.tabCount}
+                        data-muted={count.muted || undefined}
+                        title={count.description}
+                        aria-hidden="true"
+                      >
+                        {count.value}
+                      </span>
+                      <span id={descriptionId} hidden>
+                        {count.description}
+                      </span>
+                    </>
+                  ) : null}
+                </ManagerLink>
+              )
+            })}
           </nav>
           {selected.tab === 'widgets' && selected.episode ? (
             <HistoricalWidget
@@ -868,6 +968,8 @@ export function ManagerAccountCard({
             <AccountPortrait
               account={selected.id}
               scope={scope}
+              search={search}
+              navigate={navigate}
               canWrite={canWritePortrait}
               canConfigure={grants.includes('configuration.manage')}
               {...actions}
@@ -886,24 +988,14 @@ export function ManagerAccountCard({
           ) : null}
           {selected.tab === 'market_widgets' ? (
             <AccountMarketWidgets
-              id={selected.id}
+              result={market}
               reauthorization={canWrite ? account.marketReauthorization : []}
               search={search}
               navigate={navigate}
-              scope={scope}
-              onExpired={onExpired}
-              onForbidden={onForbidden}
             />
           ) : null}
           {selected.tab === 'users' ? (
-            <Users
-              selected={selected}
-              search={search}
-              navigate={navigate}
-              scope={scope}
-              onExpired={onExpired}
-              onForbidden={onForbidden}
-            />
+            <Users search={search} navigate={navigate} users={users} />
           ) : null}
         </>
       )}

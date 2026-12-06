@@ -31,6 +31,10 @@ function managerCard(
   renew = false,
   refresh = false,
   widget?: Record<string, unknown>,
+  market?:
+    | { status: 'fresh' | 'unknown' | 'stale'; current: number; uncertain: number }
+    | 401
+    | 503,
 ) {
   window.history.replaceState(null, '', '/managers?' + accountSearch('section=clients', account))
   const dispatch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -56,6 +60,21 @@ function managerCard(
           { id: '10002', name: 'Алексей', is_active: false, is_admin: false },
         ],
       })
+    if (url.startsWith(path + '/amo-market-widgets')) {
+      if (typeof market === 'number') {
+        return Response.json({ error: { code: 'fixture_error' } }, { status: market })
+      }
+      return Response.json({
+        revision: 1,
+        as_of: '2026-11-18T19:30:00Z',
+        account_count: 22,
+        account_covered: market !== undefined,
+        next_cursor: null,
+        items: [],
+        sources: [{ backend: 'platform', status: 'fresh', observed_at: '2026-11-18T19:30:00Z' }],
+        ...(market ? { summary: { ...market, removed: 2 } } : {}),
+      })
+    }
     if (url.startsWith(path + '/widgets?') || url === path + '/history')
       return Response.json({
         items: widget && url.includes('/widgets?') ? [widget] : [],
@@ -98,6 +117,7 @@ function managerCard(
       <ManagerApp />
     </QueryClientProvider>,
   )
+  return dispatch
 }
 
 async function editNote(value: string) {
@@ -207,6 +227,57 @@ it('applies the group and classification from a card row, then clears only the c
   expect(row).toHaveAttribute('aria-pressed', 'false')
 })
 
+it('shows fresh, missing and stale CRM tariffs separately from widget categories', async () => {
+  const snapshot = '2026-11-18T19:30:00Z'
+  window.history.replaceState(null, '', '/managers?section=clients&clients_tariff=TOP')
+  const requests = vi.fn(async (input: RequestInfo | URL) => {
+    const url = new URL(String(input), window.location.origin)
+    if (url.pathname === '/api/v1/managers/me') return Response.json(manager)
+    if (url.pathname !== '/api/v1/managers/accounts') throw new Error('unexpected request')
+    const items = [
+      { state: 'fresh', value: { tariff: 'Расширенный' }, observed_at: snapshot },
+      { state: 'unknown' },
+      { state: 'stale', value: { tariff: 'Базовый' }, observed_at: snapshot },
+    ].map((license, index) => ({
+      account_id: `661cf98b-8df1-42cc-beb4-443745c9a1c${index}`,
+      amo_account_id: String(100000 + index),
+      current_domain: null,
+      domain_aliases: null,
+      display_name: 'Fixture ' + index,
+      classification: null,
+      license: { source: 'amoSTART', ...license },
+      active_users: unknown,
+      active_products_count: 0,
+      widget_tariffs: ['TOP'],
+      version: 1,
+    }))
+    return Response.json({
+      items,
+      next_cursor: null,
+      snapshot_at: snapshot,
+      query_hash: 'fixture',
+      summary: { total: items.length },
+      sources: [{ backend: 'platform', status: 'available', observed_at: snapshot }],
+    })
+  })
+  vi.stubGlobal('fetch', requests)
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={client}>
+      <ManagerApp />
+    </QueryClientProvider>,
+  )
+  await screen.findByRole('columnheader', { name: /^Тариф$/ })
+  const accountRow = (name: string) => within(screen.getByRole('row', { name: new RegExp(name) }))
+  expect(accountRow('Fixture 0').getAllByRole('cell')[3]).toHaveTextContent('Расширенный')
+  expect(accountRow('Fixture 1').getAllByRole('cell')[3]).toHaveTextContent('Не указано')
+  expect(accountRow('Fixture 2').getAllByRole('cell')[3]).toHaveTextContent(
+    /Базовый.*Данные устарели/,
+  )
+  expect(accountRow('Fixture 0').getAllByRole('cell')[1]).toHaveTextContent('TOP')
+  expect(requests.mock.calls.some(([input]) => String(input).includes('tariff=TOP'))).toBe(true)
+})
+
 it('retains a stale note draft and uses the current version only after explicit rebase', async () => {
   let current = { version: 1, note: 'Исходная заметка' }
   const calls: { key: string | null; version: string | null; body: RequestInit['body'] }[] = []
@@ -301,6 +372,117 @@ it('filters the CRM users snapshot by status and name using the account URL', as
   fireEvent.click(screen.getByRole('link', { name: 'Все · 2' }))
   expect(screen.getByRole('cell', { name: 'Алексей' })).toBeVisible()
   expect(screen.queryByRole('cell', { name: 'Ирина' })).not.toBeInTheDocument()
+})
+
+it('shows both account tab counts on other tabs without loading the user roster', async () => {
+  const requests = managerCard(
+    () => {
+      throw new Error('unexpected write')
+    },
+    () => ({
+      version: 1,
+      note: null,
+      crm_users_summary: { state: 'stale', source: 'amoCRM', value: { active: 2, total: 3 } },
+    }),
+    false,
+    false,
+    undefined,
+    { status: 'fresh', current: 10, uncertain: 2 },
+  )
+  const users = await screen.findByRole('link', { name: 'Пользователи' })
+  expect(users).toHaveTextContent('2/3')
+  expect(users).toHaveAccessibleDescription(/Активных 2 из 3.*Устаревший снимок/)
+  const market = screen.getByRole('link', { name: 'Установленные виджеты' })
+  await waitFor(() => expect(market).toHaveTextContent('10'))
+  expect(market).toHaveAccessibleDescription(
+    'Подтверждённых текущих установок: 10 · Без свежего подтверждения: 2',
+  )
+  expect(requests.mock.calls.some(([url]) => String(url).endsWith('/crm-users'))).toBe(false)
+  fireEvent.click(users)
+  await waitFor(() => expect(users).toHaveTextContent('1/2'))
+  fireEvent.click(screen.getByRole('link', { name: 'Активные · 1' }))
+  expect(users).toHaveTextContent('1/2')
+  fireEvent.click(market)
+  const filters = await screen.findByRole('navigation', { name: 'Присутствие виджетов' })
+  fireEvent.click(within(filters).getByRole('link', { name: 'Пропали' }))
+  await waitFor(() =>
+    expect(
+      requests.mock.calls.some(
+        ([url]) =>
+          new URL(String(url), 'https://fixture.example.invalid').searchParams.get('presence') ===
+          'removed',
+      ),
+    ).toBe(true),
+  )
+  await waitFor(() => expect(market).toHaveTextContent('10'))
+})
+
+it.each([
+  { status: 'fresh' as const, uncertain: 0, label: 'Подтверждённых текущих установок: 0' },
+  {
+    status: 'fresh' as const,
+    uncertain: 2,
+    label: 'Данных недостаточно для подтверждения нуля · Без свежего подтверждения: 2',
+  },
+  { status: 'stale' as const, uncertain: 2, label: 'Снимок аккаунта устарел' },
+])(
+  'separates confirmed zero from stale or uncertain counts ($status, $uncertain)',
+  async ({ status, uncertain, label }) => {
+    managerCard(
+      () => {
+        throw new Error('unexpected write')
+      },
+      () => ({ version: 1, note: null }),
+      false,
+      false,
+      undefined,
+      { status, current: 0, uncertain },
+    )
+    const market = await screen.findByRole('link', { name: 'Установленные виджеты' })
+    fireEvent.click(market)
+    await screen.findByRole('navigation', { name: 'Присутствие виджетов' })
+    expect(market).toHaveAccessibleDescription(label)
+  },
+)
+
+it('distinguishes an empty CRM roster from an unavailable widget snapshot', async () => {
+  managerCard(
+    () => {
+      throw new Error('unexpected write')
+    },
+    () => ({
+      version: 1,
+      note: null,
+      crm_users_summary: { state: 'fresh', source: 'amoCRM', value: { active: 0, total: 0 } },
+    }),
+    false,
+    false,
+    undefined,
+    503,
+  )
+  const users = await screen.findByRole('link', { name: 'Пользователи' })
+  expect(users).toHaveTextContent('0/0')
+  const market = screen.getByRole('link', { name: 'Установленные виджеты' })
+  await waitFor(() =>
+    expect(market).toHaveAccessibleDescription('Не удалось получить снимок amoМаркета'),
+  )
+  expect(market).toHaveTextContent('—')
+  expect(users).toBeVisible()
+})
+
+it('closes the manager account on an expired session reported by the background widget request', async () => {
+  managerCard(
+    () => {
+      throw new Error('unexpected write')
+    },
+    () => ({ version: 1, note: null }),
+    false,
+    false,
+    undefined,
+    401,
+  )
+  await screen.findByRole('heading', { name: 'Кабинет менеджеров' })
+  expect(screen.queryByRole('link', { name: 'Установленные виджеты' })).not.toBeInTheDocument()
 })
 
 it('previews the TOP classification and sends the package, deal and seat limit together', async () => {

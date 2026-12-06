@@ -39,6 +39,17 @@ const eventIcons = {
   access_renewed: { path: 'M12 8v4l2 2m7-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z', tone: 'ok' },
 }
 
+export function EventIcon({ kind }: { kind: ManagerEvent['kind'] }) {
+  const icon = eventIcons[kind]
+  return (
+    <span className={styles.eventIcon} data-tone={icon.tone} aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d={icon.path} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  )
+}
+
 export function FeedFilters({
   query,
   apply,
@@ -129,7 +140,6 @@ export function FeedEvent({
   navigate: (search: string) => void
 }) {
   const kind = eventKinds[event.kind]
-  const icon = eventIcons[event.kind]
   const account = showClientLabels ? event.account_subdomain : undefined
   const product = showClientLabels ? event.product_display_name : undefined
   const occurred = Date.parse(event.occurred_at)
@@ -137,11 +147,7 @@ export function FeedEvent({
     <li className={styles.row}>
       <details>
         <summary className={styles.eventSummary}>
-          <span className={styles.eventIcon} data-tone={icon.tone} aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d={icon.path} strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </span>
+          <EventIcon kind={event.kind} />
           <span className={styles.eventText}>
             <span className={styles.eventTitle}>{account ?? kind}</span>
             <span className={styles.eventDescription}>

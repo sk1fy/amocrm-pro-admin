@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { isApiError } from '../src/api/client'
+import { EMPTY } from '../src/lib/format'
 import { accountSearch, ManagerLink } from './accountsLocation'
 import { ReadFailure, useAccountAccessError, type AccountAccess } from './AccountsPage'
-import { FeedEvent, FeedFilters, formatFeedTime } from './EventFeed'
+import { EventIcon, FeedEvent, FeedFilters, formatFeedTime } from './EventFeed'
 import { eventKinds, listEvents, type ManagerEvent, type TimelineScope } from './eventsApi'
 import { productSearch } from './WidgetsPage'
 import styles from './Accounts.module.css'
@@ -35,6 +36,14 @@ const historyDate = new Intl.DateTimeFormat('ru-RU', {
   dateStyle: 'short',
   timeZone: 'Europe/Moscow',
 })
+const historyActions = {
+  ...eventKinds,
+  installed: 'Установлен виджет',
+  reauthorized: 'Авторизация восстановлена',
+  uninstalled: 'Виджет удалён',
+  activated: 'Виджет активирован',
+}
+
 export function eventQuery(search: string, context: TimelineScope) {
   const params = new URLSearchParams(search),
     query = new URLSearchParams()
@@ -44,24 +53,40 @@ export function eventQuery(search: string, context: TimelineScope) {
   }
   return query
 }
-export function eventLinks(event: ManagerEvent, grants: string[], search: string) {
+export function eventLinks(
+  event: ManagerEvent,
+  grants: string[],
+  search: string,
+  historyAccount?: string,
+) {
   if (!grants.includes('clients.read')) return []
   const parent = event.related_refs.find((ref) => ref.kind === 'account')
   return event.related_refs.flatMap((ref) => {
     if (ref.kind === 'account') {
+      if (historyAccount) return []
       const params = new URLSearchParams(accountSearch(search, ref.id))
       params.set('section', 'clients')
       return [{ label: 'Аккаунт', search: params.toString() }]
     }
     if (ref.kind === 'product')
       return grants.includes('catalog.read')
-        ? [{ label: 'Продукт', search: productSearch(search, { product: ref.id }) }]
+        ? [
+            {
+              label: historyAccount ? 'Открыть виджет' : 'Продукт',
+              search: productSearch(search, { product: ref.id }),
+            },
+          ]
         : []
-    if (!parent) return []
+    if (!parent || (historyAccount && parent.id !== historyAccount)) return []
     const params = new URLSearchParams(accountSearch(search, parent.id, 'widgets'))
     params.set('episode', ref.id)
     params.set('section', 'clients')
-    return [{ label: 'Установка ' + ref.id, search: params.toString() }]
+    return [
+      {
+        label: historyAccount ? 'Открыть установку' : 'Установка ' + ref.id,
+        search: params.toString(),
+      },
+    ]
   })
 }
 export function Timeline({
@@ -255,53 +280,51 @@ export function Timeline({
                     <th scope="col">Событие</th>
                     <th scope="col">Виджет</th>
                     <th scope="col">Подробности</th>
-                    <th scope="col">Исполнитель</th>
+                    <th scope="col">Кто</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {page.data.items.map((event) => (
-                    <tr key={event.id}>
-                      <td>
-                        <time
-                          dateTime={event.occurred_at}
-                          title={formatFeedTime(event.occurred_at) + ' МСК'}
-                        >
-                          {historyDate.format(new Date(event.occurred_at))}
-                        </time>
-                      </td>
-                      <td>
-                        <strong>{eventKinds[event.kind]}</strong>
-                      </td>
-                      <td>{event.product_display_name ?? '—'}</td>
-                      <td>
-                        {event.summary}
-                        <details className={timeline.historyDetails}>
-                          <summary>Подробнее</summary>
-                          <span className={card.cellSecondary}>
-                            Событие {formatFeedTime(event.occurred_at)} МСК
+                  {page.data.items.map((event) => {
+                    const exactTime = formatFeedTime(event.occurred_at) + ' МСК'
+                    const links = eventLinks(event, grants, search, context.account)
+                    return (
+                      <tr key={event.id}>
+                        <td>
+                          <time dateTime={event.occurred_at} title={exactTime}>
+                            <span aria-hidden="true">
+                              {historyDate.format(new Date(event.occurred_at))}
+                            </span>
+                            <span className={card.visuallyHidden}>{exactTime}</span>
+                          </time>
+                        </td>
+                        <td>
+                          <span className={timeline.historyAction}>
+                            <EventIcon kind={event.kind} />
+                            {historyActions[event.kind]}
                           </span>
-                          <span className={card.cellSecondary}>
-                            Записано {formatFeedTime(event.recorded_at)} МСК
-                          </span>
-                          <span className={card.cellSecondary}>
-                            ID события <span>{event.id}</span>
-                          </span>
-                          <div className={styles.actions}>
-                            {eventLinks(event, grants, search).map((link) => (
-                              <ManagerLink
-                                key={link.search}
-                                search={link.search}
-                                navigate={navigate}
-                              >
-                                {link.label}
-                              </ManagerLink>
-                            ))}
-                          </div>
-                        </details>
-                      </td>
-                      <td>{event.actor_display ?? '—'}</td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td>{event.product_display_name ?? EMPTY}</td>
+                        <td>
+                          {links.length > 0 ? (
+                            <div className={timeline.historyLinks}>
+                              {links.map((link) => (
+                                <ManagerLink
+                                  key={link.search}
+                                  search={link.search}
+                                  navigate={navigate}
+                                >
+                                  {link.label}
+                                </ManagerLink>
+                              ))}
+                            </div>
+                          ) : (
+                            EMPTY
+                          )}
+                        </td>
+                        <td>{event.actor_display?.trim() || EMPTY}</td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>

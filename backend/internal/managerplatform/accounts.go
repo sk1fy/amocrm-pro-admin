@@ -283,6 +283,10 @@ func (s *Service) ReadAccount(ctx context.Context, endpoint AccountEndpoint, tar
 		}
 		return AccountResponse{}, ErrUnavailable
 	}
+	if page, ok := response.Data.(*wire.AccountList); ok &&
+		query.Has("activation_episode_id") != (page.ActivationPhone != nil) {
+		return AccountResponse{}, ErrUnavailable
+	}
 	return response, err
 }
 
@@ -523,7 +527,22 @@ func validManagerAccountDTO(
 			seen[account.AccountId] = true
 		}
 	case *wire.AccountDetail:
-		return model.AccountId == target && model.Version > 0
+		if model.AccountId != target || model.Version <= 0 {
+			return false
+		}
+		summary := model.CrmUsersSummary
+		if summary == nil {
+			return true
+		}
+		if summary.Source == "" {
+			return false
+		}
+		if summary.State != wire.FreshnessFresh && summary.State != wire.FreshnessStale {
+			return summary.Value == nil
+		}
+		return summary.Value != nil && summary.Value.Active <= summary.Value.Total &&
+			summary.ObservedAt != nil && !summary.ObservedAt.IsZero() &&
+			summary.FreshUntil != nil && summary.FreshUntil.After(*summary.ObservedAt)
 	case *wire.InstallationList:
 		var limit *int
 		if requested := query.Get("limit"); requested != "" {

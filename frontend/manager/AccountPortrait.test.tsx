@@ -35,6 +35,30 @@ it('searches the full niche catalog and keeps existing work types when selecting
   if (!isAccountId(account)) throw new Error('invalid fixture')
   const dispatch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), window.location.origin)
+    if (url.pathname.endsWith('/amo-market-widgets')) {
+      expect(url.searchParams.get('in_portrait')).toBe('true')
+      const at = '2026-11-18T19:30:00Z'
+      return Response.json({
+        items: [
+          {
+            widget: {
+              code: 'fixture-calendar',
+              name: 'Календарь',
+              category: null,
+              mark: 'partner',
+            },
+            observation: { state: 'fresh', first_seen_at: at, observed_at: at, value: 'current' },
+          },
+        ],
+        next_cursor: null,
+        revision: 1,
+        as_of: at,
+        account_count: 1,
+        account_covered: true,
+        sources: [{ backend: 'platform', status: 'fresh', observed_at: at }],
+        summary: { current: 1, removed: 0, uncertain: 1, status: 'fresh', observed_at: at },
+      })
+    }
     if (url.pathname.endsWith('/portrait')) {
       return init?.method === 'PATCH'
         ? Response.json({ account_id: account, version: 2 }, { headers: { ETag: '"2"' } })
@@ -64,6 +88,8 @@ it('searches the full niche catalog and keeps existing work types when selecting
         <AccountPortrait
           account={account}
           scope="subject"
+          search=""
+          navigate={vi.fn()}
           canWrite
           canConfigure={false}
           onExpired={vi.fn()}
@@ -74,6 +100,10 @@ it('searches the full niche catalog and keeps existing work types when selecting
     </QueryClientProvider>,
   )
   const input = await screen.findByRole('searchbox', { name: 'Поиск по нишам' })
+  const market = await screen.findByRole('region', { name: 'Виджеты из amoМаркета' })
+  expect(within(market).getByText('Календарь')).toBeVisible()
+  expect(within(market).getByText('Партнёрский')).toBeVisible()
+  expect(within(market).getByText(/Без свежего подтверждения/)).toBeVisible()
   expect(screen.queryByText('Аудит', { exact: true })).not.toBeInTheDocument()
   expect(screen.queryByText('Заметка ручного аудита', { exact: true })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: /^0$/ })).toHaveAttribute('aria-pressed', 'true')

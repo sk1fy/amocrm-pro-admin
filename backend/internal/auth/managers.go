@@ -84,6 +84,33 @@ func (s *Service) ManagerSnapshot(ctx context.Context, sessionID uuid.UUID) (Pri
 	return s.lookupManager(ctx, nil, &sessionID, false)
 }
 
+// ManagerActorForWrite holds the employee and session through a local command.
+// Employee access changes lock the employee before revoking the sessions.
+func (s *Service) ManagerActorForWrite(ctx context.Context, tx pgx.Tx, sessionID uuid.UUID) (Principal, error) {
+	if s.audience != Managers || sessionID == uuid.Nil {
+		return Principal{}, ErrUnauthenticated
+	}
+	var employee uuid.UUID
+	err := tx.QueryRow(ctx, `SELECT id FROM employees WHERE id=(
+		SELECT employee_id FROM sessions WHERE id=$1 AND audience='managers') FOR SHARE`, sessionID).Scan(&employee)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Principal{}, ErrUnauthenticated
+	}
+	if err != nil {
+		return Principal{}, err
+	}
+	var locked uuid.UUID
+	err = tx.QueryRow(ctx, `SELECT id FROM sessions WHERE id=$1 AND employee_id=$2 FOR SHARE`, sessionID, employee).Scan(&locked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Principal{}, ErrUnauthenticated
+	}
+	if err != nil {
+		return Principal{}, err
+	}
+	actor, _, err := s.ManagerSnapshotTx(ctx, tx, locked)
+	return actor, err
+}
+
 func (s *Service) lookupManager(ctx context.Context, hash []byte, sessionID *uuid.UUID, touch bool) (Principal, error) {
 	principal := Principal{Audience: Managers}
 	var lastSeen time.Time

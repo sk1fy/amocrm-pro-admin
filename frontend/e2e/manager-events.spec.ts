@@ -57,13 +57,22 @@ test('durable events retain identity, filtered snapshots and exact closed episod
   await page.goto(
     url('section=clients&account=' + account + '&tab=history&history_kind=installation_reviewed'),
   )
-  await showEventDetails(page, review)
-  await expect(page.getByText('ID события ' + review, { exact: false })).toBeVisible()
+  const history = page.getByRole('region', { name: 'История аккаунта' })
+  await expect(history.getByRole('cell', { name: 'Установка проверена' }).first()).toBeVisible()
+  const historyEpisode = history
+    .getByRole('link', { name: 'Открыть установку', exact: true })
+    .and(history.locator('a[href*="episode=' + episode + '"]'))
+  await expect(historyEpisode).toBeVisible()
+  await expect(history.getByText(review, { exact: false })).toHaveCount(0)
+  await historyEpisode.click()
+  await expect(page).toHaveURL(new RegExp('episode=' + episode))
+  await page.goBack()
+  await expect(historyEpisode).toBeVisible()
   await page.goto(
     url('section=clients&account=' + account + '&tab=history&history_kind=account_profile_updated'),
   )
-  await showEventDetails(page, profile)
-  await expect(page.getByText('ID события ' + profile, { exact: false })).toBeVisible()
+  await expect(history.getByRole('cell', { name: 'Профиль изменён' }).first()).toBeVisible()
+  await expect(history.getByText(profile, { exact: false })).toHaveCount(0)
   await page.goto(url('section=feed&feed_account_id=' + account + '&feed_kind=access_renewed'))
   await showEventDetails(page, renewal)
   await expect(page.getByText(renewal, { exact: true })).toBeVisible()

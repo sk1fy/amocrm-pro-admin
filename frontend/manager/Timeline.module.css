@@ -304,8 +304,7 @@
   flex-basis: 100%;
 }
 
-.historyOptions summary,
-.historyDetails summary {
+.historyOptions summary {
   width: fit-content;
   color: var(--color-link);
   cursor: pointer;
@@ -328,11 +327,24 @@
   white-space: nowrap;
 }
 
-.historyDetails {
-  margin-top: var(--space-1);
-  font-size: 0.8125rem;
+.historyTable td {
+  padding-block: var(--space-2);
+  color: var(--color-muted);
 }
 
-.historyDetails > div {
-  margin-top: var(--space-1);
+.historyAction {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+
+.historyAction .eventIcon {
+  flex-shrink: 0;
+}
+
+.historyLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
 }
