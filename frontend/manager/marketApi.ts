@@ -61,6 +61,38 @@ export async function setMarketPreferences(
   return preferences
 }
 
+export type MarketCategory = { code: string; name: string; widgetCount: number }
+
+export type MarketCategoryChange =
+  | { action: 'create'; name: string }
+  | { action: 'rename'; code: string; name: string }
+  | { action: 'delete'; code: string }
+  | { action: 'assign'; code: string; widget_code: string }
+
+export async function changeMarketCategory(
+  revision: number,
+  key: string,
+  change: MarketCategoryChange,
+) {
+  const response = record(
+    await apiFetch<unknown>(managerApi + '/amo-market/categories', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': key },
+      body: JSON.stringify({ ...change, revision }),
+    }),
+  )
+  return text(response.code)
+}
+
+function parseCategory(raw: unknown): MarketCategory {
+  const category = record(raw)
+  return {
+    code: text(category.code),
+    name: text(category.name),
+    widgetCount: integer(category.widget_count, 0),
+  }
+}
+
 function parseSource(raw: unknown) {
   const item = record(raw)
   return {
@@ -114,6 +146,8 @@ export async function listMarket(query: URLSearchParams, signal?: AbortSignal) {
           item.preferences === undefined ? undefined : parsePreferences(item.preferences),
       }
     }),
+    categories:
+      response.categories === undefined ? undefined : array(response.categories, parseCategory),
     editingEnabled: response.editing_enabled === true,
     markCounts: counts && {
       unknown: integer(counts.unknown, 0),

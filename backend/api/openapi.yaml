@@ -1086,6 +1086,57 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+  /api/v1/managers/amo-market/categories:
+    post:
+      operationId: changeAmoMarketCategoryForManagers
+      tags: [Managers]
+      x-manager-grants: [clients.read, catalog.manage]
+      security: [{managerSession: []}]
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - {$ref: '#/components/parameters/RequestedWith'}
+      - {$ref: '#/components/parameters/ManagerOrigin'}
+      - {name: Idempotency-Key, in: header, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action, revision]
+              properties:
+                action: {type: string, enum: [create, rename, delete, assign]}
+                revision: {type: integer, minimum: 0}
+                code: {type: string, maxLength: 100, description: Category code. Omit to clear an assignment.}
+                name: {type: string, minLength: 1, maxLength: 100, description: Required for create and rename.}
+                widget_code: {type: string, pattern: '^[a-z0-9_-]{1,100}$', description: Required for assign.}
+      responses:
+        '200':
+          description: Resulting category code after creation, renaming, merging or assignment. Empty after removal or clearing.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [code]
+                properties:
+                  code: {type: string, maxLength: 100}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: The revision changed, the category is in use, or the idempotency key was reused with another request.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+        '504':
+          description: The category command timed out.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
   /api/v1/managers/amo-market/widgets/{code}/preferences:
     put:
       operationId: setAmoMarketWidgetPreferencesForManagers
@@ -4899,6 +4950,14 @@ components:
         backend: {type: string, enum: [platform]}
         status: {type: string, enum: [unknown, fresh, stale]}
         observed_at: {type: string, format: date-time}
+    ManagerMarketCategory:
+      type: object
+      additionalProperties: false
+      required: [code, name, widget_count]
+      properties:
+        code: {type: string, minLength: 1, maxLength: 100}
+        name: {type: string, minLength: 1, maxLength: 100}
+        widget_count: {type: integer, minimum: 0}
     ManagerMarketCatalog:
       type: object
       additionalProperties: false
@@ -4910,6 +4969,7 @@ components:
         account_count: {type: integer, minimum: 0}
         next_cursor: {type: string, nullable: true}
         sources: {type: array, items: {$ref: '#/components/schemas/ManagerMarketSource'}}
+        categories: {type: array, items: {$ref: '#/components/schemas/ManagerMarketCategory'}}
         editing_enabled: {type: boolean}
         mark_counts:
           type: object

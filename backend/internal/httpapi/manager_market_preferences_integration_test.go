@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -33,8 +35,9 @@ func TestManagerMarketPreferencesAreVersionedAndIndependentOfDelivery(t *testing
 	clearMarket := func() {
 		t.Helper()
 		if _, err := pool.Exec(ctx, `TRUNCATE manager_market_preferences,manager_market_owned_codes,
-			manager_market_preference_receipts,manager_market_accounts,manager_market_widgets,
+			manager_market_preference_receipts,manager_market_category_assignments,manager_market_accounts,manager_market_widgets,
 			manager_market_observations,manager_market_imports RESTART IDENTITY;
+			DELETE FROM manager_market_categories WHERE id='fixture-source' OR id LIKE 'custom:%';
 			UPDATE manager_market_preferences_state SET enabled=false,revision=0;
 			UPDATE manager_market_delivery SET position=0`); err != nil {
 			t.Fatal(err)
@@ -71,11 +74,13 @@ func TestManagerMarketPreferencesAreVersionedAndIndependentOfDelivery(t *testing
 		if cookie != "" {
 			r.AddCookie(&http.Cookie{Name: auth.ManagerCookieName, Value: cookie})
 		}
-		if method == http.MethodPut {
+		if method == http.MethodPut || method == http.MethodPost {
 			r.Header.Set("Origin", origin)
 			r.Header.Set("X-Requested-With", "admin-ui")
 			r.Header.Set("Idempotency-Key", key)
-			r.Header.Set("If-Match", strconv.Quote(strconv.Itoa(version)))
+			if method == http.MethodPut {
+				r.Header.Set("If-Match", strconv.Quote(strconv.Itoa(version)))
+			}
 		}
 		out := httptest.NewRecorder()
 		router.ServeHTTP(out, r)
@@ -89,9 +94,9 @@ func TestManagerMarketPreferencesAreVersionedAndIndependentOfDelivery(t *testing
 	now := time.Now().UTC().Truncate(time.Second).Add(-time.Minute)
 	owned, legacy, unknown := "fixture-own", "fixture-legacy", "fixture-new"
 	widgets := []any{
-		map[string]any{"code": owned, "name": "Owned", "mark": "unknown"},
-		map[string]any{"code": legacy, "name": "Legacy", "mark": "partner"},
-		map[string]any{"code": unknown, "name": "New", "mark": "ours"},
+		map[string]any{"code": owned, "name": "Owned", "mark": "unknown", "category": "invoices"},
+		map[string]any{"code": legacy, "name": "Legacy", "mark": "partner", "category": "telephony"},
+		map[string]any{"code": unknown, "name": "New", "mark": "ours", "category": "fixture-source"},
 	}
 	var facts []any
 	for _, code := range []string{owned, legacy, unknown} {
@@ -112,6 +117,7 @@ func TestManagerMarketPreferencesAreVersionedAndIndependentOfDelivery(t *testing
 		t.Helper()
 		var result managermarket.CatalogWidgets
 		body := request(http.MethodGet, catalog+"?limit=1", reader, "", "", 0, http.StatusOK)
+		assertNoSecretJSONKeys(t, body)
 		if err := json.Unmarshal(body, &result); err != nil {
 			t.Fatal(err)
 		}
@@ -120,6 +126,94 @@ func TestManagerMarketPreferencesAreVersionedAndIndependentOfDelivery(t *testing
 	initial := readCatalog()
 	if initial.EditingEnabled || initial.NextCursor == nil || initial.MarkCounts.Ours != 1 {
 		t.Fatalf("initial read-only catalog: %+v", initial)
+	}
+	categoryChange := func(cookie, key string, change managermarket.CategoryChange, want int) string {
+		t.Helper()
+		body, err := json.Marshal(change)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response := request(http.MethodPost, "/api/v1/managers/amo-market/categories", cookie, key, string(body), 0, want)
+		assertNoSecretJSONKeys(t, response)
+		if want != http.StatusOK {
+			return ""
+		}
+		var result managermarket.CategoryResult
+		if err := json.Unmarshal(response, &result); err != nil {
+			t.Fatal(err)
+		}
+		return result.Code
+	}
+	category := func(code string) managermarket.Category {
+		t.Helper()
+		for _, entry := range readCatalog().Categories {
+			if entry.Code == code {
+				return entry
+			}
+		}
+		return managermarket.Category{}
+	}
+	if len(initial.Categories) != 17 || category("amma").Name != "Амма и агенты" ||
+		category("telephony").WidgetCount != 1 || category("fixture-source").WidgetCount != 1 {
+		t.Fatalf("initial category counts with a one-row page: %+v", initial.Categories)
+	}
+	create := managermarket.CategoryChange{Action: "create", Revision: initial.Revision, Name: "Пилот"}
+	createKey := uuid.NewString()
+	categoryChange(reader, createKey, create, http.StatusForbidden)
+	custom := categoryChange(token, createKey, create, http.StatusOK)
+	if custom == "" || categoryChange(token, createKey, create, http.StatusOK) != custom {
+		t.Fatal("missing category or changed result on replay")
+	}
+	categoryChange(token, uuid.NewString(), create, http.StatusConflict)
+	categoryChange(token, uuid.NewString(), managermarket.CategoryChange{
+		Action: "delete", Revision: readCatalog().Revision, Code: "fixture-source",
+	}, http.StatusConflict)
+	categoryChange(token, uuid.NewString(), managermarket.CategoryChange{
+		Action: "rename", Revision: readCatalog().Revision, Code: custom, Name: "Инструменты пилота",
+	}, http.StatusOK)
+	if merged := categoryChange(token, uuid.NewString(), managermarket.CategoryChange{
+		Action: "rename", Revision: readCatalog().Revision, Code: "fixture-source", Name: "инструменты пилота",
+	}, http.StatusOK); merged != custom || category("fixture-source").Code != "" {
+		t.Fatalf("merge returned %q; want %q", merged, custom)
+	}
+	categoryChange(token, uuid.NewString(), managermarket.CategoryChange{
+		Action: "assign", Revision: readCatalog().Revision, Code: custom, WidgetCode: legacy,
+	}, http.StatusOK)
+	if category(custom).WidgetCount != 2 || category("telephony").WidgetCount != 0 {
+		t.Fatalf("category assignment: %+v", readCatalog().Categories)
+	}
+	categoryChange(token, uuid.NewString(), managermarket.CategoryChange{
+		Action: "assign", Revision: readCatalog().Revision, WidgetCode: legacy,
+	}, http.StatusOK)
+	categoryChange(token, uuid.NewString(), managermarket.CategoryChange{
+		Action: "assign", Revision: readCatalog().Revision, Code: "invoices", WidgetCode: owned,
+	}, http.StatusOK)
+	unused := categoryChange(token, uuid.NewString(), managermarket.CategoryChange{
+		Action: "create", Revision: readCatalog().Revision, Name: "Временно",
+	}, http.StatusOK)
+	categoryChange(token, uuid.NewString(), managermarket.CategoryChange{
+		Action: "delete", Revision: readCatalog().Revision, Code: unused,
+	}, http.StatusOK)
+	if category(unused).Code != "" || category(custom).WidgetCount != 1 {
+		t.Fatalf("category deletion or cleared assignment: %+v", readCatalog().Categories)
+	}
+	down, err := os.ReadFile(filepath.Join(testkit.MigrationsDir(t), "000020_manager_amo_market_categories.down.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, downErr := tx.Exec(ctx, string(down))
+	if err := tx.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if downErr == nil || !strings.Contains(downErr.Error(), "amoMarket categories must be preserved after use") {
+		t.Fatalf("rollback accepted used categories or failed unexpectedly: %v", downErr)
+	}
+	if categoryChange(token, createKey, create, http.StatusOK) != custom || category(custom).Code != custom {
+		t.Fatal("rollback must preserve both the category and its command result")
 	}
 	set := func(code, cookie, key, body string, version, want int) []byte {
 		t.Helper()
@@ -204,9 +298,12 @@ func TestManagerMarketPreferencesAreVersionedAndIndependentOfDelivery(t *testing
 			"id": uuid.New(), "position": position, "account_id": account, "amo_account_id": "101",
 			"name": "Account", "domain": "fixture-mkt.amocrm.test", "observed_at": after,
 			"source_epoch": strings.Repeat("a", 64), "coverage": "fixture:" + strings.Repeat("a", 64),
-			"facts": []any{map[string]any{
-				"code": unknown, "name": "New", "mark": "unknown", "first_seen_at": now,
+			"facts": []map[string]any{{
+				"code": unknown, "name": "New", "mark": "unknown", "first_seen_at": now, "category": "fixture-source",
 				"observed_at": after, "active": active,
+			}, {
+				"code": owned, "name": "Owned", "mark": "unknown", "category": "analytics",
+				"first_seen_at": now, "observed_at": after, "active": true,
 			}},
 		})
 		if err != nil {
@@ -216,6 +313,17 @@ func TestManagerMarketPreferencesAreVersionedAndIndependentOfDelivery(t *testing
 	}
 	if err := observe("1", true, now.Add(time.Second)); err != nil {
 		t.Fatal(err)
+	}
+	var filtered managermarket.CatalogWidgets
+	response := request(http.MethodGet, catalog+"?category="+url.QueryEscape(custom), reader, "", "", 0, http.StatusOK)
+	if err := json.Unmarshal(response, &filtered); err != nil {
+		t.Fatal(err)
+	}
+	if len(filtered.Items) != 1 || filtered.Items[0].Widget.Code != unknown || category(custom).WidgetCount != 1 {
+		t.Fatalf("merged category did not survive delivery: %+v", filtered)
+	}
+	if category("invoices").WidgetCount != 1 || category("analytics").WidgetCount != 0 {
+		t.Fatalf("assignment matching the original category did not survive delivery: %+v", readCatalog().Categories)
 	}
 	stillTracked := check(card+"?in_portrait=true", 1, 0)
 	if stillTracked.Items[0].Widget.Mark != "partner" || stillTracked.Revision <= tracking.Revision {

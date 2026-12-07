@@ -47,6 +47,7 @@ type MarkCounts struct {
 
 type CatalogWidgets struct {
 	Page[CatalogItem]
+	Categories     []Category `json:"categories"`
 	EditingEnabled bool       `json:"editing_enabled"`
 	MarkCounts     MarkCounts `json:"mark_counts"`
 }
@@ -173,6 +174,8 @@ func preparePage(list List, selection *Snapshot, now time.Time, parts ...string)
 	return next, nil
 }
 
+const marketRevision = `greatest(COALESCE(max(revision),0),(SELECT revision FROM manager_market_preferences_state))`
+
 func startRead(ctx context.Context, pool interface {
 	BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error)
 }, page *pagination) (pgx.Tx, int, Source, error) {
@@ -184,7 +187,7 @@ func startRead(ctx context.Context, pool interface {
 	var count int
 	source := Source{Backend: "platform", Status: "unknown"}
 	err = tx.QueryRow(ctx, `
-		SELECT greatest(COALESCE(max(revision),0),(SELECT revision FROM manager_market_preferences_state)),
+		SELECT `+marketRevision+`,
 		  max(export_at), (SELECT count(*) FROM manager_market_accounts)
 		FROM manager_market_imports`).Scan(&revision, &source.ObservedAt, &count)
 	if err != nil {
@@ -312,7 +315,14 @@ func (s *Store) Catalog(ctx context.Context, filter CatalogFilter) (CatalogWidge
 		key.Code = item.Widget.Code
 		return item, key, err
 	})
-	return result, err
+	if err != nil {
+		return result, err
+	}
+	result.Categories, err = readCategories(ctx, tx)
+	if err != nil {
+		return result, fmt.Errorf("read market categories: %w", err)
+	}
+	return result, nil
 }
 
 const accountMembership = `

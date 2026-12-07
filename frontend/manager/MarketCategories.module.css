@@ -1,0 +1,154 @@
+.dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 25%);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+.header,
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+}
+
+.header {
+  background: var(--color-header);
+  color: white;
+}
+
+.header h2 {
+  font-size: 19px;
+}
+
+.header p {
+  margin: var(--space-1) 0 0;
+  color: color-mix(in srgb, white 70%, var(--color-header));
+  font-size: 13px;
+}
+
+.header button,
+.count button,
+.delete button {
+  border: 0;
+  background: transparent;
+  padding: var(--space-1);
+}
+
+.header button {
+  color: inherit;
+  font-size: 22px;
+  font-weight: normal;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+}
+
+.list {
+  overflow: auto;
+  max-height: min(48dvh, 420px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.list table {
+  width: 100%;
+}
+
+.list th {
+  position: sticky;
+  top: 0;
+  padding: 11px 14px;
+  background: var(--color-surface-2);
+  color: var(--color-muted);
+  font-size: 12px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.list td {
+  border-top: 1px solid var(--color-border-soft);
+  padding: 10px 14px;
+}
+
+.list td:first-child {
+  width: 72%;
+}
+
+.list td input {
+  width: 100%;
+  padding: 6px 9px;
+}
+
+.count,
+.delete {
+  min-width: 2.4rem;
+  color: var(--color-muted);
+  text-align: right;
+}
+
+.count button {
+  color: var(--color-link);
+  font-size: 15px;
+  font-weight: normal;
+}
+
+.count button:hover {
+  text-decoration: underline;
+}
+
+.delete button {
+  color: var(--color-muted);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.delete button:hover {
+  color: var(--tone-error);
+}
+
+.add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+}
+
+.add label {
+  grid-column: 1 / -1;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.add input {
+  width: 100%;
+  min-width: 0;
+}
+
+.add button {
+  min-width: min(137px, 32vw);
+}
+
+.footer {
+  border-top: 1px solid var(--color-border-soft);
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.footer button {
+  margin-left: auto;
+  padding: 8px 20px;
+}

@@ -16,7 +16,7 @@ import (
 func TestAmoMarketDeliveryUsesOneRevisionAndPreservesPriorFacts(t *testing.T) {
 	pool := testkit.Postgres(t)
 	ctx := t.Context()
-	const reset = `TRUNCATE manager_market_accounts, manager_market_widgets,
+	const reset = `TRUNCATE manager_market_category_assignments, manager_market_accounts, manager_market_widgets,
 		manager_market_observations, manager_market_imports RESTART IDENTITY;
 		UPDATE manager_market_delivery SET position=0`
 	if _, err := pool.Exec(ctx, reset); err != nil {

@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type ReactNode } from 'react'
 import type { AccountDetail } from './accountsApi'
 import { MarketSettings } from './MarketSettings'
+import { MarketCategories } from './MarketCategories'
 import { isApiError } from '../src/api/client'
 import { StatusBadge } from '../src/components/StatusBadge'
 import { createRequestKey } from '../src/features/operations/intents'
@@ -15,12 +16,15 @@ import {
   ManagerLink,
 } from './accountsLocation'
 import {
+  changeMarketCategory,
   listAccountMarketWidgets,
   listMarket,
   listMarketAccounts,
   marketKey,
   setMarketPreferences,
   type MarketCatalog,
+  type MarketCategory,
+  type MarketCategoryChange,
   type MarketObservation,
   type MarketPreferencePatch,
 } from './marketApi'
@@ -36,6 +40,12 @@ const catalogMarks = [
   ['unknown', 'Неизвестно'],
   ['partner', 'Партнёрские'],
   ['ours', 'Наши'],
+] as const
+const catalogSorts = [
+  ['name', 'Виджет'],
+  ['current', 'Стоит сейчас'],
+  ['removed', 'Стоял — удалили'],
+  ['first_seen', 'Впервые увидели'],
 ] as const
 const marketDate = new Intl.DateTimeFormat('ru-RU', {
   dateStyle: 'short',
@@ -205,6 +215,81 @@ export function MarketPage(props: Props & { canConfigure: boolean; canManage: bo
   return code ? <MarketAccounts {...props} code={code} /> : <MarketCatalogPage {...props} />
 }
 
+function CatalogSearch({ value, onSearch }: { value: string; onSearch: (query: string) => void }) {
+  const [draft, setDraft] = useState<{ base: string; text: string }>()
+  const text = draft?.base === value ? draft.text : value
+  useEffect(() => {
+    if (text.trim() === value) return
+    const timer = window.setTimeout(() => {
+      setDraft(undefined)
+      onSearch(text.trim())
+    }, 350)
+    return () => window.clearTimeout(timer)
+  }, [onSearch, text, value])
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        setDraft(undefined)
+        onSearch(text.trim())
+      }}
+    >
+      <input
+        aria-label="Виджет"
+        type="search"
+        placeholder="Название или код виджета"
+        value={text}
+        onChange={(event) => setDraft({ base: value, text: event.currentTarget.value })}
+        maxLength={100}
+      />
+    </form>
+  )
+}
+
+function WidgetCategory({
+  widget,
+  categories,
+  editable,
+  locked,
+  onChange,
+}: {
+  widget: MarketCatalog['items'][number]['widget']
+  categories?: MarketCategory[]
+  editable: boolean
+  locked: boolean
+  onChange: (code: string) => void
+}) {
+  const label = categories?.find(({ code }) => code === widget.category)?.name
+  if (!editable || !categories) {
+    return (
+      <span className={styles.category} data-empty={!widget.category}>
+        {label ?? widget.category ?? 'категория не указана'}
+      </span>
+    )
+  }
+  return (
+    <select
+      className={styles.category}
+      data-empty={!widget.category}
+      aria-label={'Категория: ' + widget.name}
+      value={widget.category ?? ''}
+      disabled={locked}
+      onChange={(event) => onChange(event.currentTarget.value)}
+    >
+      <option value="">категория не указана</option>
+      {widget.category && !label ? (
+        <option value={widget.category}>{widget.category}</option>
+      ) : null}
+      {categories.map(({ code, name }) => (
+        <option key={code} value={code}>
+          {name}
+        </option>
+      ))}
+    </select>
+  )
+}
+
 function MarketCatalogPage({
   search,
   navigate,
@@ -215,6 +300,7 @@ function MarketCatalogPage({
   canManage,
 }: Props & { canConfigure: boolean; canManage: boolean }) {
   const cache = useQueryClient()
+  const [dictionaryOpen, setDictionaryOpen] = useState(false)
   const query = apiQuery(search, catalogFilters)
   const data = useQuery({
     queryKey: [...marketKey, scope, 'catalog', query.toString()],
@@ -224,23 +310,78 @@ function MarketCatalogPage({
   })
   useAccountAccessError(data.error, onExpired, onForbidden)
 
-  function apply(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const values = new FormData(event.currentTarget)
-    navigate(
-      marketSearch(search, {
-        q: String(values.get('q') ?? '').trim(),
-        category: String(values.get('category') ?? '').trim(),
-        sort: String(values.get('sort') ?? 'current'),
-        cursor: null,
-      }),
-    )
-  }
+  const activeCategory = query.get('category') ?? ''
+  const activeSort = query.get('sort') ?? 'current'
+  const categories = data.data?.categories
   const first = marketSearch(search, { cursor: null })
+
   async function refreshPreferences() {
     if (query.has('cursor')) navigate(first)
     await cache.invalidateQueries({ queryKey: [...marketKey, scope] })
   }
+
+  const categoryUpdate = useMutation({
+    mutationFn: ({
+      revision,
+      key,
+      change,
+    }: {
+      revision: number
+      key: string
+      change: MarketCategoryChange
+    }) => changeMarketCategory(revision, key, change),
+    onSuccess: async (code, { change }) => {
+      if (
+        (change.action === 'rename' || change.action === 'delete') &&
+        change.code === activeCategory
+      ) {
+        navigate(marketSearch(search, { category: code, cursor: null }))
+        await cache.invalidateQueries({ queryKey: [...marketKey, scope] })
+      } else {
+        await refreshPreferences()
+      }
+    },
+    onError: async (error) => {
+      if (isApiError(error) && error.status === 409) await refreshPreferences()
+    },
+  })
+  useAccountAccessError(categoryUpdate.error, onExpired, onForbidden)
+
+  function saveCategory(change: MarketCategoryChange, onSaved?: () => void) {
+    if (!data.data) return
+    categoryUpdate.mutate(
+      { revision: data.data.revision, key: createRequestKey(), change },
+      { onSuccess: onSaved },
+    )
+  }
+
+  const categoryError = categoryUpdate.error
+  const categoryRetry = Boolean(
+    categoryError && (!isApiError(categoryError) || categoryError.status >= 500),
+  )
+  const categoriesLocked = categoryUpdate.isPending || categoryRetry || !categories
+  const categoryFeedback = categoryError ? (
+    <div role="alert" className={styles.preferenceError}>
+      {categoryRetry
+        ? 'Сохранение категории не подтверждено.'
+        : isApiError(categoryError) && categoryError.detailCode === 'category_in_use'
+          ? 'Эта категория используется в каталоге.'
+          : isApiError(categoryError) && categoryError.status === 409
+            ? 'Каталог изменился. Проверьте данные и повторите действие.'
+            : 'Не удалось сохранить категорию.'}
+      {categoryRetry && categoryUpdate.variables ? (
+        <button
+          type="button"
+          onClick={() => {
+            if (categoryUpdate.variables) categoryUpdate.mutate(categoryUpdate.variables)
+          }}
+        >
+          Проверить повтором
+        </button>
+      ) : null}
+    </div>
+  ) : null
+
   return (
     <section className={styles.page}>
       <div className={styles.heading}>
@@ -273,38 +414,46 @@ function MarketCatalogPage({
             )
           })}
         </div>
-        <form
-          className={styles.filters}
-          key={first}
-          onSubmit={apply}
-          aria-label="Фильтры amoМаркета"
-        >
-          <label>
-            Виджет
-            <input
-              name="q"
-              type="search"
-              placeholder="Название или код"
-              defaultValue={query.get('q') ?? ''}
-              maxLength={100}
-            />
-          </label>
+        <div className={styles.filters}>
           <label>
             Категория
-            <input name="category" defaultValue={query.get('category') ?? ''} maxLength={100} />
-          </label>
-          <label>
-            Сортировка
-            <select name="sort" defaultValue={query.get('sort') ?? 'current'}>
-              <option value="current">По текущим установкам</option>
-              <option value="removed">По удалённым</option>
-              <option value="name">По названию</option>
-              <option value="first_seen">По первой фиксации</option>
+            <select
+              value={activeCategory}
+              onChange={(event) =>
+                navigate(
+                  marketSearch(search, { category: event.currentTarget.value, cursor: null }),
+                )
+              }
+            >
+              <option value="">все</option>
+              {activeCategory && !categories?.some(({ code }) => code === activeCategory) ? (
+                <option value={activeCategory}>{activeCategory}</option>
+              ) : null}
+              {categories?.map(({ code, name }) => (
+                <option key={code} value={code}>
+                  {name}
+                </option>
+              ))}
             </select>
           </label>
-          <button type="submit">Найти</button>
-        </form>
+          <MarketCategories
+            categories={categories}
+            editable={canManage}
+            locked={categoriesLocked}
+            onChange={saveCategory}
+            onFilter={(category) =>
+              navigate(marketSearch(search, { category, mark: null, q: null, cursor: null }))
+            }
+            onOpenChange={setDictionaryOpen}
+            feedback={dictionaryOpen ? categoryFeedback : null}
+          />
+          <CatalogSearch
+            value={query.get('q') ?? ''}
+            onSearch={(q) => navigate(marketSearch(search, { q, cursor: null }))}
+          />
+        </div>
       </div>
+      {dictionaryOpen ? null : categoryFeedback}
       {data.isError ? (
         <ReadError
           error={data.error}
@@ -320,12 +469,40 @@ function MarketCatalogPage({
             <p role="status">{whyNoResults(data.data)}</p>
           ) : (
             <MarketTable label="Каталог amoМаркета" className={styles.catalogTable}>
+              <colgroup>
+                <col className={styles.widgetColumn} />
+                <col className={styles.countColumn} />
+                <col className={styles.removedColumn} />
+                <col className={styles.dateColumn} />
+                <col className={styles.markColumn} />
+                <col className={styles.portraitColumn} />
+              </colgroup>
               <thead>
                 <tr>
-                  <th scope="col">Виджет</th>
-                  <th scope="col">Стоит сейчас</th>
-                  <th scope="col">Стоял — удалили</th>
-                  <th scope="col">Впервые увидели</th>
+                  {catalogSorts.map(([sort, label]) => (
+                    <th
+                      key={sort}
+                      scope="col"
+                      aria-sort={
+                        activeSort === sort
+                          ? sort === 'name'
+                            ? 'ascending'
+                            : 'descending'
+                          : undefined
+                      }
+                      className={
+                        sort === 'current' || sort === 'removed' ? styles.numeric : undefined
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => navigate(marketSearch(search, { sort, cursor: null }))}
+                      >
+                        {label}
+                        {activeSort === sort ? (sort === 'name' ? ' ↑' : ' ↓') : ''}
+                      </button>
+                    </th>
+                  ))}
                   <th scope="col">Отметка</th>
                   <th scope="col">В портрет</th>
                 </tr>
@@ -337,19 +514,25 @@ function MarketCatalogPage({
                       <th scope="row">
                         {widget.name}
                         <small className={styles.detail}>{widget.code}</small>
-                        {widget.category ? (
-                          <small className={styles.category}>{widget.category}</small>
-                        ) : null}
+                        <WidgetCategory
+                          widget={widget}
+                          categories={categories}
+                          editable={canManage}
+                          locked={categoriesLocked}
+                          onChange={(code) =>
+                            saveCategory({ action: 'assign', code, widget_code: widget.code })
+                          }
+                        />
                       </th>
                       {(['current', 'removed'] as const).map((state) => {
                         const count = state === 'current' ? current : removed
+                        const countClass =
+                          state === 'current' ? styles.currentCount : styles.removedCount
                         return (
-                          <td key={state}>
+                          <td key={state} className={styles.numeric}>
                             {count ? (
                               <ManagerLink
-                                className={
-                                  state === 'current' ? styles.currentCount : styles.removedCount
-                                }
+                                className={countClass}
                                 search={marketAccountsSearch(search, widget.code, state, data.data)}
                                 navigate={navigate}
                                 label={
@@ -363,7 +546,7 @@ function MarketCatalogPage({
                                 {count}
                               </ManagerLink>
                             ) : (
-                              0
+                              <span className={countClass}>0</span>
                             )}
                             {state === 'current' && uncertain > 0 ? (
                               <details className={styles.uncertain}>
@@ -470,27 +653,39 @@ function CatalogPreferences({
   return (
     <>
       <td>
-        {editable && preferences && mark !== 'ours' ? (
+        {mark === 'ours' ? (
+          <span className={styles.ownTag}>{lookupState('market_mark', mark).label}</span>
+        ) : (
           <div
             className={styles.classification}
             role="group"
             aria-label={'Отметка: ' + widget.name}
           >
-            {(['unknown', 'partner'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={mark === value}
-                data-mark={value}
-                disabled={locked}
-                onClick={() => mark !== value && save({ mark: value })}
-              >
-                {lookupState('market_mark', value).label}
-              </button>
-            ))}
+            {(['unknown', 'partner'] as const).map((value) => {
+              const label = lookupState('market_mark', value).label
+              return editable && preferences ? (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={mark === value}
+                  data-mark={value}
+                  disabled={locked}
+                  onClick={() => mark !== value && save({ mark: value })}
+                >
+                  {label}
+                </button>
+              ) : (
+                <span
+                  key={value}
+                  data-mark={value}
+                  data-selected={mark === value}
+                  aria-hidden={mark !== value}
+                >
+                  {label}
+                </span>
+              )
+            })}
           </div>
-        ) : (
-          <StatusBadge domain="market_mark" state={mark} />
         )}
       </td>
       <td>
@@ -508,9 +703,16 @@ function CatalogPreferences({
                   disabled={locked}
                   onChange={(event) => save({ in_portrait: event.currentTarget.checked })}
                 />
-                <span aria-hidden="true" />
+                <span className={styles.switchTrack} data-enabled={enabled} aria-hidden="true" />
               </label>
-            ) : null}
+            ) : (
+              <span
+                className={styles.switchTrack}
+                data-enabled={enabled}
+                role="img"
+                aria-label={enabled ? 'Показ в портрете включён' : 'Показ в портрете выключен'}
+              />
+            )}
             {enabled && known && currentLink ? (
               <ManagerLink
                 {...currentLink}

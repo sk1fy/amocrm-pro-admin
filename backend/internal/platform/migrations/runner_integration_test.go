@@ -41,6 +41,38 @@ func TestMigratorLifecycle(t *testing.T) {
 		t.Fatal("unconfirmed down must be rejected")
 	}
 
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO manager_market_widgets(code,name,category,mark,export_at)
+		VALUES('migration-fixture-widget','Fixture widget','migration-source-a','unknown',now());
+		UPDATE manager_market_widgets SET category='migration-source-b' WHERE code='migration-fixture-widget'`); err != nil {
+		t.Fatal(err)
+	}
+	downErr := runner.Down(ctx)
+	if downErr == nil || !strings.Contains(downErr.Error(), "amoMarket categories must be preserved after use") {
+		t.Fatalf("rollback must preserve previously imported category codes: %v", downErr)
+	}
+	if _, err := pool.Exec(ctx, `
+		DELETE FROM manager_market_categories WHERE id='migration-source-a'`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO manager_market_widgets(code,name,category,mark,export_at)
+		VALUES('migration-fixture-canonical','Fixture canonical',greatest('migration-alias','Migration-alias'),'unknown',now());
+		INSERT INTO manager_market_widgets(code,name,category,mark,export_at)
+		VALUES('migration-fixture-alias','Fixture alias',least('migration-alias','Migration-alias'),'unknown',now())`); err != nil {
+		t.Fatal(err)
+	}
+	downErr = runner.Down(ctx)
+	if downErr == nil || !strings.Contains(downErr.Error(), "amoMarket categories must be preserved after use") {
+		t.Fatalf("rollback must preserve the current canonical category code: %v", downErr)
+	}
+	if _, err := pool.Exec(ctx, `
+		DELETE FROM manager_market_widgets WHERE code='migration-fixture-alias';
+		DELETE FROM manager_market_categories WHERE id=least('migration-alias','Migration-alias')`); err != nil {
+		t.Fatal(err)
+	}
+
 	if err := runner.Down(ctx); err != nil {
 		t.Fatalf("down: %v", err)
 	}
