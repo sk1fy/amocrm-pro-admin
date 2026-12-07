@@ -13,6 +13,7 @@ import { WidgetsPage } from './WidgetsPage'
 import { InstallationsHeading, InstallationsPage } from './InstallationsPage'
 import { useManagerLocation } from './installationsLocation'
 import { fetchManager, loginManager, logoutManager } from './session'
+import { useManagerActivity } from './useManagerActivity'
 import { setPortraitFilterOwner } from './portraitFilterStorage'
 import { StaffPage } from './StaffPage'
 import { AcceptInvitationPage } from './AcceptInvitationPage'
@@ -57,10 +58,12 @@ function AuthenticatedManagerApp() {
     onSuccess: expire,
   })
 
-  async function submit(email: string, password: string) {
+  useManagerActivity(session.data?.tracksActivity === true && !logout.isPending, expire)
+
+  async function submit(email: string, password: string, rememberDevice: boolean) {
     setLogin({ kind: 'pending' })
     try {
-      const manager = await loginManager({ email, password })
+      const manager = await loginManager({ email, password, remember_device: rememberDevice })
       setPortraitFilterOwner(null)
       clearSession(client)
       client.setQueryData(sessionKey, manager)
@@ -200,6 +203,7 @@ function AuthenticatedManagerApp() {
           error={login.kind === 'failed' ? login.message : null}
           pending={login.kind === 'pending'}
           clearPasswordOnSubmit
+          allowRememberDevice
           onLogin={submit}
         />
       )}

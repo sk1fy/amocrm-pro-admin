@@ -69,10 +69,11 @@ type Session struct {
 }
 
 type Principal struct {
-	Audience   Audience
-	SessionID  uuid.UUID
-	EmployeeID uuid.UUID
-	Account    Account
+	TracksActivity bool
+	Audience       Audience
+	SessionID      uuid.UUID
+	EmployeeID     uuid.UUID
+	Account        Account
 }
 
 func NewService(pool *pgxpool.Pool, timeout, absoluteTTL, idleTTL time.Duration, cookieSecure bool) *Service {
@@ -87,6 +88,10 @@ func NewService(pool *pgxpool.Pool, timeout, absoluteTTL, idleTTL time.Duration,
 }
 
 func (s *Service) Login(ctx context.Context, email, password, ip, userAgent string) (string, Account, error) {
+	return s.login(ctx, email, password, ip, userAgent, nil)
+}
+
+func (s *Service) login(ctx context.Context, email, password, ip, userAgent string, mode *managerSessionMode) (string, Account, error) {
 	email = NormalizeEmail(email)
 	if utf8.RuneCountInString(email) > MaxEmailLength {
 		_ = Verify(password, dummyPasswordHash())
@@ -125,18 +130,22 @@ func (s *Service) Login(ctx context.Context, email, password, ip, userAgent stri
 	if err != nil {
 		return "", Account{}, err
 	}
-	expiresAt := time.Now().UTC().Add(s.absoluteTTL)
+	ttl := s.absoluteTTL
+	if mode != nil {
+		ttl = mode.idleTTL()
+	}
+	expiresAt := time.Now().UTC().Add(ttl)
 	statement := `
 		INSERT INTO sessions (employee_id, token_hash, expires_at, ip, user_agent, audience)
 		VALUES ($1, $2, $3, $4, $5, $6)`
 	args := []any{account.ID, tokenHash, expiresAt, inetArg(ip), truncateUA(userAgent), s.audience}
 	if s.audience == Managers {
 		statement = `
-			INSERT INTO sessions (employee_id, token_hash, expires_at, ip, user_agent, audience)
-			SELECT e.id, $2, $3, $4, $5, $6 FROM employees e
+			INSERT INTO sessions (employee_id, token_hash, expires_at, ip, user_agent, audience, manager_mode)
+			SELECT e.id, $2, $3, $4, $5, $6, $8 FROM employees e
 			WHERE e.id=$1 AND e.manager_grants_version=$7 AND e.status='active'
 			FOR SHARE`
-		args = append(args, account.ManagerGrantsVersion)
+		args = append(args, account.ManagerGrantsVersion, mode)
 	}
 	inserted, err := s.pool.Exec(ctx, statement, args...)
 	if err != nil {
@@ -333,7 +342,8 @@ func (s *Service) Cleanup(ctx context.Context) error {
 		UPDATE sessions
 		SET revoked_at = now(), revoke_reason = $1
 		WHERE revoked_at IS NULL
-		  AND (expires_at < now() OR last_seen_at < now() - ($2 * interval '1 millisecond'))`,
+		  AND (expires_at < now() OR
+		       (manager_mode IS NULL AND last_seen_at < now() - ($2 * interval '1 millisecond')))`,
 		ReasonExpired, s.idleTTL.Milliseconds(),
 	); err != nil {
 		return fmt.Errorf("expire sessions: %w", err)

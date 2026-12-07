@@ -206,6 +206,8 @@ paths:
       description: >-
         Unknown email, wrong password, disabled employee or missing manager grants return the same 401.
         Database or session persistence failures return a safe 500 with request_id.
+        Explicit remember_device selects an inactivity lifetime of 8 hours when false
+        or 30 hours with a persistent cookie when true. Omission uses legacy session rules.
         Rate limiting returns 429, including when the bounded limiter is full.
       security: []
       parameters:
@@ -217,7 +219,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LoginRequest'
+              $ref: '#/components/schemas/ManagerLoginRequest'
       responses:
         '200':
           description: Session created.
@@ -242,6 +244,38 @@ paths:
           $ref: '#/components/responses/RateLimited'
         '404':
           $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/managers/auth/activity:
+    post:
+      tags: [Auth]
+      security:
+        - managerSession: []
+      operationId: renewManagerActivity
+      summary: Renew a live manager session in response to deliberate browser activity.
+      description: >-
+        Only a live session in an explicit inactivity mode is extended.
+        Requests within one minute of the last renewal and requests using a
+        legacy session succeed without extending its server deadline.
+        Call after foreground interaction, outside background polling.
+      parameters:
+        - $ref: '#/components/parameters/RequestID'
+        - $ref: '#/components/parameters/RequestedWith'
+        - $ref: '#/components/parameters/Origin'
+      responses:
+        '204':
+          description: Activity accepted.
+          headers:
+            X-Request-ID:
+              $ref: '#/components/headers/RequestID'
+            Set-Cookie:
+              description: Renewed HttpOnly manager_session cookie for a remembered device.
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/v1/managers/auth/logout:
@@ -6468,6 +6502,18 @@ components:
           type: string
         password:
           type: string
+    ManagerLoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+        remember_device:
+          type: boolean
+          description: Omit for legacy login. False selects a browser session, true a remembered device.
     CreateEmployeeRequest:
       type: object
       additionalProperties: false
@@ -6503,6 +6549,9 @@ components:
       additionalProperties: false
       required: [id, email, name, grants]
       properties:
+        tracks_activity:
+          type: boolean
+          description: Present and true when the manager session is renewed by foreground activity.
         widget_technical_controls: {type: boolean}
         id: {type: string, format: uuid}
         email: {type: string}
