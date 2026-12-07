@@ -58,3 +58,4 @@
 - [0047. Справочник категорий amoМаркета в Admin](0047-manager-market-categories.md).
 - [0048. Пагинация по номерам страниц](0048-numbered-pagination.md).
 - [0049. Номера страниц в amoМаркете](0049-market-numbered-pagination.md).
+- [0050. Продление сессий менеджеров по действиям](0050-manager-session-modes.md).

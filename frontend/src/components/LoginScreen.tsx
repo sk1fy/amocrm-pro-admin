@@ -62,13 +62,15 @@ type LoginFormProps = {
   error: string | null
   pending: boolean
   clearPasswordOnSubmit?: boolean
-  onLogin: (email: string, password: string) => Promise<void>
+  allowRememberDevice?: boolean
+  onLogin: (email: string, password: string, rememberDevice: boolean) => Promise<void>
 }
 
 export function LoginForm({
   error,
   pending,
   clearPasswordOnSubmit = false,
+  allowRememberDevice = false,
   onLogin,
 }: LoginFormProps) {
   const [showPassword, setShowPassword] = useState(false)
@@ -88,7 +90,7 @@ export function LoginForm({
       if (passwordInput) passwordInput.value = ''
       setShowPassword(false)
     }
-    await onLogin(email, password)
+    await onLogin(email, password, allowRememberDevice && fields.has('remember_device'))
   }
 
   return (
@@ -148,6 +150,12 @@ export function LoginForm({
             </button>
           </div>
         </div>
+        {allowRememberDevice ? (
+          <label className={styles.rememberDevice}>
+            <input type="checkbox" name="remember_device" disabled={pending} />
+            Запомнить устройство
+          </label>
+        ) : null}
         <button type="submit" className={styles.submit} disabled={pending}>
           Войти
           <svg

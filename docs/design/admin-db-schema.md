@@ -74,9 +74,12 @@ CREATE INDEX sessions_cleanup_idx ON sessions (expires_at)
     WHERE revoked_at IS NULL;
 ```
 
-Простой (`SESSION_IDLE_TTL`) проверяется по `last_seen_at` в коде;
-`last_seen_at` обновляется не чаще раза в минуту, чтобы не писать на каждый
-запрос. Очистка — по политике [Retention и объём](#retention-и-объём-000006_retention_indexes).
+Простой сессий с `manager_mode IS NULL` определяется по `last_seen_at`
+и `SESSION_IDLE_TTL`. Миграция `000021` добавляет менеджерские режимы
+`browser` и `remembered`. У них `expires_at` хранит скользящий срок
+сессии. Запрос активности обновляет `last_seen_at` и `expires_at` вместе
+не чаще раза в минуту. Очистка — по политике
+[Retention и объём](#retention-и-объём-000006_retention_indexes).
 
 ## 000003_admin_audit_log
 

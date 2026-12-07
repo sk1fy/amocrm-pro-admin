@@ -1,4 +1,7 @@
-import { expect, test } from '@playwright/test'
+import { chromium, expect, test, type BrowserContext } from '@playwright/test'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const origin = process.env.E2E_MANAGER_ORIGIN ?? ''
 const email = process.env.E2E_MANAGER_EMAIL ?? ''
@@ -26,7 +29,7 @@ test('manager login screen accepts a retry and preserves the requested section',
       return route.fulfill({ status: 401, json: { error: { code: 'unauthenticated' } } })
     }
     if (endpoint === '/api/v1/managers/auth/login') {
-      expect(route.request().postDataJSON()).toEqual(fixture)
+      expect(route.request().postDataJSON()).toEqual({ ...fixture, remember_device: false })
       attempts++
       if (attempts === 1) {
         return route.fulfill({ status: 401, json: { error: { code: 'invalid_credentials' } } })
@@ -40,6 +43,7 @@ test('manager login screen accepts a retry and preserves the requested section',
   const destination = new URL('/managers?section=staff', frontend).href
   await page.goto(destination)
   await expect(page.getByRole('heading', { name: 'Кабинет менеджеров' })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'Запомнить устройство' })).not.toBeChecked()
   const passwordField = page.getByLabel('Пароль', { exact: true })
   const submit = page.getByRole('button', { name: 'Войти', exact: true })
   await page.getByLabel('Email', { exact: true }).fill(fixture.email)
@@ -88,4 +92,94 @@ test('manager direct links require an active authenticated session', async ({ pa
   await expect(page.getByRole('button', { name: 'Войти', exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('button', { name: 'Войти', exact: true })).toBeVisible()
+})
+
+test('remembered manager login survives a browser restart and reports deliberate activity', async () => {
+  const frontend = process.env.E2E_MANAGER_FRONTEND_URL
+  test.skip(!frontend, 'requires the Managers frontend URL')
+  const profile = await mkdtemp(join(tmpdir(), 'manager-remembered-profile-'))
+  const destination = new URL('/managers?section=staff', frontend).href
+  const manager = {
+    id: 'fixture-manager',
+    email: 'fixture@example.invalid',
+    name: 'Менеджер',
+    grants: ['staff.manage'],
+    tracks_activity: true,
+  }
+  const cookie = 'manager_session=fixture-remembered-session'
+  let loginCalls = 0
+  let activityCalls = 0
+  let context: BrowserContext | undefined
+
+  async function launch() {
+    const browser = await chromium.launchPersistentContext(profile, {
+      channel: process.env.E2E_MANAGER_AUTH_CHANNEL,
+    })
+    await browser.route('**/api/v1/managers/**', async (route) => {
+      const request = route.request()
+      const endpoint = new URL(request.url()).pathname
+      if (endpoint === '/api/v1/managers/auth/login') {
+        expect(request.postDataJSON()).toEqual({
+          email: manager.email,
+          password: 'fixture-password',
+          remember_device: true,
+        })
+        loginCalls++
+        return route.fulfill({
+          json: manager,
+          headers: { 'set-cookie': cookie + '; Max-Age=108000; Path=/; HttpOnly; SameSite=Strict' },
+        })
+      }
+      if (endpoint === '/api/v1/managers/me') {
+        if ((await request.headerValue('cookie'))?.includes(cookie)) {
+          return route.fulfill({ json: manager })
+        }
+        return route.fulfill({ status: 401, json: { error: { code: 'unauthenticated' } } })
+      }
+      if (endpoint === '/api/v1/managers/auth/activity') {
+        expect(request.method()).toBe('POST')
+        expect(await request.headerValue('x-requested-with')).toBe('admin-ui')
+        activityCalls++
+        return route.fulfill({ status: 204 })
+      }
+      return route.fulfill({ json: { items: [] } })
+    })
+    return browser
+  }
+
+  try {
+    context = await launch()
+    let page = context.pages()[0]
+    await page.goto(destination)
+    await page.getByLabel('Email', { exact: true }).fill(manager.email)
+    await page.getByLabel('Пароль', { exact: true }).fill('fixture-password')
+    await page.getByRole('checkbox', { name: 'Запомнить устройство' }).check()
+    await page.getByRole('button', { name: 'Войти', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Выйти', exact: true })).toBeVisible()
+    expect(loginCalls).toBe(1)
+    const before = activityCalls
+
+    await context.close()
+    context = await launch()
+    page = context.pages()[0]
+    await page.goto(destination)
+    await expect(page.getByRole('button', { name: 'Выйти', exact: true })).toBeVisible()
+    expect(loginCalls).toBe(1)
+    expect(activityCalls).toBe(before)
+
+    const backgroundStatus = await page.evaluate(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab' }))
+      return (await fetch('/api/v1/managers/me')).status
+    })
+    expect(backgroundStatus).toBe(200)
+    expect(activityCalls).toBe(before)
+
+    const activity = page.waitForResponse((response) => response.url().endsWith('/auth/activity'))
+    await page.keyboard.press('Tab')
+    expect((await activity).status()).toBe(204)
+    expect(activityCalls).toBe(before + 1)
+  } finally {
+    await context?.close()
+    await rm(profile, { recursive: true, force: true })
+  }
 })

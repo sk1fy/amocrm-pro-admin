@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -42,9 +44,10 @@ func managers(deps Dependencies) http.Handler {
 	})
 	staff := managerStaffHandler{access: h.access, origin: deps.ManagerOrigin}
 	router.Method(apicontract.ManagerInvitationAccept.Method, apicontract.ManagerInvitationAccept.Path, staff.accept(deps.Limiter, deps.TrustProxy))
-	router.Method(apicontract.ManagerLogin.Method, apicontract.ManagerLogin.Path, http.HandlerFunc(h.login))
+	router.Method(apicontract.ManagerLogin.Method, apicontract.ManagerLogin.Path, http.HandlerFunc(h.managerLogin))
 	router.Group(func(r chi.Router) {
 		r.Use(deps.ManagerSessions.Middleware)
+		r.Method(apicontract.ManagerActivity.Method, apicontract.ManagerActivity.Path, http.HandlerFunc(h.managerActivity))
 		r.Method(apicontract.ManagerLogout.Method, apicontract.ManagerLogout.Path, http.HandlerFunc(h.logout))
 		r.Method(apicontract.ManagerMe.Method, apicontract.ManagerMe.Path, http.HandlerFunc(managerMe))
 		r.Method(apicontract.ManagerInstallations.Method, apicontract.ManagerInstallations.Path, managerInstallations(deps.ManagerPlatform, deps.Employees))
@@ -58,9 +61,59 @@ func managers(deps Dependencies) http.Handler {
 	return router
 }
 
+func (h *api) managerLogin(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		loginRequest
+		RememberDevice json.RawMessage `json:"remember_device"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
+		httpx.WriteError(w, r, err)
+		return
+	}
+	var rememberDevice *bool
+	switch string(body.RememberDevice) {
+	case "":
+	case "true", "false":
+		remember := string(body.RememberDevice) == "true"
+		rememberDevice = &remember
+	default:
+		httpx.WriteError(w, r, httpx.InvalidArgument("invalid request body"))
+		return
+	}
+	h.loginEmployee(w, r, body.loginRequest, rememberDevice)
+}
+
+func (h *api) managerActivity(w http.ResponseWriter, r *http.Request) {
+	principal, _ := auth.PrincipalFromContext(r.Context())
+	if !principal.TracksActivity {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	expiresAt, err := h.sessions.ManagerActivity(r.Context(), principal.SessionID)
+	if errors.Is(err, auth.ErrUnauthenticated) {
+		httpx.WriteError(w, r, httpx.Unauthenticated("authentication required"))
+		return
+	}
+	if err != nil {
+		httpx.WriteError(w, r, httpx.Internal())
+		return
+	}
+	if !expiresAt.IsZero() {
+		cookie, err := r.Cookie(auth.ManagerCookieName)
+		if err != nil {
+			httpx.WriteError(w, r, httpx.Unauthenticated("authentication required"))
+			return
+		}
+		h.sessions.SetManagerActivityCookie(w, cookie.Value, expiresAt)
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func managerMe(w http.ResponseWriter, r *http.Request) {
 	principal, _ := auth.PrincipalFromContext(r.Context())
-	httpx.WriteJSON(w, http.StatusOK, toManagerMeDTO(principal.Account))
+	profile := toManagerMeDTO(principal.Account)
+	profile.TracksActivity = principal.TracksActivity
+	httpx.WriteJSON(w, http.StatusOK, profile)
 }
 
 func browserHosts(adminOrigin, managerOrigin string, admin, manager http.Handler) http.Handler {

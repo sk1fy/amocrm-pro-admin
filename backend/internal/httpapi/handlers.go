@@ -63,6 +63,7 @@ type meDTO struct {
 }
 
 type managerMeDTO struct {
+	TracksActivity          bool                `json:"tracks_activity,omitempty"`
 	WidgetTechnicalControls bool                `json:"widget_technical_controls,omitempty"`
 	ID                      string              `json:"id"`
 	Email                   string              `json:"email"`
@@ -126,6 +127,10 @@ func (h *api) login(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
+	h.loginEmployee(w, r, body, nil)
+}
+
+func (h *api) loginEmployee(w http.ResponseWriter, r *http.Request, body loginRequest, rememberDevice *bool) {
 	email := auth.NormalizeEmail(body.Email)
 	// Login rejects longer addresses; the limiter key and the audit value
 	// stay bounded either way.
@@ -135,7 +140,14 @@ func (h *api) login(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.RateLimited("too many attempts"))
 		return
 	}
-	token, account, err := h.sessions.Login(r.Context(), email, body.Password, ip, r.UserAgent())
+	var token string
+	var account auth.Account
+	var err error
+	if rememberDevice != nil {
+		token, account, err = h.sessions.LoginManager(r.Context(), email, body.Password, ip, r.UserAgent(), *rememberDevice)
+	} else {
+		token, account, err = h.sessions.Login(r.Context(), email, body.Password, ip, r.UserAgent())
+	}
 	if err != nil {
 		if !errors.Is(err, auth.ErrInvalidCredentials) {
 			httpx.WriteError(w, r, httpx.Internal())
@@ -162,9 +174,15 @@ func (h *api) login(w http.ResponseWriter, r *http.Request) {
 		IP:         ip,
 		Metadata:   h.sessionAuditMetadata(),
 	})
-	h.sessions.SetCookie(w, token)
+	if rememberDevice != nil {
+		h.sessions.SetManagerLoginCookie(w, token, *rememberDevice)
+	} else {
+		h.sessions.SetCookie(w, token)
+	}
 	if h.sessions.Audience() == auth.Managers {
-		httpx.WriteJSON(w, http.StatusOK, toManagerMeDTO(account))
+		profile := toManagerMeDTO(account)
+		profile.TracksActivity = rememberDevice != nil
+		httpx.WriteJSON(w, http.StatusOK, profile)
 		return
 	}
 	httpx.WriteJSON(w, http.StatusOK, toMeDTO(account.ID, account.Email, account.Name, account.Role))

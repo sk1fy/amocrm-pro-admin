@@ -42,6 +42,24 @@ func TestMigratorLifecycle(t *testing.T) {
 	}
 
 	if _, err := pool.Exec(ctx, `
+		WITH employee AS (
+			INSERT INTO employees(email, name, role)
+			VALUES('manager-migration@example.invalid','Fixture manager','viewer')
+			RETURNING id
+		)
+		INSERT INTO sessions(employee_id,token_hash,expires_at,audience,manager_mode)
+		SELECT id, decode(repeat('ab',32),'hex'), now()+interval '30 hours', 'managers','remembered'
+		FROM employee`); err != nil {
+		t.Fatal(err)
+	}
+	if err := runner.Down(ctx); err == nil || !strings.Contains(err.Error(), "active manager sessions require migration 000021") {
+		t.Fatalf("rollback must preserve active manager sessions: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM employees WHERE email='manager-migration@example.invalid'`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := pool.Exec(ctx, `
 		INSERT INTO manager_market_widgets(code,name,category,mark,export_at)
 		VALUES('migration-fixture-widget','Fixture widget','migration-source-a','unknown',now());
 		UPDATE manager_market_widgets SET category='migration-source-b' WHERE code='migration-fixture-widget'`); err != nil {

@@ -5,12 +5,14 @@ type Manager = {
   email: string
   name: string
   widgetTechnicalControls: boolean
+  tracksActivity: boolean
   grants: string[]
 }
 
 type Credentials = {
   email: string
   password: string
+  remember_device: boolean
 }
 
 export const managerApi = '/api/v1/managers'
@@ -33,6 +35,7 @@ function parseManager(value: unknown): Manager {
     return {
       widgetTechnicalControls:
         'widget_technical_controls' in value && value.widget_technical_controls === true,
+      tracksActivity: 'tracks_activity' in value && value.tracks_activity === true,
       id: value.id,
       email: value.email,
       name: value.name,
@@ -53,6 +56,10 @@ export async function fetchManager(signal: AbortSignal): Promise<Manager | null>
 
 export async function loginManager(credentials: Credentials): Promise<Manager> {
   return parseManager(await apiSend<unknown>(`${managerApi}/auth/login`, 'POST', credentials))
+}
+
+export async function recordManagerActivity(signal: AbortSignal): Promise<void> {
+  await apiFetch<void>(`${managerApi}/auth/activity`, { method: 'POST', signal })
 }
 
 export async function logoutManager(): Promise<void> {
