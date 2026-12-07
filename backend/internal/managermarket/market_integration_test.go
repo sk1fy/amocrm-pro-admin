@@ -16,7 +16,7 @@ import (
 func TestPlatformSnapshotPreservesConfirmedPresenceAndSnapshotMembership(t *testing.T) {
 	pool := testkit.Postgres(t)
 	ctx := t.Context()
-	if _, err := pool.Exec(ctx, `TRUNCATE manager_market_accounts, manager_market_widgets, manager_market_observations, manager_market_imports RESTART IDENTITY`); err != nil {
+	if _, err := pool.Exec(ctx, `TRUNCATE manager_market_category_assignments, manager_market_accounts, manager_market_widgets, manager_market_observations, manager_market_imports RESTART IDENTITY`); err != nil {
 		t.Fatal(err)
 	}
 	store := NewStore(pool, 5*time.Second)
@@ -196,7 +196,7 @@ func TestRejectsUntrustedShapeBeforeConnecting(t *testing.T) {
 func TestFullChecksAndPositiveFactsHaveTheSameResultInAnyDeliveryOrder(t *testing.T) {
 	pool := testkit.Postgres(t)
 	ctx := t.Context()
-	if _, err := pool.Exec(ctx, `TRUNCATE manager_market_accounts, manager_market_widgets, manager_market_observations, manager_market_imports RESTART IDENTITY`); err != nil {
+	if _, err := pool.Exec(ctx, `TRUNCATE manager_market_category_assignments, manager_market_accounts, manager_market_widgets, manager_market_observations, manager_market_imports RESTART IDENTITY`); err != nil {
 		t.Fatal(err)
 	}
 	store := NewStore(pool, 5*time.Second)

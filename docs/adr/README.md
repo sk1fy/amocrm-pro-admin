@@ -55,3 +55,4 @@
 
 - [0045. Переавторизация виджета клиента](0045-manager-client-widget-reauthorization.md).
 - [0046. Отметки и показ виджетов в портрете](0046-manager-market-widget-preferences.md).
+- [0047. Справочник категорий amoМаркета в Admin](0047-manager-market-categories.md).

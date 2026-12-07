@@ -511,4 +511,168 @@ test('catalog preferences keep public installation counts and separate rights', 
   await expect(row.getByText('Неизвестно', { exact: true })).toBeVisible()
   await expect(row.getByRole('button', { name: 'Партнёрский' })).toHaveCount(0)
   await expect(own.getByRole('switch')).toHaveCount(0)
+  await expect(own.getByRole('img', { name: 'Показ в портрете выключен' })).toBeVisible()
+  mark = 'partner'
+  tracked = true
+  await page.reload()
+  await expect(row.getByRole('switch')).toHaveCount(0)
+  await expect(row.getByRole('img', { name: 'Показ в портрете включён' })).toBeVisible()
+  await expect(row.getByText('У 3', { exact: true })).toBeVisible()
+})
+
+test('Managers category dictionary edits the catalog and keeps filters in the URL', async ({
+  page,
+}) => {
+  test.skip(!origin, 'requires the Managers frontend URL')
+  let category = 'telephony'
+  let revision = 1
+  let reader = false
+  let failedRenameKey: string | undefined
+  const names = new Map([
+    ['telephony', 'Телефония'],
+    ['amma', 'Амма и агенты'],
+  ])
+  await page.route('**/api/v1/managers/**', async (route) => {
+    const url = new URL(route.request().url())
+    const path = url.pathname.slice('/api/v1/managers'.length)
+    if (path === '/me') {
+      await route.fulfill({
+        json: {
+          id: account,
+          name: 'Менеджер',
+          email: 'market@example.invalid',
+          grants: reader ? ['clients.read'] : ['clients.read', 'catalog.manage'],
+        },
+      })
+      return
+    }
+    if (path === market) {
+      const filter = url.searchParams.get('category')
+      await route.fulfill({
+        json: {
+          ...snapshot,
+          revision,
+          categories: Array.from(names, ([code, name]) => ({
+            code,
+            name,
+            widget_count: Number(code === category),
+          })),
+          items:
+            !filter || filter === category
+              ? [
+                  {
+                    widget: { ...widget, category },
+                    first_seen_at: timestamp,
+                    current: 1,
+                    removed: 0,
+                    uncertain: 0,
+                  },
+                ]
+              : [],
+        },
+      })
+      return
+    }
+    if (path === '/amo-market/categories') {
+      const request = route.request()
+      const body = request.postDataJSON()
+      expect(request.method()).toBe('POST')
+      expect(request.headers()['idempotency-key']).toMatch(/^[a-f0-9-]+$/)
+      expect(body.revision).toBe(revision)
+      let code = body.code
+      switch (body.action) {
+        case 'create':
+          code = 'custom:fixture'
+          names.set(code, body.name)
+          break
+        case 'rename':
+          if (body.name === 'Архив команды') {
+            const key = request.headers()['idempotency-key']
+            if (!failedRenameKey) {
+              failedRenameKey = key
+              await route.fulfill({ status: 503, json: { error: { code: 'backend_unavailable' } } })
+              return
+            }
+            expect(key).toBe(failedRenameKey)
+          }
+          names.set(code, body.name)
+          break
+        case 'assign':
+          expect(body.widget_code).toBe(widget.code)
+          category = code
+          break
+        case 'delete':
+          names.delete(code)
+          code = ''
+          break
+        default:
+          throw Error('unsupported fixture category change')
+      }
+      revision++
+      await route.fulfill({ json: { code } })
+      return
+    }
+    await route.fulfill({ status: 404, json: { error: { code: 'not_found' } } })
+  })
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(new URL('/managers?section=market', origin).href)
+  const dictionary = page.getByRole('button', { name: /Справочник ·/ })
+  const dialog = page.getByRole('dialog', { name: 'Категории amoМаркета' })
+  const widgetCategory = page.getByRole('combobox', { name: 'Категория: ' + widget.name })
+  await expect(widgetCategory).toHaveValue('telephony')
+  await expect(page.getByRole('rowheader', { name: /Календарь пилота/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Стоял — удалили', exact: true }).click()
+  await expect(page).toHaveURL(/market_sort=removed/)
+  const removed = page.getByRole('columnheader', { name: /Стоял — удалили/ })
+  await expect(removed).toHaveAttribute('aria-sort', 'descending')
+  const zero = page.getByRole('cell', { name: '0', exact: true })
+  await expect(zero.getByText('0')).toHaveCSS('min-width', '44px')
+  await dictionary.click()
+  await expect(dialog.getByRole('button', { name: /Удалить категорию «Телефония»/ })).toHaveCount(0)
+  const name = dialog.getByRole('textbox', { name: 'Новое значение' })
+  await name.fill('Документы пилота')
+  await dialog.getByRole('button', { name: '+ В справочник' }).click()
+  const rename = dialog.getByRole('textbox', { name: 'Переименовать Документы пилота' })
+  await expect(rename).toHaveValue('Документы пилота')
+  await rename.fill('Документы команды')
+  await rename.press('Enter')
+  await expect(
+    dialog.getByRole('textbox', { name: 'Переименовать Документы команды' }),
+  ).toBeVisible()
+  await dialog.getByRole('button', { name: 'Готово' }).click()
+  await dictionary.click()
+  await dialog
+    .getByRole('textbox', { name: 'Переименовать Документы команды' })
+    .fill('Архив команды')
+  await dialog.getByRole('button', { name: 'Готово' }).click()
+  const saveError = page
+    .getByRole('alert')
+    .filter({ hasText: 'Сохранение категории не подтверждено.' })
+  await expect(saveError).toBeVisible()
+  await saveError.getByRole('button', { name: 'Проверить повтором' }).click()
+  await expect(saveError).toHaveCount(0)
+  await expect(widgetCategory.getByRole('option', { name: 'Архив команды' })).toHaveCount(1)
+  await widgetCategory.selectOption('custom:fixture')
+  await expect(widgetCategory).toHaveValue('custom:fixture')
+  await dictionary.click()
+  await dialog.getByRole('button', { name: 'Удалить категорию «Амма и агенты»' }).click()
+  await expect(dialog.getByRole('textbox', { name: 'Переименовать Амма и агенты' })).toHaveCount(0)
+  await dialog
+    .getByRole('button', { name: 'Показать виджеты категории «Архив команды» · 1' })
+    .click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page).toHaveURL(/market_category=custom%3Afixture/)
+  await expect(page.getByRole('combobox', { name: 'Категория', exact: true })).toHaveValue(
+    'custom:fixture',
+  )
+
+  reader = true
+  await page.reload()
+  await expect(widgetCategory).toHaveCount(0)
+  await dictionary.click()
+  await expect(dialog.getByText('Архив команды')).toBeVisible()
+  await expect(dialog.getByRole('textbox')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
 })

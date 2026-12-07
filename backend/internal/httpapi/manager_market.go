@@ -30,6 +30,8 @@ func registerManagerMarket(router chi.Router, store *managermarket.Store, sessio
 	}
 	route := apicontract.ManagerMarketPreferencesSet
 	router.Method(route.Method, route.Path, managerMarketPreferencesSet(store, sessions, audits, logger))
+	route = apicontract.ManagerMarketCategoryChange
+	router.Method(route.Method, route.Path, managerMarketCategoryChange(store, sessions, audits, logger))
 }
 
 func managerMarketPreferencesSet(store *managermarket.Store, sessions *auth.Service, audits *audit.Store, logger *slog.Logger) http.HandlerFunc {
