@@ -326,7 +326,7 @@ func (s *Store) Catalog(ctx context.Context, filter CatalogFilter) (CatalogWidge
 		total = result.MarkCounts.Ours
 	}
 	cutoff := params.AsOf.Add(-freshFor)
-	start, err := filter.List.pageStart(total)
+	start, err := filter.pageStart(total)
 	if err != nil {
 		return result, err
 	}
@@ -497,7 +497,7 @@ func (s *Store) FilterAccountSnapshot(ctx context.Context, id uuid.UUID, snapsho
 	if err := tx.QueryRow(ctx, "SELECT count(*) "+accountWidgetMembership, id, filter.Portrait, cutoff, filter.Presence).Scan(&total); err != nil {
 		return AccountWidgets{}, fmt.Errorf("count account market widgets: %w", err)
 	}
-	start, err := filter.List.pageStart(total)
+	start, err := filter.pageStart(total)
 	if err != nil {
 		return AccountWidgets{}, err
 	}
