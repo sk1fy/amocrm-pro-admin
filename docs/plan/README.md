@@ -32,6 +32,7 @@
 
 ## Текущая часть
 
+- [Общая пагинация таблиц и списков](shared-numbered-pagination.md).
 - [Кабинет менеджеров V2. Отчёт по звонкам](manager-release-v2.md).
 - [amoМаркет в кабинете менеджеров](manager-amomarket.md).
 - [Автообновление amoМаркета](manager-amomarket-autorefresh.md).

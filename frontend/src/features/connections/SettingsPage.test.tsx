@@ -7,6 +7,8 @@ import type { BackendRegistryEntry } from '../../api/types'
 import { SettingsPage } from './SettingsPage'
 
 vi.mock('../../app/hooks', () => ({
+  useRouteSearch: () => ({}),
+  usePushSearch: () => vi.fn(),
   useRouteParams: () => ({ accountId: '91000001', backend: 'fixture', connectionId: 'f1' }),
 }))
 

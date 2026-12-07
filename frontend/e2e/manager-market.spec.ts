@@ -29,6 +29,119 @@ const observation = {
 
 test.use(channel ? { channel } : {})
 
+test('numbered market pages preserve filters and restart after a revision change', async ({
+  page,
+}) => {
+  test.skip(!origin, 'requires the Managers frontend URL')
+  let revision = 1
+  const total = 52
+  await page.route('**/api/v1/managers/**', async (route) => {
+    const url = new URL(route.request().url())
+    const path = url.pathname.slice('/api/v1/managers'.length)
+    if (path === '/me') {
+      return route.fulfill({
+        json: {
+          id: account,
+          name: 'Менеджер',
+          email: 'market@example.invalid',
+          grants: ['clients.read'],
+        },
+      })
+    }
+    const catalog = path === market
+    const clients = path === market + '/' + widget.code + '/accounts'
+    const accountWidgets = path === accountPath + '/amo-market-widgets'
+    if (path === accountPath) {
+      return route.fulfill({
+        headers: { ETag: '"1"' },
+        json: {
+          account_id: account,
+          amo_account_id: '101',
+          current_domain: null,
+          domain_aliases: null,
+          display_name: 'Клиент проверки',
+          classification: null,
+          active_products_count: 0,
+          version: 1,
+          note: null,
+          region: null,
+          time_zone: null,
+          capabilities: [],
+          license: { state: 'unsupported', source: 'amocrm' },
+          active_users: { state: 'unknown', source: 'amocrm' },
+          amostart: { state: 'unknown', source: 'amocrm' },
+        },
+      })
+    }
+    if (!catalog && !clients && !accountWidgets) return route.fulfill({ status: 404 })
+    const cursor = url.searchParams.get('cursor')
+    if (cursor && cursor !== 'cursor-' + revision) {
+      return route.fulfill({ status: 409, json: { error: { code: 'conflict' } } })
+    }
+    const start = (Number(url.searchParams.get('page') ?? '1') - 1) * 25
+    const items = Array.from({ length: Math.min(25, total - start) }, (_, index) => {
+      const number = start + index + 1
+      if (clients) {
+        return {
+          id: '661cf98b-8df1-42cc-beb4-' + String(number).padStart(12, '0'),
+          amo_account_id: String(number),
+          name: 'Клиент ' + number,
+          domain: 'fixture.amocrm.test',
+          observation,
+        }
+      }
+      const row = { ...widget, code: 'fixture-' + number, name: 'Виджет ' + number }
+      if (accountWidgets) return { widget: row, observation }
+      return { widget: row, first_seen_at: timestamp, current: 1, removed: 0, uncertain: 0 }
+    })
+    return route.fulfill({
+      json: {
+        ...snapshot,
+        revision,
+        total,
+        items,
+        widget,
+        account_covered: true,
+        next_cursor: start + 25 < total ? 'cursor-' + revision : null,
+      },
+    })
+  })
+
+  await page.goto(
+    new URL('/managers?section=market&market_mark=partner&market_sort=name', origin).href,
+  )
+  const last = page.getByRole('link', { name: 'Последняя страница', exact: true })
+  await expect(last).toHaveAttribute('href', /market_page=3/)
+  await last.click()
+  await expect(page.getByText('51–52 из 52')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('51–52 из 52')).toBeVisible()
+  revision++
+  await page.getByRole('link', { name: 'Предыдущая страница', exact: true }).click()
+  await expect(page.getByText('1–25 из 52')).toBeVisible()
+  await expect(page).toHaveURL(/market_mark=partner&market_sort=name/)
+  await expect(page).not.toHaveURL(/market_page=/)
+
+  await page.goto(
+    new URL(
+      '/managers?section=market&market_widget=' + widget.code + '&market_state=current',
+      origin,
+    ).href,
+  )
+  await last.click()
+  await expect(page).toHaveURL(/market_accounts_page=3/)
+  await expect(page.getByText('Клиент 52', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Первая страница', exact: true }).click()
+  await expect(page.getByText('Клиент 1', { exact: true })).toBeVisible()
+
+  await page.goto(
+    new URL('/managers?section=clients&tab=market_widgets&account=' + account, origin).href,
+  )
+  await last.click()
+  await expect(page).toHaveURL(/market_account_page=3/)
+  await expect(page.getByRole('rowheader', { name: 'Виджет 52', exact: true })).toBeVisible()
+})
+
 test('working Managers bundle navigates observations and recovers after a newer snapshot', async ({
   page,
 }) => {

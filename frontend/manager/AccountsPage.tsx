@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent } from 'react'
 import { isApiError } from '../src/api/client'
 import { EmptyState } from '../src/components/EmptyState'
+import { Pagination } from '../src/components/Pagination'
 import { StatusBadge } from '../src/components/StatusBadge'
 import { EMPTY, formatRelativeTime, formatTime } from '../src/lib/format'
 import { lookupState } from '../src/states'
@@ -22,6 +23,7 @@ import {
 import { moscowOffset } from './accountTimeZone'
 import { accountLicense } from './accountLicense'
 import { useInvalidAccountListCursor } from './accountListCursors'
+import { snapshotPagination } from './snapshotPagination'
 import { clearFilterDateError, readFilterDates } from './accountFilterDates'
 import { ClientPortraitFilter } from './ClientPortraitFilter'
 import { formatActivationPhone } from './installationsApi'
@@ -415,7 +417,6 @@ export function AccountsPage({
     }, 300)
     return () => window.clearTimeout(timer)
   }, [navigate, query, search, trimmedQuery])
-  const limit = params.get('limit') ?? '25'
   const activationFilterConfirmed =
     !hasActivationFilter || (page.isFetchedAfterMount && page.fetchStatus === 'idle')
   const ready =
@@ -637,37 +638,14 @@ export function AccountsPage({
               description={activeFilters ? 'Измените или сбросьте фильтры.' : undefined}
             />
           )}
-          <div className={styles.pager}>
-            <span className={styles.meta}>
-              Platform · снимок на {formatTime(ready.snapshot_at)}
-            </span>
-            <label>
-              На странице
-              <select value={limit} onChange={(event) => change({ limit: event.target.value })}>
-                {(['25', '50', '100'].includes(limit)
-                  ? ['25', '50', '100']
-                  : [limit, '25', '50', '100']
-                ).map((size) => (
-                  <option value={size} key={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {params.has('cursor') ? (
-              <button type="button" onClick={() => change({})}>
-                Первая страница
-              </button>
-            ) : null}
-            {ready.next_cursor ? (
-              <button
-                type="button"
-                onClick={() => navigate(updateAccountSearch(search, { cursor: ready.next_cursor }))}
-              >
-                Следующая страница
-              </button>
-            ) : null}
-          </div>
+          <Pagination
+            rowCount={ready.items.length}
+            {...snapshotPagination(params, ready.total, ready.next_cursor, (cursor, page) =>
+              navigate(updateAccountSearch(search, { cursor, page: page ? String(page) : null })),
+            )}
+            onLimitChange={(limit) => change({ limit: String(limit) })}
+          />
+          <p className={styles.meta}>Platform · снимок на {formatTime(ready.snapshot_at)}</p>
         </div>
       ) : (
         <p className={styles.meta} role="status">

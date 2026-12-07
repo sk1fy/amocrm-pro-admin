@@ -1,3 +1,4 @@
+import { Pagination } from '../../components/Pagination'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { usePushSearch, useRouteSearch } from '../../app/hooks'
@@ -275,37 +276,28 @@ export function DistributionSection({
                   ]}
                 />
               )}
-              <div className={page.row}>
-                {search.distribution_cursor ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      push(path, {
-                        section: 'distribution',
-                        reference: search.reference,
-                        distribution_limit: params.limit,
-                      })
-                    }
-                  >
-                    Первая страница
-                  </button>
-                ) : null}
-                {data.next_cursor ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      push(path, {
-                        section: 'distribution',
-                        reference: search.reference,
-                        distribution_limit: params.limit,
-                        distribution_cursor: data.next_cursor ?? undefined,
-                      })
-                    }
-                  >
-                    Следующая страница
-                  </button>
-                ) : null}
-              </div>
+              <Pagination
+                rowCount={data.items.length}
+                onFirst={
+                  search.distribution_cursor
+                    ? () =>
+                        push(path, {
+                          section: 'distribution',
+                          reference: search.reference,
+                          distribution_limit: params.limit,
+                        })
+                    : undefined
+                }
+                hasMore={Boolean(data.next_cursor)}
+                onNext={() =>
+                  push(path, {
+                    section: 'distribution',
+                    reference: search.reference,
+                    distribution_limit: params.limit,
+                    distribution_cursor: data.next_cursor ?? undefined,
+                  })
+                }
+              />
             </div>
           )}
         </Observation>

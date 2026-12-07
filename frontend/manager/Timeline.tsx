@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FormEvent } from 'react'
 import { isApiError } from '../src/api/client'
+import { Pagination } from '../src/components/Pagination'
 import { EMPTY } from '../src/lib/format'
 import { accountSearch, ManagerLink } from './accountsLocation'
 import { ReadFailure, useAccountAccessError, type AccountAccess } from './AccountsPage'
@@ -10,7 +11,8 @@ import { productSearch } from './WidgetsPage'
 import styles from './Accounts.module.css'
 import timeline from './Timeline.module.css'
 import card from './AccountCard.module.css'
-const filters = ['kind', 'product_id', 'from', 'to', 'limit', 'cursor', 'account_id']
+import { snapshotPagination } from './snapshotPagination'
+const filters = ['kind', 'product_id', 'from', 'to', 'limit', 'cursor', 'page', 'account_id']
 const historyGroups: { label: string; kinds: ManagerEvent['kind'][] }[] = [
   { label: 'Всё', kinds: [] },
   {
@@ -124,6 +126,14 @@ export function Timeline({
     for (const [key, value] of values) if (value) params.append(context.kind + '_' + key, value)
     navigate(params.toString())
   }
+  function changePage(cursor: string | null, page?: number) {
+    const next = new URLSearchParams(query)
+    if (cursor) next.set('cursor', cursor)
+    else next.delete('cursor')
+    if (page) next.set('page', String(page))
+    else next.delete('page')
+    change(next)
+  }
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const values = new URLSearchParams()
@@ -134,6 +144,7 @@ export function Timeline({
   async function refresh() {
     const next = new URLSearchParams(query)
     next.delete('cursor')
+    next.delete('page')
     if (!query.has('cursor')) {
       await page.refetch()
       return
@@ -152,6 +163,7 @@ export function Timeline({
     return <p role="alert">Нет доступа к {context.kind === 'feed' ? 'ленте' : 'истории'}.</p>
   const filterKey = new URLSearchParams(query)
   filterKey.delete('cursor')
+  filterKey.delete('page')
   const selectedKinds = new Set(query.getAll('kind'))
   const selectedGroup = historyGroups.find(
     ({ kinds }) =>
@@ -341,20 +353,16 @@ export function Timeline({
               ))}
             </ol>
           )}
-          {page.data.next_cursor ? (
-            <div className={history ? card.pager : undefined}>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = new URLSearchParams(query)
-                  next.set('cursor', page.data.next_cursor ?? '')
-                  change(next)
-                }}
-              >
-                Следующая страница
-              </button>
-            </div>
-          ) : null}
+          <Pagination
+            rowCount={page.data.items.length}
+            {...(page.data.total !== undefined
+              ? snapshotPagination(query, page.data.total, page.data.next_cursor, changePage)
+              : {
+                  hasMore: Boolean(page.data.next_cursor),
+                  onFirst: query.has('cursor') ? () => changePage(null) : undefined,
+                  onNext: () => changePage(page.data.next_cursor),
+                })}
+          />
         </>
       ) : null}
     </section>

@@ -1,3 +1,5 @@
+import { Pagination } from '../src/components/Pagination'
+import { paginateArray } from '../src/components/useArrayPagination'
 import { createRequestKey } from '../src/features/operations/intents'
 import { CommandFeedback, useAccountCommand } from './accountCommands'
 import type { AccountDetail } from './accountsApi'
@@ -167,20 +169,12 @@ function Widgets({
           </table>
         </div>
       )}
-      {selected.productCursor || widgets.data.next_cursor ? (
-        <div className={card.pager}>
-          {selected.productCursor ? (
-            <button type="button" onClick={() => page(null)}>
-              Первая страница
-            </button>
-          ) : null}
-          {widgets.data.next_cursor ? (
-            <button type="button" onClick={() => page(widgets.data.next_cursor)}>
-              Следующая страница
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+      <Pagination
+        rowCount={rows.length}
+        onFirst={selected.productCursor ? () => page(null) : undefined}
+        hasMore={Boolean(widgets.data.next_cursor)}
+        onNext={() => page(widgets.data.next_cursor)}
+      />
     </section>
   )
 }
@@ -724,6 +718,7 @@ function Users({
     const value = String(new FormData(event.currentTarget).get('query') ?? '').trim()
     if (value) params.set('users_q', value)
     else params.delete('users_q')
+    params.delete('users_page')
     navigate(params.toString())
   }
   return (
@@ -735,6 +730,7 @@ function Users({
             matchesUser(user, filter) &&
             (user.name.toLocaleLowerCase('ru-RU').includes(term) || user.id.includes(term)),
         )
+        const userPage = paginateArray(rows, 'users', params, navigate)
         return (
           <>
             <div className={card.userToolbar}>
@@ -743,6 +739,7 @@ function Users({
                   const next = new URLSearchParams(search)
                   if (key === 'all') next.delete('users_filter')
                   else next.set('users_filter', key)
+                  next.delete('users_page')
                   return (
                     <ManagerLink
                       key={key}
@@ -789,7 +786,7 @@ function Users({
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((user) => (
+                    {userPage.rows.map((user) => (
                       <tr key={user.id} className={user.is_active ? undefined : card.inactiveUser}>
                         <td>{user.name}</td>
                         <td>{user.id}</td>
@@ -807,6 +804,7 @@ function Users({
                 </table>
               </div>
             )}
+            <Pagination {...userPage.pagination} label="Страницы списка пользователей" />
           </>
         )
       }}

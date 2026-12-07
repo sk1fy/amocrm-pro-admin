@@ -56,3 +56,5 @@
 - [0045. Переавторизация виджета клиента](0045-manager-client-widget-reauthorization.md).
 - [0046. Отметки и показ виджетов в портрете](0046-manager-market-widget-preferences.md).
 - [0047. Справочник категорий amoМаркета в Admin](0047-manager-market-categories.md).
+- [0048. Пагинация по номерам страниц](0048-numbered-pagination.md).
+- [0049. Номера страниц в amoМаркете](0049-market-numbered-pagination.md).

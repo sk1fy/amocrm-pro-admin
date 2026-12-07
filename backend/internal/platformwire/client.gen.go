@@ -2521,6 +2521,7 @@ type EventList struct {
 	NextCursor nullable.Nullable[string] `json:"next_cursor"`
 	QueryHash  string                    `json:"query_hash"`
 	SnapshotAt time.Time                 `json:"snapshot_at"`
+	Total      *int                      `json:"total,omitempty"`
 }
 
 // Freshness defines model for Freshness.
@@ -3183,7 +3184,10 @@ type ReadAmoMarketSnapshotsParams struct {
 
 // ListAccountsParams defines parameters for ListAccounts.
 type ListAccountsParams struct {
-	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Page Номер страницы текущего снимка. Требует cursor от этого снимка.
+	Page   *int    `form:"page,omitempty" json:"page,omitempty"`
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Q      *string `form:"q,omitempty" json:"q,omitempty"`
 
@@ -3228,7 +3232,10 @@ type SearchAccountsJSONBody struct {
 
 // SearchAccountsParams defines parameters for SearchAccounts.
 type SearchAccountsParams struct {
-	Limit  *int    `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Page Номер страницы текущего снимка. Требует cursor от этого снимка.
+	Page   *int    `form:"page,omitempty" json:"page,omitempty"`
 	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Q      *string `form:"q,omitempty" json:"q,omitempty"`
 
@@ -3291,7 +3298,10 @@ type GetAccountCRMUsersParams struct {
 
 // ListAccountHistoryParams defines parameters for ListAccountHistory.
 type ListAccountHistoryParams struct {
-	Limit          *int                            `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Page Номер страницы. Для второй и следующих страниц требуется cursor снимка.
+	Page           *int                            `form:"page,omitempty" json:"page,omitempty"`
 	Cursor         *string                         `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Kind           *[]ListAccountHistoryParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
 	ProductId      *openapi_types.UUID             `form:"product_id,omitempty" json:"product_id,omitempty"`
@@ -3462,7 +3472,10 @@ type GetCompanyWorkflowMetadataParams struct {
 
 // ListFeedParams defines parameters for ListFeed.
 type ListFeedParams struct {
-	Limit          *int                  `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Page Номер страницы. Для второй и следующих страниц требуется cursor снимка.
+	Page           *int                  `form:"page,omitempty" json:"page,omitempty"`
 	Cursor         *string               `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Kind           *[]ListFeedParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
 	ProductId      *openapi_types.UUID   `form:"product_id,omitempty" json:"product_id,omitempty"`
@@ -3489,7 +3502,10 @@ type SetInstallationDealSettingsParams struct {
 
 // ListInstallationsParams defines parameters for ListInstallations.
 type ListInstallationsParams struct {
-	Limit              *int                                `form:"limit,omitempty" json:"limit,omitempty"`
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Page Номер страницы текущего снимка. Требует cursor от этого снимка.
+	Page               *int                                `form:"page,omitempty" json:"page,omitempty"`
 	Cursor             *string                             `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Q                  *string                             `form:"q,omitempty" json:"q,omitempty"`
 	Review             *ListInstallationsParamsReview      `form:"review,omitempty" json:"review,omitempty"`
@@ -5185,6 +5201,18 @@ func NewListAccountsRequest(server string, params *ListAccountsParams) (*http.Re
 
 		}
 
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Cursor != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -5422,6 +5450,18 @@ func NewSearchAccountsRequestWithBody(server string, params *SearchAccountsParam
 		if params.Limit != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -5902,6 +5942,18 @@ func NewListAccountHistoryRequest(server string, id openapi_types.UUID, params *
 		if params.Limit != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -6962,6 +7014,18 @@ func NewListFeedRequest(server string, params *ListFeedParams) (*http.Request, e
 
 		}
 
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Cursor != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -7203,6 +7267,18 @@ func NewListInstallationsRequest(server string, params *ListInstallationsParams)
 		if params.Limit != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

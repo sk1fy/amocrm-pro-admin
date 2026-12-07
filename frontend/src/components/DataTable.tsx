@@ -1,5 +1,9 @@
 import { Fragment, useMemo, useState, type KeyboardEvent, type ReactNode } from 'react'
 import styles from './DataTable.module.css'
+import { Pagination } from './Pagination'
+import { useArrayPagination } from './useArrayPagination'
+
+export { pagerRangeLabel } from './Pagination'
 
 export type DataTableColumn<T> = {
   id: string
@@ -31,8 +35,6 @@ export type DataTablePagerProps = {
   onLimitChange?: (limit: number) => void
 }
 
-const pageSizes = [25, 50, 100]
-
 type Props<T> = {
   columns: DataTableColumn<T>[]
   rows: T[]
@@ -45,6 +47,7 @@ type Props<T> = {
   total?: number | null
   limit?: number
   onLimitChange?: (limit: number) => void
+  paginationKey?: string
   renderDetail?: (row: T) => ReactNode
   detailLabel?: string
   onRowClick?: (row: T) => void
@@ -69,15 +72,6 @@ function compareSortValues(
   return String(left).localeCompare(String(right), 'ru')
 }
 
-export function pagerRangeLabel(rowCount: number, total?: number | null): string {
-  const range = `Показано ${rowCount}`
-  // An unknown total is not worth a dash in the pager: say only what is shown.
-  if (total === undefined || total === null) {
-    return range
-  }
-  return `${range} из ${total}`
-}
-
 export function DataTablePager({
   rowCount,
   total,
@@ -89,46 +83,17 @@ export function DataTablePager({
   limit,
   onLimitChange,
 }: DataTablePagerProps) {
-  if (!onNext && !onReset && !onPrev && !onLimitChange) {
-    return null
-  }
-  // A single page needs no navigation: show buttons only when there is
-  // somewhere to go (ADR-0021). Callers pass resetDisabled={!cursor}.
-  const navigable = Boolean(nextCursor) || resetDisabled === false || Boolean(onPrev)
   return (
-    <div className={styles.pager}>
-      <span className={styles.range}>{pagerRangeLabel(rowCount, total)}</span>
-      {onLimitChange ? (
-        <label className={styles.limit}>
-          <span>На странице</span>
-          <select
-            value={String(limit ?? pageSizes[0])}
-            onChange={(event) => onLimitChange(Number(event.target.value))}
-          >
-            {pageSizes.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      {navigable && onReset ? (
-        <button type="button" onClick={onReset} disabled={resetDisabled}>
-          В начало
-        </button>
-      ) : null}
-      {navigable && onPrev ? (
-        <button type="button" onClick={onPrev}>
-          Назад
-        </button>
-      ) : null}
-      {navigable && onNext ? (
-        <button type="button" onClick={onNext} disabled={!nextCursor}>
-          Дальше
-        </button>
-      ) : null}
-    </div>
+    <Pagination
+      rowCount={rowCount}
+      total={total}
+      hasMore={Boolean(nextCursor) && Boolean(onNext)}
+      onFirst={resetDisabled ? undefined : onReset}
+      onPrevious={onPrev}
+      onNext={onNext}
+      limit={limit}
+      onLimitChange={onLimitChange}
+    />
   )
 }
 
@@ -144,6 +109,7 @@ export function DataTable<T>({
   total,
   limit,
   onLimitChange,
+  paginationKey,
   renderDetail,
   detailLabel = 'Подробнее',
   onRowClick,
@@ -189,6 +155,7 @@ export function DataTable<T>({
         compareSortValues(column.sortValue?.(left), column.sortValue?.(right)) * direction,
     )
   }, [columns, rows, sort])
+  const localPage = useArrayPagination(visibleRows, paginationKey)
 
   function handleRowKey(event: KeyboardEvent<HTMLTableRowElement>, row: T) {
     if (!onRowClick) {
@@ -243,7 +210,7 @@ export function DataTable<T>({
           </tr>
         </thead>
         <tbody>
-          {visibleRows.map((row) => {
+          {localPage.rows.map((row) => {
             const key = rowKey(row)
             const isExpanded = expanded.has(key)
             return (
@@ -321,17 +288,21 @@ export function DataTable<T>({
           })}
         </tbody>
       </table>
-      <DataTablePager
-        rowCount={rows.length}
-        total={total}
-        nextCursor={nextCursor}
-        onNext={onNext}
-        onReset={onReset}
-        onPrev={onPrev}
-        resetDisabled={resetDisabled}
-        limit={limit}
-        onLimitChange={onLimitChange}
-      />
+      {localPage.pagination ? (
+        <Pagination {...localPage.pagination} />
+      ) : (
+        <DataTablePager
+          rowCount={rows.length}
+          total={total}
+          nextCursor={nextCursor}
+          onNext={onNext}
+          onReset={onReset}
+          onPrev={onPrev}
+          resetDisabled={resetDisabled}
+          limit={limit}
+          onLimitChange={onLimitChange}
+        />
+      )}
     </div>
   )
 }

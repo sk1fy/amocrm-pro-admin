@@ -18,8 +18,18 @@ func validManagerEvents(page *wire.EventList, target uuid.UUID, query url.Values
 		limit, _ = strconv.Atoi(requested)
 	}
 	if err != nil || len(hash) != 32 || page.Items == nil || page.SnapshotAt.IsZero() ||
-		!page.NextCursor.IsSpecified() || (cursorErr == nil && (cursor == "" || len(cursor) > 1024 || cursor == query.Get("cursor"))) || len(page.Items) > limit {
+		!page.NextCursor.IsSpecified() || (cursorErr == nil && (cursor == "" || len(cursor) > 1024 ||
+		(!query.Has("page") && cursor == query.Get("cursor")))) || len(page.Items) > limit {
 		return false
+	}
+	if query.Has("page") {
+		number, _ := strconv.Atoi(query.Get("page"))
+		start := (number - 1) * limit
+		if page.Total == nil || (number > 1 && (!query.Has("cursor") || start >= *page.Total)) ||
+			len(page.Items) != min(limit, *page.Total-start) ||
+			(cursorErr == nil) != (start+limit < *page.Total) {
+			return false
+		}
 	}
 	if target == uuid.Nil && query.Get("account_id") != "" {
 		target, _ = uuid.Parse(query.Get("account_id"))

@@ -10,6 +10,7 @@ vi.mock('../../app/hooks', () => ({
 }))
 
 vi.mock('@tanstack/react-router', () => ({
+  useRouter: () => undefined,
   Link: ({ children }: { children?: ReactNode }) => <a href="/">{children}</a>,
   useRouterState: () => '/system/employees',
 }))

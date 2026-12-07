@@ -6,6 +6,7 @@ import { fetchSessions } from '../../api/queries'
 import { SessionsPage } from './SessionsPage'
 
 vi.mock('@tanstack/react-router', () => ({
+  useRouter: () => undefined,
   Link: ({ children }: { children?: ReactNode }) => <a href="/">{children}</a>,
   useRouterState: () => '/system/sessions',
 }))

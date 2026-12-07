@@ -7,6 +7,7 @@ import { jobDurationLabel, jobShowsAttempts, jobShowsError, JobsTable } from './
 import { jobTitle } from './jobText'
 
 vi.mock('@tanstack/react-router', () => ({
+  useRouter: () => undefined,
   Link: ({ children, title }: { children?: ReactNode; title?: string }) => (
     <a href="/" title={title}>
       {children}

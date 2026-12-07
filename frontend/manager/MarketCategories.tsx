@@ -1,3 +1,5 @@
+import { Pagination } from '../src/components/Pagination'
+import { useArrayPagination } from '../src/components/useArrayPagination'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import type { MarketCategory, MarketCategoryChange } from './marketApi'
 import styles from './MarketCategories.module.css'
@@ -28,6 +30,7 @@ export function MarketCategories({
   const entries = categories
     ?.slice()
     .sort((a, b) => b.widgetCount - a.widgetCount || a.name.localeCompare(b.name, 'ru'))
+  const categoryPage = useArrayPagination(entries ?? [], 'market_categories')
 
   return (
     <>
@@ -76,7 +79,7 @@ export function MarketCategories({
                   </tr>
                 </thead>
                 <tbody>
-                  {entries.map(({ code, name: currentName, widgetCount }) => (
+                  {categoryPage.rows.map(({ code, name: currentName, widgetCount }) => (
                     <tr key={code}>
                       <td>
                         {editable ? (
@@ -140,6 +143,9 @@ export function MarketCategories({
                   ))}
                 </tbody>
               </table>
+              {categoryPage.pagination ? (
+                <Pagination {...categoryPage.pagination} label="Страницы списка категорий" />
+              ) : null}
             </div>
           ) : (
             <p role="status">

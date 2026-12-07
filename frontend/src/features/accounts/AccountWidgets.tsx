@@ -34,6 +34,7 @@ export function AccountWidgets() {
   }
   return (
     <DataTable
+      paginationKey="account_widgets"
       rows={account.data.connections}
       rowKey={(obs) => `${obs.source}:${obs.data?.connection_id ?? obs.observed_at}`}
       columns={[

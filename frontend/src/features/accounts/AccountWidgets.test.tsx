@@ -10,6 +10,7 @@ vi.mock('../../app/hooks', () => ({
   useRouteParams: () => ({ accountId: '91000001' }),
 }))
 vi.mock('@tanstack/react-router', () => ({
+  useRouter: () => undefined,
   Link: ({ children }: { children?: ReactNode }) => <a href="/">{children}</a>,
 }))
 vi.mock('../../api/queries', async (importOriginal) => ({

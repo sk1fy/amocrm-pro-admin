@@ -106,12 +106,6 @@
   color: white;
 }
 
-.pagination {
-  display: flex;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-
 .heading {
   display: flex;
   justify-content: space-between;
@@ -417,4 +411,9 @@ a.removedCount:hover {
   display: block;
   min-width: 0;
   width: 100%;
+}
+.cursorLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }

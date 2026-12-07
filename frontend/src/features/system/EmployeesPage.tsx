@@ -48,6 +48,7 @@ export function EmployeesPage() {
       ) : null}
       {list.data && !isForbidden(list.error) && list.data.items.length > 0 ? (
         <DataTable
+          paginationKey="employees"
           rows={list.data.items}
           rowKey={(row) => row.id}
           columns={[

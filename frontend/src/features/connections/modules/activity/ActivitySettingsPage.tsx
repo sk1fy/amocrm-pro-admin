@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { useRouteParams } from '../../../../app/hooks'
+import { usePushSearch, useRouteParams, useRouteSearch } from '../../../../app/hooks'
 import {
   fetchActivityEmployees,
   fetchActivityPanels,
@@ -22,6 +22,7 @@ import { EmptyState } from '../../../../components/EmptyState'
 import { ErrorState } from '../../../../components/ErrorState'
 import { IncidentBanner } from '../../../../components/IncidentBanner'
 import { Observation } from '../../../../components/Observation'
+import { Pagination } from '../../../../components/Pagination'
 import { PageSkeleton } from '../../../../components/PageSkeleton'
 import { StatusBadge } from '../../../../components/StatusBadge'
 import { TechnicalDetails } from '../../../../components/TechnicalDetails'
@@ -46,6 +47,9 @@ export function ActivitySettingsPage() {
     backend: string
     connectionId: string
   }>()
+  const { cursor } = useRouteSearch<{ cursor?: string }>()
+  const push = usePushSearch()
+  const path = `/accounts/${encodeURIComponent(accountId)}/widgets/${encodeURIComponent(backend)}/${encodeURIComponent(connectionId)}/settings`
   const settings = useQuery({
     queryKey: keys.activitySettings(backend, connectionId),
     queryFn: () => fetchActivitySettings(backend, connectionId),
@@ -67,8 +71,8 @@ export function ActivitySettingsPage() {
     queryFn: () => fetchLeadStatusRules(backend, connectionId),
   })
   const runs = useQuery({
-    queryKey: keys.leadStatusRuns(backend, connectionId),
-    queryFn: () => fetchLeadStatusRuns(backend, connectionId),
+    queryKey: keys.leadStatusRuns(backend, connectionId, cursor),
+    queryFn: () => fetchLeadStatusRuns(backend, connectionId, cursor),
   })
 
   const [dirtyRules, setDirtyRules] = useState<Record<string, boolean>>({})
@@ -314,16 +318,25 @@ export function ActivitySettingsPage() {
         observation={asObservation(runs.data, backend)}
         onRetry={() => void runs.refetch()}
       >
-        {(pageData) =>
-          pageData.items.length === 0 ? (
-            <EmptyState
-              title="Нет запусков"
-              description="Здесь появится история после первого выполнения правила lead-status."
+        {(pageData) => (
+          <>
+            {pageData.items.length === 0 ? (
+              <EmptyState
+                title="Нет запусков"
+                description="Здесь появится история после первого выполнения правила lead-status."
+              />
+            ) : (
+              <LeadStatusRunsList items={pageData.items} />
+            )}
+            <Pagination
+              rowCount={pageData.items.length}
+              total={pageData.total}
+              onFirst={cursor ? () => push(path, {}) : undefined}
+              hasMore={Boolean(pageData.next_cursor)}
+              onNext={() => push(path, { cursor: pageData.next_cursor ?? undefined })}
             />
-          ) : (
-            <LeadStatusRunsList items={pageData.items} />
-          )
-        }
+          </>
+        )}
       </Observation>
       <BackToTop />
     </div>

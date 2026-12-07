@@ -1,9 +1,11 @@
 import { WidgetAccessStatus } from './WidgetAccessStatus'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { isApiError, isForbidden, isUnauthorized } from '../src/api/client'
-import { DataTablePager } from '../src/components/DataTable'
+import { Pagination } from '../src/components/Pagination'
+import { snapshotPagination } from './snapshotPagination'
 import { EmptyState } from '../src/components/EmptyState'
+import { RefreshButton } from '../src/components/RefreshStatus'
 import { StatusBadge } from '../src/components/StatusBadge'
 import { EMPTY, formatRelativeTime, formatTime } from '../src/lib/format'
 import { accountSearch, ManagerLink } from './accountsLocation'
@@ -349,12 +351,18 @@ function InstallationDetails({ row, snapshot }: { row: Installation; snapshot: s
 
 export function InstallationsHeading({
   canConfigureDeals,
+  refreshControl,
   ...access
-}: AccountAccess & { canConfigureDeals: boolean }) {
+}: AccountAccess & { canConfigureDeals: boolean; refreshControl?: ReactNode }) {
   return (
     <header className={styles.heading}>
       <h1 id="installations-heading">Установки</h1>
-      {canConfigureDeals ? <InstallationDealSettings {...access} /> : null}
+      {refreshControl || canConfigureDeals ? (
+        <div className={styles.headingActions}>
+          {refreshControl}
+          {canConfigureDeals ? <InstallationDealSettings {...access} /> : null}
+        </div>
+      ) : null}
     </header>
   )
 }
@@ -438,6 +446,15 @@ export function InstallationsPage({
     <section className={styles.page} aria-labelledby="installations-heading">
       <InstallationsHeading
         canConfigureDeals={canConfigureDeals}
+        refreshControl={
+          forbidden ? undefined : (
+            <RefreshButton
+              label="Обновить установки"
+              fetching={list.isFetching}
+              onRefresh={refresh}
+            />
+          )
+        }
         scope={scope}
         onExpired={onExpired}
         onForbidden={onForbidden}
@@ -734,13 +751,14 @@ export function InstallationsPage({
                     </table>
                   </div>
                 )}
-                <DataTablePager
+                <Pagination
                   rowCount={snapshot.items.length}
-                  total={snapshot.summary.total}
-                  nextCursor={snapshot.next_cursor}
-                  onNext={() => updateFilters({ cursor: snapshot.next_cursor })}
-                  onReset={() => updateFilters({ cursor: null })}
-                  resetDisabled={!filters.has('cursor')}
+                  {...snapshotPagination(
+                    filters,
+                    snapshot.summary.total,
+                    snapshot.next_cursor,
+                    (cursor, page) => updateFilters({ cursor, page: page ? String(page) : null }),
+                  )}
                 />
                 <p className={styles.provenance}>
                   Platform ·{' '}

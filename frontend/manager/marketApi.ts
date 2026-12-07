@@ -118,6 +118,7 @@ function parsePage<T>(item: Record<string, unknown>, parse: (raw: unknown) => T)
     revision: integer(item.revision, 0),
     asOf: date(item.as_of),
     accountCount: integer(item.account_count, 0),
+    total: item.total === undefined ? undefined : integer(item.total, 0),
     nextCursor: item.next_cursor === null ? null : text(item.next_cursor),
     sources: array(item.sources, parseSource),
   }

@@ -145,8 +145,7 @@
 }
 
 .filters,
-.dates,
-.pager {
+.dates {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -154,8 +153,7 @@
   gap: var(--space-2);
 }
 
-.filters label,
-.pager label {
+.filters label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -399,10 +397,6 @@
   display: none;
 }
 
-.pager {
-  padding-block: var(--space-2);
-}
-
 .meta {
   margin: 0 auto 0 0;
   color: var(--color-subtle);
@@ -552,9 +546,5 @@
   .found {
     width: 100%;
     margin-left: 0;
-  }
-
-  .pager .meta {
-    width: 100%;
   }
 }

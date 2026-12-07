@@ -1,3 +1,4 @@
+import { Pagination } from '../src/components/Pagination'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import type { AccountDetail } from './accountsApi'
@@ -5,6 +6,7 @@ import { MarketSettings } from './MarketSettings'
 import { MarketCategories } from './MarketCategories'
 import { isApiError } from '../src/api/client'
 import { StatusBadge } from '../src/components/StatusBadge'
+import { snapshotPagination } from './snapshotPagination'
 import { createRequestKey } from '../src/features/operations/intents'
 import { formatTime } from '../src/lib/format'
 import { lookupState } from '../src/states'
@@ -30,11 +32,11 @@ import {
 } from './marketApi'
 import styles from './MarketPage.module.css'
 
-type Location = { search: string; navigate: (search: string) => void }
+type Location = { search: string; navigate: (search: string, replace?: boolean) => void }
 type Props = Location & AccountAccess
 
-const catalogFilters = ['q', 'category', 'mark', 'sort', 'cursor'] as const
-const accountsFilters = ['state', 'revision', 'as_of', 'accounts_cursor'] as const
+const catalogFilters = ['q', 'category', 'mark', 'sort', 'cursor', 'page'] as const
+const accountsFilters = ['state', 'revision', 'as_of', 'accounts_cursor', 'accounts_page'] as const
 const catalogMarks = [
   ['', 'Все'],
   ['unknown', 'Неизвестно'],
@@ -54,6 +56,9 @@ const marketDate = new Intl.DateTimeFormat('ru-RU', {
 
 function marketSearch(search: string, updates: Record<string, string | null>) {
   const params = new URLSearchParams(search)
+  for (const prefix of ['', 'accounts_', 'account_']) {
+    if (updates[prefix + 'cursor'] === null) params.delete('market_' + prefix + 'page')
+  }
   for (const [name, value] of Object.entries(updates)) {
     if (value) params.set('market_' + name, value)
     else params.delete('market_' + name)
@@ -66,7 +71,7 @@ function apiQuery(search: string, filters: readonly string[]) {
   const query = new URLSearchParams()
   for (const name of filters) {
     const value = params.get('market_' + name)
-    if (value) query.set(name === 'accounts_cursor' ? 'cursor' : name, value)
+    if (value) query.set(name.replace(/^accounts_/, ''), value)
   }
   return query
 }
@@ -183,19 +188,40 @@ function Presence({ observation }: { observation: MarketObservation }) {
   )
 }
 
-function PaginationLink({
+function MarketPagination({
+  rowCount,
+  total,
+  query,
   cursor,
   first,
   page,
   navigate,
 }: {
+  rowCount: number
   cursor: string | null
   first?: string
-  page: (cursor: string) => string
+  total?: number
+  query: URLSearchParams
+  page: (cursor: string | null, number?: number) => string
   navigate: Location['navigate']
 }) {
+  if (total !== undefined) {
+    const pagination = snapshotPagination(query, total, cursor, (token, number) =>
+      navigate(page(token, number)),
+    )
+    if (pagination.page !== undefined) {
+      return (
+        <Pagination
+          rowCount={rowCount}
+          {...pagination}
+          pageHref={(number) => '?' + page(query.get('cursor') ?? cursor, number)}
+        />
+      )
+    }
+  }
+  if (first === undefined && cursor === null) return null
   return (
-    <nav className={styles.pagination} aria-label="Страницы списка">
+    <nav className={styles.cursorLinks} aria-label="Страницы списка">
       {first !== undefined ? (
         <ManagerLink search={first} navigate={navigate}>
           На первую страницу
@@ -208,6 +234,18 @@ function PaginationLink({
       ) : null}
     </nav>
   )
+}
+
+function useMarketPageRestart(
+  query: URLSearchParams,
+  error: unknown,
+  first: string,
+  navigate: Location['navigate'],
+) {
+  const expired = query.has('page') && isApiError(error) && error.status === 409
+  useEffect(() => {
+    if (expired) navigate(first, true)
+  }, [expired, first, navigate])
 }
 
 export function MarketPage(props: Props & { canConfigure: boolean; canManage: boolean }) {
@@ -314,6 +352,7 @@ function MarketCatalogPage({
   const activeSort = query.get('sort') ?? 'current'
   const categories = data.data?.categories
   const first = marketSearch(search, { cursor: null })
+  useMarketPageRestart(query, data.error, first, navigate)
 
   async function refreshPreferences() {
     if (query.has('cursor')) navigate(first)
@@ -592,10 +631,15 @@ function MarketCatalogPage({
               </tbody>
             </MarketTable>
           )}
-          <PaginationLink
+          <MarketPagination
+            rowCount={data.data.items.length}
+            total={data.data.total}
+            query={query}
             cursor={data.data.nextCursor}
             first={query.has('cursor') ? first : undefined}
-            page={(cursor) => marketSearch(search, { cursor })}
+            page={(cursor, page) =>
+              marketSearch(search, { cursor, page: page ? String(page) : null })
+            }
             navigate={navigate}
           />
         </>
@@ -764,6 +808,8 @@ function MarketAccounts({
   })
   useAccountAccessError(result.error, onExpired, onForbidden)
   const back = catalogSearch(search)
+  const first = marketSearch(search, { accounts_cursor: null, revision: null, as_of: null })
+  useMarketPageRestart(query, result.error, first, navigate)
   function restart() {
     cache.removeQueries({ queryKey: [...marketKey, scope, 'catalog'] })
     navigate(marketSearch(back, { cursor: null }))
@@ -823,12 +869,20 @@ function MarketAccounts({
           ) : (
             <p role="status">По этому состоянию клиенты не найдены.</p>
           )}
-          <PaginationLink
+          <MarketPagination
+            rowCount={result.data.items.length}
+            total={result.data.total}
+            query={query}
             cursor={result.data.nextCursor}
             first={
               query.has('cursor') ? marketSearch(search, { accounts_cursor: null }) : undefined
             }
-            page={(cursor) => marketSearch(search, { accounts_cursor: cursor })}
+            page={(cursor, page) =>
+              marketSearch(search, {
+                accounts_cursor: cursor,
+                accounts_page: page ? String(page) : null,
+              })
+            }
             navigate={navigate}
           />
         </>
@@ -883,6 +937,8 @@ function accountMarketQuery(search: string) {
   const presence = params.get('market_account_presence')
   const query = new URLSearchParams()
   if (cursor) query.set('cursor', cursor)
+  const page = params.get('market_account_page')
+  if (page) query.set('page', page)
   if (snapshot) {
     query.set('revision', snapshot.revision)
     query.set('as_of', snapshot.asOf)
@@ -930,6 +986,7 @@ export function AccountMarketWidgets({
   const presence = query.get('presence') ?? 'all'
   const first = marketSearch(search, { account_cursor: null })
   const latest = latestAccountMarketSearch(search)
+  useMarketPageRestart(query, result.error, latest, navigate)
   return (
     <section className={styles.page} aria-label="Установленные виджеты">
       {reauthorization.map((link) => (
@@ -1015,10 +1072,18 @@ export function AccountMarketWidgets({
                   : 'Аккаунт пока не входит в снимок amoМаркета.'}
             </p>
           )}
-          <PaginationLink
+          <MarketPagination
+            rowCount={result.data.items.length}
+            total={result.data.total}
+            query={query}
             cursor={result.data.nextCursor}
             first={query.has('cursor') ? first : undefined}
-            page={(next) => marketSearch(search, { account_cursor: next })}
+            page={(cursor, page) =>
+              marketSearch(search, {
+                account_cursor: cursor,
+                account_page: page ? String(page) : null,
+              })
+            }
             navigate={navigate}
           />
         </>

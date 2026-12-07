@@ -127,10 +127,10 @@ test('account jobs follow the cursor and preserve filters across reload', async 
   await expect(page.getByText('Восстановление webhook', { exact: true })).toBeVisible()
   await expect(page.locator('td[title="webhook.reconcile"]')).toBeVisible()
   await expect(page.getByRole('row')).toHaveCount(26)
-  await page.getByRole('button', { name: 'Дальше', exact: true }).click()
+  await page.getByRole('button', { name: 'Следующая страница', exact: true }).click()
   await expect(page.getByText('older-job', { exact: true })).toBeVisible()
   await expect(page).toHaveURL(/cursor=older-jobs-page/)
-  await expect(page.getByRole('button', { name: 'Дальше', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Следующая страница', exact: true })).toBeDisabled()
   expect(Object.fromEntries(requests.at(-1)!.searchParams)).toEqual({
     status: 'failed',
     type: 'webhook',
@@ -139,7 +139,7 @@ test('account jobs follow the cursor and preserve filters across reload', async 
   })
   await page.reload()
   await expect(page.getByText('older-job', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'В начало', exact: true }).click()
+  await page.getByRole('button', { name: 'Первая страница', exact: true }).click()
   await expect(page.getByText('Восстановление webhook', { exact: true })).toBeVisible()
   expect(new URL(page.url()).searchParams.has('cursor')).toBe(false)
 })

@@ -43,31 +43,46 @@ export function RefreshStatus({
       <span role="status" className={styles.time}>
         {fetching ? 'Обновляется…' : iso ? `Обновлено в ${formatTimeOnly(iso)}` : ''}
       </span>
-      <button
-        type="button"
-        className={styles.button}
-        data-variant="ghost"
-        disabled={fetching}
-        onClick={onRefresh}
-        aria-label="Обновить"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 16 16"
-          width="14"
-          height="14"
-          className={fetching ? styles.spin : undefined}
-        >
-          <path
-            d="M13.5 8a5.5 5.5 0 1 1-1.61-3.89M13.5 2.5v3h-3"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      </button>
+      <RefreshButton fetching={fetching} onRefresh={onRefresh} />
     </div>
+  )
+}
+
+export function RefreshButton({
+  fetching,
+  onRefresh,
+  label = 'Обновить',
+}: {
+  fetching: boolean
+  onRefresh: () => void
+  label?: string
+}) {
+  return (
+    <button
+      type="button"
+      className={styles.button}
+      data-variant="ghost"
+      disabled={fetching}
+      onClick={onRefresh}
+      aria-label={label}
+      title={label}
+    >
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 16 16"
+        width="14"
+        height="14"
+        className={fetching ? styles.spin : undefined}
+      >
+        <path
+          d="M13.5 8a5.5 5.5 0 1 1-1.61-3.89M13.5 2.5v3h-3"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
   )
 }

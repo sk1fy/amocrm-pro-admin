@@ -84,6 +84,7 @@ type Page[T any] struct {
 	Revision     int64     `json:"revision"`
 	AsOf         time.Time `json:"as_of"`
 	AccountCount int       `json:"account_count"`
+	Total        int       `json:"total"`
 	NextCursor   *string   `json:"next_cursor"`
 	Sources      []Source  `json:"sources"`
 }
@@ -91,7 +92,6 @@ type Page[T any] struct {
 type WidgetAccounts struct {
 	Page[AccountItem]
 	Widget Widget `json:"widget"`
-	Total  int    `json:"total"`
 }
 
 type AccountWidgets struct {
@@ -134,6 +134,19 @@ type pageKey struct {
 type List struct {
 	Limit  int
 	Cursor string
+	Page   int
+}
+
+// pageStart resolves a page boundary after filters have been applied.
+func (list List) pageStart(total int) (int64, error) {
+	if list.Page <= 1 {
+		return 0, nil
+	}
+	start := int64(list.Page-1) * int64(list.Limit)
+	if start >= int64(total) {
+		return 0, ErrSnapshotChanged
+	}
+	return start, nil
 }
 
 type CatalogFilter struct {
@@ -153,7 +166,8 @@ func preparePage(list List, selection *Snapshot, now time.Time, parts ...string)
 	sum := sha256.Sum256(key)
 	scope := hex.EncodeToString(sum[:])
 	next := pagination{Snapshot: snapshot, Scope: scope}
-	if list.Limit < 1 || list.Limit > 100 || len(list.Cursor) > 2048 {
+	if list.Limit < 1 || list.Limit > 100 || len(list.Cursor) > 2048 ||
+		list.Page < 0 || list.Page > 2147483647 || (list.Page > 1 && list.Cursor == "" && selection == nil) {
 		return pagination{}, ErrInvalid
 	}
 	if list.Cursor != "" {
@@ -208,10 +222,10 @@ func startRead(ctx context.Context, pool interface {
 	return tx, count, source, nil
 }
 
-func readRows[T any](rows pgx.Rows, params pagination, limit, accounts int, source Source,
+func readRows[T any](rows pgx.Rows, params pagination, limit, accounts, total int, source Source,
 	scan func(pgx.CollectableRow) (T, pageKey, error)) (Page[T], error) {
 	defer rows.Close()
-	page := Page[T]{Items: make([]T, 0, limit), Revision: params.Revision, AsOf: params.AsOf, AccountCount: accounts, Sources: []Source{source}}
+	page := Page[T]{Items: make([]T, 0, limit), Revision: params.Revision, AsOf: params.AsOf, AccountCount: accounts, Total: total, Sources: []Source{source}}
 	var last pageKey
 	for rows.Next() {
 		if len(page.Items) == limit {
@@ -241,7 +255,7 @@ const catalogSelector = `
  WHERE ($2='' OR strpos(lower(w.name),lower($2))>0 OR strpos(w.code,lower($2))>0)
    AND ($3='' OR w.category=$3)`
 
-const catalogQuery = `
+const catalogSorted = `
 WITH counts AS (
  SELECT w.code, w.name, w.category, w.mark, w.in_portrait, w.version, min(o.first_seen_at) AS first_seen_at,
    count(*) FILTER (WHERE o.presence='current' AND o.observed_at >= $1) AS current_count,
@@ -256,10 +270,22 @@ WITH counts AS (
      WHEN 'first_seen' THEN -((extract(epoch from first_seen_at)*1000000)::bigint) ELSE 0 END AS rank,
    CASE WHEN $5='name' THEN lower(name) ELSE '' END AS sort_name
  FROM counts
-)
-SELECT code, name, category, mark, in_portrait, version, first_seen_at, current_count, removed_count, uncertain_count, rank, sort_name
+)`
+
+const catalogColumns = `code, name, category, mark, in_portrait, version, first_seen_at,
+ current_count, removed_count, uncertain_count, rank, sort_name`
+
+const catalogQuery = catalogSorted + `
+SELECT ` + catalogColumns + `
 FROM sorted WHERE ($6::text IS NULL OR (rank,sort_name,code)>($7,$8,$6))
 ORDER BY rank,sort_name,code LIMIT $9`
+
+const catalogNumberedQuery = catalogSorted + `, ranked AS (
+ SELECT code, rank, sort_name, row_number() OVER (ORDER BY rank,sort_name,code) AS ordinal FROM sorted
+)
+SELECT ` + catalogColumns + `
+FROM sorted WHERE (rank,sort_name,code) > (SELECT rank,sort_name,code FROM ranked WHERE ordinal=$6)
+ORDER BY rank,sort_name,code LIMIT $7`
 
 func (s *Store) Catalog(ctx context.Context, filter CatalogFilter) (CatalogWidgets, error) {
 	var result CatalogWidgets
@@ -290,18 +316,38 @@ func (s *Store) Catalog(ctx context.Context, filter CatalogFilter) (CatalogWidge
 		&result.MarkCounts.Partner, &result.MarkCounts.Ours); err != nil {
 		return result, fmt.Errorf("read market classification counts: %w", err)
 	}
-	var afterCode *string
-	after := pageKey{}
-	if params.After != nil {
-		after = *params.After
-		afterCode = &after.Code
+	total := result.MarkCounts.Unknown + result.MarkCounts.Partner + result.MarkCounts.Ours
+	switch filter.Mark {
+	case "unknown":
+		total = result.MarkCounts.Unknown
+	case "partner":
+		total = result.MarkCounts.Partner
+	case "ours":
+		total = result.MarkCounts.Ours
 	}
-	rows, err := tx.Query(ctx, catalogQuery, params.AsOf.Add(-freshFor), filter.Query, filter.Category, filter.Mark, filter.Sort,
-		afterCode, after.Rank, after.Name, filter.Limit+1)
+	cutoff := params.AsOf.Add(-freshFor)
+	start, err := filter.pageStart(total)
+	if err != nil {
+		return result, err
+	}
+	var rows pgx.Rows
+	if start > 0 {
+		rows, err = tx.Query(ctx, catalogNumberedQuery, cutoff, filter.Query, filter.Category,
+			filter.Mark, filter.Sort, start, filter.Limit+1)
+	} else {
+		var afterCode *string
+		after := pageKey{}
+		if filter.Page == 0 && params.After != nil {
+			after = *params.After
+			afterCode = &after.Code
+		}
+		rows, err = tx.Query(ctx, catalogQuery, cutoff, filter.Query, filter.Category, filter.Mark,
+			filter.Sort, afterCode, after.Rank, after.Name, filter.Limit+1)
+	}
 	if err != nil {
 		return result, fmt.Errorf("read market catalog: %w", err)
 	}
-	result.Page, err = readRows(rows, params, filter.Limit, count, source, func(row pgx.CollectableRow) (CatalogItem, pageKey, error) {
+	result.Page, err = readRows(rows, params, filter.Limit, count, total, source, func(row pgx.CollectableRow) (CatalogItem, pageKey, error) {
 		var item CatalogItem
 		var key pageKey
 		var pref Preferences
@@ -355,11 +401,23 @@ func (s *Store) Accounts(ctx context.Context, code, state string, selection *Sna
 		return WidgetAccounts{}, fmt.Errorf("read market widget: %w", err)
 	}
 	cutoff := params.AsOf.Add(-freshFor)
-	if err := tx.QueryRow(ctx, "SELECT count(*) "+accountMembership, code, state, cutoff).Scan(&result.Total); err != nil {
+	var total int
+	if err := tx.QueryRow(ctx, "SELECT count(*) "+accountMembership, code, state, cutoff).Scan(&total); err != nil {
 		return WidgetAccounts{}, fmt.Errorf("count market accounts: %w", err)
 	}
 	var after int64
-	if params.After != nil {
+	start, err := list.pageStart(total)
+	if err != nil {
+		return WidgetAccounts{}, err
+	}
+	if start > 0 {
+		err := tx.QueryRow(ctx, `SELECT amo_account_id FROM (
+			SELECT a.amo_account_id,row_number() OVER (ORDER BY a.amo_account_id) AS ordinal `+accountMembership+`
+		) ranked WHERE ordinal=$4`, code, state, cutoff, start).Scan(&after)
+		if err != nil {
+			return WidgetAccounts{}, fmt.Errorf("locate market widget clients page: %w", err)
+		}
+	} else if list.Page == 0 && params.After != nil {
 		after = params.After.Rank
 	}
 	rows, err := tx.Query(ctx, `
@@ -368,7 +426,7 @@ func (s *Store) Accounts(ctx context.Context, code, state string, selection *Sna
 	if err != nil {
 		return WidgetAccounts{}, fmt.Errorf("read market accounts: %w", err)
 	}
-	result.Page, err = readRows(rows, params, list.Limit, count, source, func(row pgx.CollectableRow) (AccountItem, pageKey, error) {
+	result.Page, err = readRows(rows, params, list.Limit, count, total, source, func(row pgx.CollectableRow) (AccountItem, pageKey, error) {
 		var item AccountItem
 		o := &item.Observation
 		err := row.Scan(&item.ID, &item.AmoAccountID, &item.Name, &item.Domain, &o.FirstSeenAt, &o.Value, &o.ObservedAt)
@@ -385,6 +443,12 @@ func (s *Store) ForAccount(ctx context.Context, id uuid.UUID, list List) (Accoun
 func (s *Store) ForAccountSnapshot(ctx context.Context, id uuid.UUID, snapshot *Snapshot, list List) (AccountWidgets, error) {
 	return s.FilterAccountSnapshot(ctx, id, snapshot, AccountWidgetFilter{List: list})
 }
+
+const accountWidgetMembership = `
+ FROM manager_market_observations o JOIN manager_market_effective_widgets w ON w.code=o.widget_code
+ WHERE o.account_id=$1
+   AND (NOT $2::boolean OR (w.in_portrait AND o.presence='current' AND o.observed_at >= $3))
+   AND ($4='' OR (o.presence=$4 AND ($4='removed' OR o.observed_at >= $3)))`
 
 func (s *Store) FilterAccountSnapshot(ctx context.Context, id uuid.UUID, snapshot *Snapshot, filter AccountWidgetFilter) (AccountWidgets, error) {
 	if filter.Presence == "all" {
@@ -429,21 +493,32 @@ func (s *Store) FilterAccountSnapshot(ctx context.Context, id uuid.UUID, snapsho
 			summary.Status = "stale"
 		}
 	}
+	var total int
+	if err := tx.QueryRow(ctx, "SELECT count(*) "+accountWidgetMembership, id, filter.Portrait, cutoff, filter.Presence).Scan(&total); err != nil {
+		return AccountWidgets{}, fmt.Errorf("count account market widgets: %w", err)
+	}
+	start, err := filter.pageStart(total)
+	if err != nil {
+		return AccountWidgets{}, err
+	}
 	after := ""
-	if params.After != nil {
+	if start > 0 {
+		err := tx.QueryRow(ctx, `SELECT widget_code FROM (
+			SELECT o.widget_code,row_number() OVER (ORDER BY o.widget_code) AS ordinal `+accountWidgetMembership+`
+		) ranked WHERE ordinal=$5`, id, filter.Portrait, cutoff, filter.Presence, start).Scan(&after)
+		if err != nil {
+			return AccountWidgets{}, fmt.Errorf("locate account market widgets page: %w", err)
+		}
+	} else if filter.Page == 0 && params.After != nil {
 		after = params.After.Code
 	}
 	rows, err := tx.Query(ctx, `
-	 SELECT w.code,w.name,w.category,w.mark,o.first_seen_at,o.presence,o.observed_at
-	 FROM manager_market_observations o JOIN manager_market_effective_widgets w ON w.code=o.widget_code
-	 WHERE o.account_id=$1 AND o.widget_code>$2
-	   AND (NOT $4::boolean OR (w.in_portrait AND o.presence='current' AND o.observed_at >= $5))
-	   AND ($6='' OR (o.presence=$6 AND ($6='removed' OR o.observed_at >= $5)))
-	 ORDER BY o.widget_code LIMIT $3`, id, after, filter.Limit+1, filter.Portrait, cutoff, filter.Presence)
+	 SELECT w.code,w.name,w.category,w.mark,o.first_seen_at,o.presence,o.observed_at`+accountWidgetMembership+`
+	 AND o.widget_code>$5 ORDER BY o.widget_code LIMIT $6`, id, filter.Portrait, cutoff, filter.Presence, after, filter.Limit+1)
 	if err != nil {
 		return AccountWidgets{}, fmt.Errorf("read account market widgets: %w", err)
 	}
-	result.Page, err = readRows(rows, params, filter.Limit, count, source, func(row pgx.CollectableRow) (AccountWidget, pageKey, error) {
+	result.Page, err = readRows(rows, params, filter.Limit, count, total, source, func(row pgx.CollectableRow) (AccountWidget, pageKey, error) {
 		var item AccountWidget
 		w, o := &item.Widget, &item.Observation
 		err := row.Scan(&w.Code, &w.Name, &w.Category, &w.Mark, &o.FirstSeenAt, &o.Value, &o.ObservedAt)
