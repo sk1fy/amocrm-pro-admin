@@ -76,7 +76,8 @@ export const keys = {
   activityEmployees: (backend: string, id: string) =>
     ['connection-employees', backend, id] as const,
   leadStatusRules: (backend: string, id: string) => ['connection-rules', backend, id] as const,
-  leadStatusRuns: (backend: string, id: string) => ['connection-runs', backend, id] as const,
+  leadStatusRuns: (backend: string, id: string, cursor?: string) =>
+    ['connection-runs', backend, id, cursor] as const,
   stats: (period: string) => ['stats', period] as const,
   statsAccounts: (params: Record<string, string | number | undefined>) =>
     ['stats-accounts', params] as const,
@@ -266,9 +267,12 @@ export function fetchLeadStatusRules(
 export function fetchLeadStatusRuns(
   backend: string,
   id: string,
-): Promise<Observation<{ items: LeadStatusRun[]; next_cursor?: string | null }>> {
+  cursor?: string,
+): Promise<
+  Observation<{ items: LeadStatusRun[]; next_cursor?: string | null; total?: number | null }>
+> {
   return apiGet(
-    `/api/v1/connections/${encodeURIComponent(backend)}/${encodeURIComponent(id)}/lead-status/runs`,
+    `/api/v1/connections/${encodeURIComponent(backend)}/${encodeURIComponent(id)}/lead-status/runs${queryString({ cursor })}`,
   )
 }
 

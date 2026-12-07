@@ -64,6 +64,19 @@ func (c *Client) listInstallations(ctx context.Context, principal auth.Principal
 	if !validInstallationList(res.HTTPResponse, res.Body, res.JSON200, filters.Limit) {
 		return nil, ErrUnavailable
 	}
+	if filters.Page != nil {
+		limit := 25
+		if filters.Limit != nil {
+			limit = *filters.Limit
+		}
+		start := (*filters.Page - 1) * limit
+		total := res.JSON200.Summary.Total
+		_, nextErr := res.JSON200.NextCursor.Get()
+		if start >= total || len(res.JSON200.Items) != min(limit, total-start) ||
+			(nextErr == nil) != (start+limit < total) {
+			return nil, ErrUnavailable
+		}
+	}
 	return res.JSON200, nil
 }
 

@@ -120,7 +120,7 @@ func managerMarketRead(store *managermarket.Store, logger *slog.Logger, route ap
 
 func marketList(query url.Values, allowed ...string) (managermarket.List, error) {
 	for key, values := range query {
-		if len(values) != 1 || (key != "limit" && key != "cursor" && !slices.Contains(allowed, key)) {
+		if len(values) != 1 || (key != "limit" && key != "cursor" && key != "page" && !slices.Contains(allowed, key)) {
 			return managermarket.List{}, managermarket.ErrInvalid
 		}
 	}
@@ -132,7 +132,15 @@ func marketList(query url.Values, allowed ...string) (managermarket.List, error)
 		}
 		limit = value
 	}
-	return managermarket.List{Limit: limit, Cursor: query.Get("cursor")}, nil
+	list := managermarket.List{Limit: limit, Cursor: query.Get("cursor")}
+	if query.Has("page") {
+		page, err := strconv.ParseInt(query.Get("page"), 10, 32)
+		if err != nil || page < 1 {
+			return managermarket.List{}, managermarket.ErrInvalid
+		}
+		list.Page = int(page)
+	}
+	return list, nil
 }
 
 func requestedMarketSnapshot(query url.Values) (*managermarket.Snapshot, error) {

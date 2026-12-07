@@ -153,6 +153,7 @@ const connectionRoute = createRoute({
 const connectionSettingsRoute = createRoute({
   getParentRoute: () => accountRoute,
   path: 'widgets/$backend/$connectionId/settings',
+  validateSearch: cursorSearch,
   component: SettingsPage,
 })
 

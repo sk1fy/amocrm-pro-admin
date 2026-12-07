@@ -6,6 +6,7 @@ import type { Integration } from '../../api/types'
 import { IntegrationCommands } from './IntegrationCommands'
 
 vi.mock('@tanstack/react-router', () => ({
+  useRouter: () => undefined,
   Link: ({ children }: { children?: ReactNode }) => <a href="/">{children}</a>,
 }))
 

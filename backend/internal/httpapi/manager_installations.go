@@ -175,6 +175,12 @@ func managerInstallationFilters(raw string) (wire.ListInstallationsParams, error
 			params.Q = &value
 		case "cursor":
 			params.Cursor = &value
+		case "page":
+			page, err := strconv.Atoi(value)
+			if err != nil || page < 1 || page > 10000 || strconv.Itoa(page) != value {
+				return params, bad
+			}
+			params.Page = &page
 		case "limit":
 			n, err := strconv.Atoi(value)
 			if err != nil || n < 1 || n > 100 || strconv.Itoa(n) != value {
@@ -248,6 +254,9 @@ func managerInstallationFilters(raw string) (wire.ListInstallationsParams, error
 		default:
 			return params, bad
 		}
+	}
+	if params.Page != nil && params.Cursor == nil {
+		return params, bad
 	}
 	if params.From != nil && params.To != nil && params.From.After(params.To.Time) {
 		return params, bad

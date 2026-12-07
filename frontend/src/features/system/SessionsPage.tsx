@@ -66,6 +66,7 @@ export function SessionsPage() {
       ) : null}
       {list.data && list.data.items.length > 0 ? (
         <DataTable
+          paginationKey="sessions"
           rows={list.data.items}
           rowKey={(row) => row.id}
           columns={[

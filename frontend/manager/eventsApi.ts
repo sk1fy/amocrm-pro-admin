@@ -60,10 +60,23 @@ export function parseEvent(value: unknown) {
 }
 export type ManagerEvent = ReturnType<typeof parseEvent>
 export type TimelineScope = { kind: 'feed' } | { kind: 'history'; account: AccountId }
-export async function listEvents(scope: TimelineScope, query: string, signal: AbortSignal) {
+type EventPage = {
+  items: ManagerEvent[]
+  next_cursor: string | null
+  snapshot_at: string
+  query_hash: string
+  total?: number
+}
+export async function listEvents(
+  scope: TimelineScope,
+  query: string,
+  signal: AbortSignal,
+): Promise<EventPage> {
   const path =
     scope.kind === 'feed' ? managerApi + '/feed' : accountPath(scope.account) + '/history'
-  const { data } = await apiFetchResponse<unknown>(path + (query ? '?' + query : ''), { signal })
+  const params = new URLSearchParams(query)
+  if (!params.has('cursor') && !params.has('page')) params.set('page', '1')
+  const { data } = await apiFetchResponse<unknown>(path + '?' + params, { signal })
   const page = record(data)
   if (
     !Array.isArray(page.items) ||
@@ -75,5 +88,9 @@ export async function listEvents(scope: TimelineScope, query: string, signal: Ab
     next_cursor: page.next_cursor,
     snapshot_at: date(page.snapshot_at),
     query_hash: text(page.query_hash),
+    total:
+      typeof page.total === 'number' && Number.isSafeInteger(page.total) && page.total >= 0
+        ? page.total
+        : undefined,
   }
 }

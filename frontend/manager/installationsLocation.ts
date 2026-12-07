@@ -14,6 +14,7 @@ export const installationFilters = [
   'sort',
   'limit',
   'cursor',
+  'page',
 ] as const
 
 type Filter = (typeof installationFilters)[number]
@@ -30,6 +31,7 @@ export function getInstallationSearch(search: string): URLSearchParams {
 
 export function updateInstallationSearch(search: string, update: FilterUpdate): string {
   const params = new URLSearchParams(search)
+  if (update.cursor === null) params.delete('page')
   for (const key of installationFilters) {
     const value = update[key]
     if (value === undefined) continue

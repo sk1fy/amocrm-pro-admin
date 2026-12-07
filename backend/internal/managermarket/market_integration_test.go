@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -12,6 +13,84 @@ import (
 
 	"github.com/sk1fy/amocrm-pro-admin/internal/testkit"
 )
+
+func TestNumberedMarketPagesUseFilteredSnapshot(t *testing.T) {
+	pool := testkit.Postgres(t)
+	ctx := t.Context()
+	if _, err := pool.Exec(ctx, `TRUNCATE manager_market_category_assignments, manager_market_accounts, manager_market_widgets, manager_market_observations, manager_market_imports RESTART IDENTITY`); err != nil {
+		t.Fatal(err)
+	}
+	store := NewStore(pool, 5*time.Second)
+	now := time.Now().UTC().Truncate(time.Second)
+	input := importPackage{Version: 1, ID: uuid.New(), Source: "platform", ExportAt: now}
+	for i := 1; i <= 5; i++ {
+		code := fmt.Sprintf("fixture-%d", i)
+		id := uuid.New()
+		input.Widgets = append(input.Widgets, Widget{Code: code, Name: code, Mark: "partner"})
+		input.Accounts = append(input.Accounts, importAccount{ID: id, AmoAccountID: int64(i), Name: code, Domain: code + ".amocrm.test"})
+		input.Observations = append(input.Observations, importObservation{
+			AccountID: id, WidgetCode: "fixture-1", FirstSeenAt: now, ObservedAt: &now,
+		})
+		if i > 1 {
+			input.Observations = append(input.Observations, importObservation{
+				AccountID: input.Accounts[0].ID, WidgetCode: code, FirstSeenAt: now, ObservedAt: &now,
+			})
+		}
+	}
+	apply := func() {
+		t.Helper()
+		raw, err := json.Marshal(input)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := store.ApplyPlatformSnapshot(ctx, bytes.NewReader(raw)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	apply()
+
+	catalog := func(list List) CatalogWidgets {
+		t.Helper()
+		result, err := store.Catalog(ctx, CatalogFilter{List: list, Sort: "name", Mark: "partner"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return result
+	}
+	first := catalog(List{Limit: 2})
+	if first.Total != 5 || len(first.Items) != 2 || first.NextCursor == nil {
+		t.Fatalf("market catalog first page: %+v", first.Page)
+	}
+	last := catalog(List{Limit: 2, Cursor: *first.NextCursor, Page: 3})
+	if last.Total != 5 || len(last.Items) != 1 || last.Items[0].Widget.Code != "fixture-5" ||
+		last.NextCursor != nil || !last.AsOf.Equal(first.AsOf) {
+		t.Fatalf("market catalog last page: %+v", last.Page)
+	}
+	again := catalog(List{Limit: 2, Cursor: *first.NextCursor, Page: 1})
+	if len(again.Items) != 2 || again.Items[0].Widget.Code != first.Items[0].Widget.Code {
+		t.Fatalf("market catalog return to first page: %+v", again.Page)
+	}
+	if _, err := store.Catalog(ctx, CatalogFilter{List: List{Limit: 2, Cursor: *first.NextCursor, Page: 3}, Sort: "current", Mark: "partner"}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("cursor from another sort returned %v", err)
+	}
+
+	version := &Snapshot{Revision: first.Revision, AsOf: first.AsOf}
+	clients, err := store.Accounts(ctx, "fixture-1", "current", version, List{Limit: 2, Page: 3})
+	if err != nil || clients.Total != 5 || len(clients.Items) != 1 || clients.Items[0].AmoAccountID != 5 || clients.NextCursor != nil {
+		t.Fatalf("market clients last page: %+v: %v", clients.Page, err)
+	}
+	widgets, err := store.FilterAccountSnapshot(ctx, input.Accounts[0].ID, version,
+		AccountWidgetFilter{List: List{Limit: 2, Page: 2}, Presence: "current"})
+	if err != nil || widgets.Total != 5 || len(widgets.Items) != 2 ||
+		widgets.Items[0].Widget.Code != "fixture-3" || widgets.NextCursor == nil {
+		t.Fatalf("account widgets middle page: %+v: %v", widgets.Page, err)
+	}
+	input.ID = uuid.New()
+	apply()
+	if _, err := store.Catalog(ctx, CatalogFilter{List: List{Limit: 2, Cursor: *first.NextCursor, Page: 3}, Sort: "name", Mark: "partner"}); !errors.Is(err, ErrSnapshotChanged) {
+		t.Fatalf("stale numbered page returned %v", err)
+	}
+}
 
 func TestPlatformSnapshotPreservesConfirmedPresenceAndSnapshotMembership(t *testing.T) {
 	pool := testkit.Postgres(t)

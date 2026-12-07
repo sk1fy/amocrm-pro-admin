@@ -219,8 +219,7 @@
 .sectionHeader,
 .userToolbar,
 .userFilters,
-.userSearch,
-.pager {
+.userSearch {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -257,7 +256,6 @@
 }
 
 .empty,
-.pager,
 .userToolbar {
   margin: 0;
   padding: 12px 20px;
@@ -265,10 +263,6 @@
 
 .empty {
   color: var(--color-muted);
-}
-
-.pager {
-  border-top: 1px solid var(--color-border-soft);
 }
 
 .userToolbar {

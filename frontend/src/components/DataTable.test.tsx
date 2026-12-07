@@ -96,8 +96,8 @@ describe('DataTable', () => {
       />,
     )
     expect(screen.getByText('Показано 2 из 146')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'В начало' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Дальше' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Первая страница' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Следующая страница' })).toBeEnabled()
   })
 
   it('renders a dash when total is null', () => {
@@ -121,8 +121,8 @@ describe('DataTable', () => {
         onLimitChange={(value) => sizes.push(value)}
       />,
     )
-    expect(screen.queryByRole('button', { name: 'Дальше' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'В начало' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Следующая страница' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Первая страница' })).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('На странице'), { target: { value: '50' } })
     expect(sizes).toEqual([50])
   })

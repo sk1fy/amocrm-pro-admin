@@ -12,6 +12,68 @@ const productCode = process.env.E2E_MANAGER_PRODUCT_CODE ?? ''
 const phase = process.env.E2E_MANAGER_INSTALLATIONS_PHASE
 const path = '/api/v1/managers/installations'
 
+test('refreshes the installations snapshot in place and preserves filters', async ({ page }) => {
+  test.skip(!managersFrontend, 'requires the Managers frontend URL')
+  const requests: URLSearchParams[] = []
+  let snapshot = 1
+  let releaseRefresh = () => {}
+  const pendingRefresh = new Promise<void>((resolve) => {
+    releaseRefresh = resolve
+  })
+  await page.route('**/api/v1/managers/me', (route) =>
+    route.fulfill({
+      json: {
+        id: '0bf87452-f1a3-44ac-a267-394e311ef5ef',
+        email: 'manager@example.invalid',
+        name: 'Менеджер',
+        grants: ['clients.read', 'catalog.manage'],
+      },
+    }),
+  )
+  await page.route('**/api/v1/managers/installations?**', async (route) => {
+    requests.push(new URL(route.request().url()).searchParams)
+    const number = snapshot
+    if (number === 2) await pendingRefresh
+    const snapshotAt = `2026-12-06T12:0${number}:00Z`
+    await route.fulfill({
+      json: {
+        items: [],
+        next_cursor: null,
+        snapshot_at: snapshotAt,
+        summary: { total: 0, reviewed: 0, unreviewed: 0 },
+        sources: [{ backend: 'platform', status: 'available', observed_at: snapshotAt }],
+      },
+    })
+  })
+  const params = 'section=installations&q=fixture&review=reviewed&cursor=fixture-cursor&page=2'
+  await page.goto(new URL('/managers?' + params, managersFrontend).href)
+  const refresh = page.getByRole('button', { name: 'Обновить установки' })
+  const settings = page.getByRole('button', { name: 'Настройка сделок' })
+  await expect(refresh).toBeEnabled()
+  await expect(settings).toBeVisible()
+  expect(requests[0].get('page')).toBe('2')
+  let documentLoads = 0
+  page.on('load', () => {
+    documentLoads++
+  })
+
+  snapshot = 2
+  await refresh.click()
+  await expect(refresh).toBeDisabled()
+  await expect(page.getByText('Загружаем установки…')).toBeVisible()
+  releaseRefresh()
+  await expect(page.locator('time[datetime="2026-12-06T12:02:00Z"]')).toBeVisible()
+  await expect(page).not.toHaveURL(/cursor=|page=/)
+  expect(requests.at(-1)?.get('q')).toBe('fixture')
+  expect(requests.at(-1)?.get('review')).toBe('reviewed')
+  expect(requests.at(-1)?.has('cursor')).toBe(false)
+
+  snapshot = 3
+  await refresh.click()
+  await expect(page.locator('time[datetime="2026-12-06T12:03:00Z"]')).toBeVisible()
+  expect(documentLoads).toBe(0)
+})
+
 test('the unspecified client status explains where to set it', async ({ page }) => {
   test.skip(!managersFrontend, 'requires the Managers frontend URL')
   const timestamp = '2026-12-06T12:00:00Z'

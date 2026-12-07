@@ -37,12 +37,13 @@ const unknownListHints: Record<string, string> = {
   internal_error: 'Core не смог прочитать список. Подробности в журнале worker.',
 }
 
-function UsersTable({ users }: { users: CrmUser[] }) {
+function UsersTable({ users, backend }: { users: CrmUser[]; backend: string }) {
   if (users.length === 0) {
     return <EmptyState title="В аккаунте нет пользователей" />
   }
   return (
     <DataTable
+      paginationKey={'crm_users_' + backend}
       rows={users}
       rowKey={(user) => String(user.id)}
       columns={[
@@ -126,7 +127,7 @@ function CrmUsersCard({
         </p>
       ) : null}
       {known && data.users ? (
-        <UsersTable users={data.users} />
+        <UsersTable users={data.users} backend={backend} />
       ) : (
         <div className={`${page.card} ${styles.unknown}`} role="status">
           <strong>Список пользователей неизвестен</strong>

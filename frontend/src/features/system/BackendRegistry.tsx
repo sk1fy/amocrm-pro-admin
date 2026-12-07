@@ -114,6 +114,7 @@ export function BackendRegistry({ items }: { items: BackendRegistryEntry[] }) {
   return (
     <>
       <DataTable
+        paginationKey="backends"
         rows={items}
         rowKey={(entry) => entry.backend}
         onRowClick={(entry) => setSelected(entry)}

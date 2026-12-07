@@ -519,6 +519,15 @@ func validManagerAccountDTO(
 			len(model.Items) > min(limit, model.Summary.Total) {
 			return false
 		}
+		if query.Has("page") {
+			page, _ := strconv.Atoi(query.Get("page"))
+			start := (page - 1) * limit
+			if !query.Has("cursor") || start >= model.Summary.Total ||
+				len(model.Items) != min(limit, model.Summary.Total-start) ||
+				(cursorErr == nil) != (start+limit < model.Summary.Total) {
+				return false
+			}
+		}
 		seen := make(map[uuid.UUID]bool, len(model.Items))
 		for _, account := range model.Items {
 			if account.AccountId == uuid.Nil || seen[account.AccountId] {

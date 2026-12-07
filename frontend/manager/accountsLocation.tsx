@@ -40,10 +40,15 @@ export function accountSearch(search: string, id: string, tab: AccountTab = 'wid
     params.delete('widget_cursor')
     params.delete('users_filter')
     params.delete('users_q')
+    params.delete('users_page')
+    params.delete('users_limit')
     params.delete('market_account_cursor')
+    params.delete('market_account_page')
     params.delete('market_account_presence')
     params.delete('market_account_revision')
     params.delete('market_account_as_of')
+    params.delete('history_cursor')
+    params.delete('history_page')
   }
   params.delete('product')
   params.delete('product_new')
@@ -62,6 +67,7 @@ export function getAccountMarketSnapshot(params: URLSearchParams) {
 export function latestAccountMarketSearch(search: string) {
   const params = new URLSearchParams(search)
   params.delete('market_account_cursor')
+  params.delete('market_account_page')
   params.delete('market_account_revision')
   params.delete('market_account_as_of')
   return params.toString()
@@ -78,10 +84,15 @@ export function listSearch(search: string, section?: string) {
     params.delete('account')
     params.delete('users_filter')
     params.delete('users_q')
+    params.delete('users_page')
+    params.delete('users_limit')
     params.delete('market_account_cursor')
+    params.delete('market_account_page')
     params.delete('market_account_presence')
     params.delete('market_account_revision')
     params.delete('market_account_as_of')
+    params.delete('history_cursor')
+    params.delete('history_page')
   }
   params.delete('product')
   params.delete('product_new')
@@ -141,6 +152,7 @@ const accountFilters = [
   'sort',
   'limit',
   'cursor',
+  'page',
   'portrait',
 ] as const
 type Filter = (typeof accountFilters)[number]
@@ -243,6 +255,7 @@ export function getAccountSearch(search: string, managerId?: string) {
 
 export function updateAccountSearch(search: string, updates: Updates, managerId?: string) {
   const params = new URLSearchParams(search)
+  if (updates.cursor === null) params.delete('clients_page')
   for (const key of accountFilters) {
     const value = updates[key]
     if (value === undefined) continue

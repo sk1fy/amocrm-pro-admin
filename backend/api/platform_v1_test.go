@@ -13,7 +13,7 @@ import (
 )
 
 func TestPinnedPlatformContract(t *testing.T) {
-	const wantHash = "160e02519ba0c20cacdca997486ac1fb703e152132f4d71efcdeeb3b6f3d9704"
+	const wantHash = "5c00843a30745f9d866686fa1f8fef1aa9bf02a6f5efdebb796f1d5860063ad3"
 	body, err := os.ReadFile("platform-v1-openapi.yaml")
 	if err != nil {
 		t.Fatal(err)
