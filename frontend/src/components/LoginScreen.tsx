@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { BrandLogo } from './BrandLogo'
 import styles from './LoginScreen.module.css'
 
@@ -74,6 +74,8 @@ export function LoginForm({
   onLogin,
 }: LoginFormProps) {
   const [showPassword, setShowPassword] = useState(false)
+  const rememberLabelId = useId()
+  const rememberHintId = useId()
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -152,8 +154,22 @@ export function LoginForm({
         </div>
         {allowRememberDevice ? (
           <label className={styles.rememberDevice}>
-            <input type="checkbox" name="remember_device" disabled={pending} />
-            Запомнить устройство
+            <span className={styles.rememberCopy}>
+              <span id={rememberLabelId}>Запомнить устройство</span>
+              <span id={rememberHintId} className={styles.rememberHint}>
+                Сохранить вход с этого устройства
+              </span>
+            </span>
+            <span className={styles.rememberSwitch}>
+              <input
+                type="checkbox"
+                name="remember_device"
+                aria-labelledby={rememberLabelId}
+                aria-describedby={rememberHintId}
+                disabled={pending}
+              />
+              <span className={styles.rememberTrack} aria-hidden="true" />
+            </span>
           </label>
         ) : null}
         <button type="submit" className={styles.submit} disabled={pending}>
