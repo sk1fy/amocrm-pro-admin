@@ -20,6 +20,7 @@ const (
 	kindProfile                  commandKind = "account.profile"
 	kindPortrait                 commandKind = "account.portrait"
 	kindAuditDate                commandKind = "account.portrait_audit_date"
+	kindDeletePipelineReport     commandKind = "pipeline_report.delete"
 	kindRefresh                  commandKind = "account.refresh"
 	kindRenewal                  commandKind = "account.renewal"
 	kindTemplate                 commandKind = "portrait.template"
@@ -50,6 +51,8 @@ func (kind commandKind) policy() commandPolicy {
 		return commandPolicy{grant: auth.GrantClientsWrite, target: "installation", bound: true, version: true, async: kind == kindRetryDeal}
 	case kindProfile, kindPortrait, kindAuditDate:
 		return commandPolicy{grant: auth.GrantClientsWrite, target: "account", bound: true, version: true}
+	case kindDeletePipelineReport:
+		return commandPolicy{grant: auth.GrantPipelineReportDelete, target: "account", bound: true}
 	case kindRefresh:
 		return commandPolicy{grant: auth.GrantClientsWrite, target: "account", bound: true, async: true}
 	case kindSubscription:

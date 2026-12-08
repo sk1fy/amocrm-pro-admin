@@ -974,6 +974,7 @@ export function ManagerAccountCard({
               navigate={navigate}
               timeZone={account.time_zone}
               canWrite={canWrite}
+              canDeleteReports={grants.includes('clients.reports.delete')}
               {...actions}
             />
           ) : null}

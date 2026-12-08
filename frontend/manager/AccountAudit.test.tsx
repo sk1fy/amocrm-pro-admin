@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useState } from 'react'
 import { AccountAudit } from './AccountAudit'
 import { AccountCommands } from './accountCommands'
@@ -54,10 +54,10 @@ const calls = {
   },
 }
 
-function renderAudit(canWrite: boolean) {
+function renderAudit(canWrite: boolean, searchAtOpen = initial, canDeleteReports = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   function Page() {
-    const [search, navigate] = useState(initial)
+    const [search, navigate] = useState(searchAtOpen)
     if (!isAccountId(account)) throw new Error('invalid fixture account')
     return (
       <AccountAudit
@@ -67,6 +67,7 @@ function renderAudit(canWrite: boolean) {
         navigate={navigate}
         timeZone="Europe/Moscow"
         canWrite={canWrite}
+        canDeleteReports={canDeleteReports}
         onExpired={vi.fn()}
         onForbidden={vi.fn()}
       />
@@ -80,6 +81,15 @@ function renderAudit(canWrite: boolean) {
     </QueryClientProvider>,
   )
 }
+
+beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '')
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.removeAttribute('open')
+  }
+})
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -142,4 +152,85 @@ it('sends the selected period in the write command and renders the confirmed rep
     ).toBe(true),
   )
   expect(await screen.findByText('Данные загружены.')).toBeVisible()
+})
+
+const november = {
+  from: '2026-11-01',
+  to: '2026-11-30',
+  revision: '661cf98b-8df1-42cc-beb4-443745c9a1c6',
+  observed_at: '2026-12-08T10:00:00.654321Z',
+}
+const october = {
+  from: '2026-10-01',
+  to: '2026-10-31',
+  revision: '661cf98b-8df1-42cc-beb4-443745c9a1c7',
+  observed_at: '2026-11-03T09:00:00Z',
+}
+
+it('opens the latest saved period from a fresh session and switches periods without collecting', async () => {
+  const fetch = vi.fn(async (input: string, _init?: RequestInit) => {
+    if (input.endsWith('/pipeline-reports')) return Response.json({ items: [november, october] })
+    return Response.json(input.endsWith('/call-report') ? calls : report)
+  })
+  vi.stubGlobal('fetch', fetch)
+  renderAudit(true, 'tab=audit')
+  expect(await screen.findByDisplayValue(november.from)).toBeVisible()
+  expect(await screen.findByRole('table', { name: 'Воронка' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранённые отчёты' }))
+  const drawer = screen.getByRole('dialog')
+  expect(within(drawer).queryByRole('button', { name: /Удалить/ })).toBeNull()
+  fireEvent.click(within(drawer).getByRole('button', { name: /31\.10\.2026/ }))
+  expect(await screen.findByDisplayValue(october.from)).toBeVisible()
+  expect(fetch.mock.calls.some(([path]) => path.includes('from=2026-10-01&to=2026-10-31'))).toBe(
+    true,
+  )
+  expect(fetch.mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true)
+})
+
+it('shows real pipeline stages with dashes when no report has been collected', async () => {
+  vi.stubGlobal('fetch', async (input: string) => {
+    if (input.endsWith('/pipeline-reports')) return Response.json({ items: [] })
+    if (input.endsWith('/pipeline-catalog'))
+      return Response.json({
+        pipelines: [
+          { id: '21', name: 'Квалификация', stages: [{ id: '142', name: 'Успех', kind: 'won' }] },
+        ],
+      })
+    return Response.json(input.endsWith('/call-report') ? calls : { state: 'unknown' })
+  })
+  renderAudit(true, 'tab=audit')
+  const table = await screen.findByRole('table', { name: 'Квалификация' })
+  expect(within(table).getByRole('rowheader', { name: 'Успех' })).toBeVisible()
+  expect(
+    within(table)
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent),
+  ).toEqual(Array(8).fill('—'))
+})
+
+it('requires confirmation, sends the exact revision and switches to the next saved report', async () => {
+  let deleted = false
+  const fetch = vi.fn(async (input: string, init?: RequestInit) => {
+    if (input.endsWith('/pipeline-reports/delete') && init?.method === 'POST') {
+      deleted = true
+      return new Response(null, { status: 204 })
+    }
+    if (input.endsWith('/pipeline-reports'))
+      return Response.json({ items: deleted ? [october] : [november, october] })
+    return Response.json(input.endsWith('/call-report') ? calls : report)
+  })
+  vi.stubGlobal('fetch', fetch)
+  renderAudit(false, initial, true)
+  expect(await screen.findByRole('table', { name: 'Воронка' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранённые отчёты' }))
+  const drawer = screen.getByRole('dialog')
+  fireEvent.click(
+    await within(drawer).findByRole('button', { name: /Удалить отчёт за .*30\.11\.2026/ }),
+  )
+  expect(deleted).toBe(false)
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Подтвердить удаление' }))
+  expect(await screen.findByDisplayValue(october.from)).toBeVisible()
+  const sent = fetch.mock.calls.find(([path]) => path.endsWith('/pipeline-reports/delete'))
+  expect(JSON.parse(String(sent?.[1]?.body))).toEqual(november)
+  expect(new Headers(sent?.[1]?.headers).get('Idempotency-Key')).toMatch(/^[a-f0-9-]{36}$/)
 })

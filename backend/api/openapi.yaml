@@ -1373,6 +1373,81 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ErrorEnvelope'}
         '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+  /api/v1/managers/accounts/{id}/pipeline-reports:
+    get:
+      operationId: listSavedPipelineReportsForManagers
+      tags: [Managers]
+      x-manager-grant: clients.read
+      security: [{managerSession: []}]
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: cursor, in: query, schema: {type: string, minLength: 1, maxLength: 200}}
+      responses:
+        '200':
+          description: Данные аудита аккаунта.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SavedPipelineReports'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+  /api/v1/managers/accounts/{id}/pipeline-catalog:
+    get:
+      operationId: getPipelineCatalogForManagers
+      tags: [Managers]
+      x-manager-grant: clients.read
+      security: [{managerSession: []}]
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      responses:
+        '200':
+          description: Данные аудита аккаунта.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PipelineCatalog'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+  /api/v1/managers/accounts/{id}/pipeline-reports/delete:
+    post:
+      operationId: deleteSavedPipelineReportForManagers
+      tags: [Managers]
+      x-manager-grant: clients.reports.delete
+      security: [{managerSession: []}]
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - {$ref: '#/components/parameters/RequestedWith'}
+      - {$ref: '#/components/parameters/ManagerOrigin'}
+      - {$ref: '#/components/parameters/ManagerIdempotencyKey'}
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SavedPipelineReport'}
+      responses:
+        '202':
+          description: The operation outcome is being reconciled.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerOperation'}
+        '204': {description: Сохранённый отчёт удалён.}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: Отчёт изменился или обновляется.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
   /api/v1/managers/accounts/{id}/pipeline-report:
     get:
       operationId: getAccountPipelineReportForManagers
@@ -5160,6 +5235,51 @@ components:
       properties:
         widget: {$ref: '#/components/schemas/ManagerMarketWidget'}
         observation: {$ref: '#/components/schemas/ManagerMarketObservation'}
+    SavedPipelineReport:
+      type: object
+      additionalProperties: false
+      required: [from, to, observed_at, revision]
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        observed_at: {type: string, format: date-time}
+        revision: {type: string, format: uuid}
+    SavedPipelineReports:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 25
+          items: {$ref: '#/components/schemas/SavedPipelineReport'}
+        next_cursor: {type: string, maxLength: 200}
+    PipelineCatalog:
+      type: object
+      additionalProperties: false
+      required: [pipelines]
+      properties:
+        pipelines:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, stages]
+            properties:
+              id: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+              name: {type: string, minLength: 1, maxLength: 500}
+              stages:
+                type: array
+                maxItems: 100
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [id, name, kind]
+                  properties:
+                    id: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+                    name: {type: string, minLength: 1, maxLength: 500}
+                    kind: {type: string, enum: [open, won, lost]}
     PipelinePeriod:
       type: object
       additionalProperties: false
@@ -5799,6 +5919,7 @@ components:
       - catalog.read
       - clients.read
       - clients.renew
+      - clients.reports.delete
       - clients.write
       - configuration.manage
       - feed.read
@@ -6671,7 +6792,7 @@ components:
           uniqueItems: true
           items:
             type: string
-            enum: [catalog.manage, catalog.read, clients.read, clients.renew, clients.write, configuration.manage, feed.read, identity.manage, security.audit.read, staff.manage, stats.read]
+            enum: [catalog.manage, catalog.read, clients.read, clients.renew, clients.reports.delete, clients.write, configuration.manage, feed.read, identity.manage, security.audit.read, staff.manage, stats.read]
     Me:
       type: object
       additionalProperties: false

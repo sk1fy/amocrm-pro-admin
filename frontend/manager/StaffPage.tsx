@@ -45,6 +45,7 @@ function querySearch(search: string) {
 const grantNames: Record<string, string> = {
   'clients.read': 'Просмотр клиентов',
   'clients.write': 'Изменение клиентов',
+  'clients.reports.delete': 'Удаление отчётов по воронкам',
   'clients.renew': 'Продление доступа',
   'catalog.read': 'Доступ к виджетам',
   'catalog.manage': 'Управление виджетами',
@@ -56,7 +57,11 @@ const grantNames: Record<string, string> = {
   'stats.read': 'Метрики виджетов',
 }
 const grantGroups = [
-  { id: 'clients', label: 'Клиенты', grants: ['clients.read', 'clients.write'] },
+  {
+    id: 'clients',
+    label: 'Клиенты',
+    grants: ['clients.read', 'clients.write', 'clients.reports.delete'],
+  },
   { id: 'renewal', label: 'Продление', grants: ['clients.renew'] },
   { id: 'feed', label: 'Лента и метрики', grants: ['feed.read', 'stats.read'] },
   {
@@ -76,6 +81,7 @@ const groupedGrants = new Set(grantGroups.flatMap((group) => group.grants))
 const groupLabels: Record<string, string> = {
   'clients.read': 'Просмотр',
   'clients.write': 'Изменение',
+  'clients.reports.delete': 'Удаление отчётов по воронкам',
   'clients.renew': 'Доступ',
   'catalog.read': 'Виджеты',
   'security.audit.read': 'Просмотр аудита',
@@ -97,12 +103,14 @@ function Grants({
   onChange,
   disabled,
   own,
+  canManageReportDelete = false,
 }: {
   catalog: string[]
   selected: string[]
   onChange: (value: string[]) => void
   disabled?: boolean
   own?: string[]
+  canManageReportDelete?: boolean
 }) {
   return (
     <fieldset disabled={disabled} className={staffStyles.grants}>
@@ -124,7 +132,10 @@ function Grants({
                   role="switch"
                   className={staffStyles.switch}
                   checked={selected.includes(grant)}
-                  disabled={own !== undefined && !own.includes(grant)}
+                  disabled={
+                    (own !== undefined && !own.includes(grant)) ||
+                    (grant === 'clients.reports.delete' && !canManageReportDelete)
+                  }
                   onChange={(event) =>
                     onChange(toggleGrant(selected, grant, event.currentTarget.checked))
                   }
@@ -386,6 +397,7 @@ function StaffEditor({ staff, catalog, props }: { staff: Staff; catalog: string[
           onChange={change}
           disabled={command.busy}
           own={staff.id === props.managerId ? props.grants : undefined}
+          canManageReportDelete={props.grants.includes('clients.reports.delete')}
         />
         <p className={styles.meta}>Сохранение прав завершает менеджерские сеансы сотрудника.</p>
         <button data-variant="primary" disabled={!draft || command.busy || conflict}>
@@ -624,6 +636,7 @@ function InviteDialog({
                   selected={grants}
                   onChange={setGrants}
                   disabled={fieldsLocked}
+                  canManageReportDelete={props.grants.includes('clients.reports.delete')}
                 />
               </div>
             </section>

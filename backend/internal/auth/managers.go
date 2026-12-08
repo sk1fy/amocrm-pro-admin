@@ -23,22 +23,23 @@ const (
 type ManagerGrant string
 
 const (
-	GrantCatalogManage       ManagerGrant = "catalog.manage"
-	GrantCatalogRead         ManagerGrant = "catalog.read"
-	GrantClientsRead         ManagerGrant = "clients.read"
-	GrantClientsRenew        ManagerGrant = "clients.renew"
-	GrantClientsWrite        ManagerGrant = "clients.write"
-	GrantConfigurationManage ManagerGrant = "configuration.manage"
-	GrantFeedRead            ManagerGrant = "feed.read"
-	GrantIdentityManage      ManagerGrant = "identity.manage"
-	GrantSecurityAuditRead   ManagerGrant = "security.audit.read"
-	GrantStaffManage         ManagerGrant = "staff.manage"
-	GrantStatsRead           ManagerGrant = "stats.read"
+	GrantCatalogManage        ManagerGrant = "catalog.manage"
+	GrantCatalogRead          ManagerGrant = "catalog.read"
+	GrantClientsRead          ManagerGrant = "clients.read"
+	GrantClientsRenew         ManagerGrant = "clients.renew"
+	GrantPipelineReportDelete ManagerGrant = "clients.reports.delete"
+	GrantClientsWrite         ManagerGrant = "clients.write"
+	GrantConfigurationManage  ManagerGrant = "configuration.manage"
+	GrantFeedRead             ManagerGrant = "feed.read"
+	GrantIdentityManage       ManagerGrant = "identity.manage"
+	GrantSecurityAuditRead    ManagerGrant = "security.audit.read"
+	GrantStaffManage          ManagerGrant = "staff.manage"
+	GrantStatsRead            ManagerGrant = "stats.read"
 )
 
 func ManagerAdminGrants() []ManagerGrant {
 	return []ManagerGrant{
-		GrantCatalogManage, GrantCatalogRead, GrantClientsRead, GrantClientsRenew, GrantClientsWrite,
+		GrantCatalogManage, GrantCatalogRead, GrantClientsRead, GrantClientsRenew, GrantPipelineReportDelete, GrantClientsWrite,
 		GrantConfigurationManage, GrantFeedRead, GrantIdentityManage,
 		GrantSecurityAuditRead, GrantStaffManage, GrantStatsRead,
 	}

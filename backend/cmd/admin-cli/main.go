@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	usage = "usage: admin-cli employee <create|set-role|disable|revoke-sessions|bootstrap-manager> --email EMAIL [--name NAME --role ROLE --password-stdin --actor EMAIL]\n" +
+	usage = "usage: admin-cli employee <create|set-role|disable|revoke-sessions|bootstrap-manager|grant-pipeline-report-delete> --email EMAIL [--name NAME --role ROLE --password-stdin --actor EMAIL]\n" +
 		"       admin-cli prune [--audit-before DATE] [--operations-before DATE] [--sessions-before DATE] [--confirm]\n" +
 		"       admin-cli amo-market-policy --actor EMAIL --confirm < reviewed-catalog.json"
 	minPasswordLength = 8
@@ -137,7 +137,7 @@ func execute(
 	output io.Writer,
 ) error {
 	switch cmd.Action {
-	case "bootstrap-manager":
+	case "bootstrap-manager", "grant-pipeline-report-delete":
 		event := audit.Event{ActorEmail: cmd.Actor}
 		if cmd.Actor != "" {
 			actor, err := store.GetByEmail(ctx, cmd.Actor)
@@ -147,7 +147,11 @@ func execute(
 			event.EmployeeID = &actor.ID
 		}
 		access := employees.NewAccess(store, sessions, audits)
-		if err := access.BootstrapManager(ctx, cmd.Email, event); err != nil {
+		apply := access.BootstrapManager
+		if cmd.Action == "grant-pipeline-report-delete" {
+			apply = access.GrantPipelineReportDelete
+		}
+		if err := apply(ctx, cmd.Email, event); err != nil {
 			return err
 		}
 		return json.NewEncoder(output).Encode(map[string]any{"ok": true, "email": cmd.Email})
@@ -277,7 +281,7 @@ func parseCommand(args []string, input io.Reader) (command, error) {
 		if !rbac.ValidRole(cmd.Role) || cmd.PasswordStdin {
 			return command{}, errors.New("set-role requires --email --role")
 		}
-	case "disable", "revoke-sessions", "bootstrap-manager":
+	case "disable", "revoke-sessions", "bootstrap-manager", "grant-pipeline-report-delete":
 		if cmd.PasswordStdin || cmd.Role != "" {
 			return command{}, errUsage
 		}

@@ -190,6 +190,17 @@ dc --profile tools run --rm admin-cli employee bootstrap-manager \
 для восстановления. Последнего manager admin нельзя удалить или лишить
 права администрирования без замены.
 
+Чтобы выдать существующему менеджеру право удалять сохранённые отчёты по
+воронкам, проверьте наличие у него `clients.read` и выполните команду.
+
+```sh
+dc --profile tools run --rm admin-cli employee grant-pipeline-report-delete \
+  --email authorized-manager@example.invalid
+```
+
+При первой выдаче действующие менеджерские сессии этого сотрудника
+отзываются. Сотрудник получит новое право при следующем входе.
+
 ## 7. Примените миграции и выполните безопасный откат
 
 Сделайте backup перед обновлением. API проверяет `EnsureCurrent` и
