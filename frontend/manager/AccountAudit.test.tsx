@@ -54,8 +54,20 @@ const calls = {
   },
 }
 
+const catalog = { pipelines: report.value.pipelines }
+
+function auditResponse(input: string) {
+  if (input.endsWith('/pipeline-catalog')) return Response.json(catalog)
+  if (input.endsWith('/call-report')) return Response.json(calls)
+  return Response.json(report)
+}
+
 function renderAudit(canWrite: boolean, searchAtOpen = initial, canDeleteReports = false) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const client = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, refetchOnMount: false, refetchOnWindowFocus: false },
+    },
+  })
   function Page() {
     const [search, navigate] = useState(searchAtOpen)
     if (!isAccountId(account)) throw new Error('invalid fixture account')
@@ -94,9 +106,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 it('shows calls, successful deals and both pipeline totals in the same audit', async () => {
-  const fetch = vi.fn(async (input: string) =>
-    Response.json(input.includes('/call-report') ? calls : report),
-  )
+  const fetch = vi.fn(async (input: string) => auditResponse(input))
   vi.stubGlobal('fetch', fetch)
   renderAudit(true)
   expect(await screen.findByText('В среднем в месяц')).toBeVisible()
@@ -113,9 +123,7 @@ it('shows calls, successful deals and both pipeline totals in the same audit', a
 })
 
 it('lets a read-only manager look up another saved period without collecting data', async () => {
-  const fetch = vi.fn(async (input: string, _init?: RequestInit) =>
-    Response.json(input.includes('/call-report') ? calls : report),
-  )
+  const fetch = vi.fn(async (input: string, _init?: RequestInit) => auditResponse(input))
   vi.stubGlobal('fetch', fetch)
   renderAudit(false)
   expect(await screen.findByRole('table', { name: 'Воронка' })).toBeVisible()
@@ -135,7 +143,7 @@ it('sends the selected period in the write command and renders the confirmed rep
         { status: 202 },
       )
     }
-    return Response.json(input.includes('/call-report') ? calls : report)
+    return auditResponse(input)
   })
   vi.stubGlobal('fetch', fetch)
   renderAudit(true)
@@ -170,17 +178,28 @@ const october = {
 it('opens the latest saved period from a fresh session and switches periods without collecting', async () => {
   const fetch = vi.fn(async (input: string, _init?: RequestInit) => {
     if (input.endsWith('/pipeline-reports')) return Response.json({ items: [november, october] })
-    if (input.endsWith('/call-report')) return Response.json(calls)
+    if (input.endsWith('/call-report') || input.endsWith('/pipeline-catalog'))
+      return auditResponse(input)
     const query = new URL(input, 'https://test.invalid').searchParams
     if ([...query.keys()].sort().join(',') !== 'from,to') {
       return Response.json({ error: { code: 'validation_failed' } }, { status: 400 })
     }
-    return Response.json(report)
+    return Response.json({
+      ...report,
+      value: {
+        ...report.value,
+        pipelines: [
+          ...report.value.pipelines,
+          { ...report.value.pipelines[0], id: '99', name: 'Архивная воронка' },
+        ],
+      },
+    })
   })
   vi.stubGlobal('fetch', fetch)
   renderAudit(true, 'tab=audit')
   expect(await screen.findByDisplayValue(november.from)).toBeVisible()
   expect(await screen.findByRole('table', { name: 'Воронка' })).toBeVisible()
+  expect(screen.queryByRole('table', { name: 'Архивная воронка' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Сохранённые отчёты' }))
   const drawer = screen.getByRole('dialog')
   expect(within(drawer).queryByRole('button', { name: /Удалить/ })).toBeNull()
@@ -188,6 +207,9 @@ it('opens the latest saved period from a fresh session and switches periods with
   expect(await screen.findByDisplayValue(october.from)).toBeVisible()
   expect(fetch.mock.calls.some(([path]) => path.includes('from=2026-10-01&to=2026-10-31'))).toBe(
     true,
+  )
+  await waitFor(() =>
+    expect(fetch.mock.calls.filter(([path]) => path.endsWith('/pipeline-catalog'))).toHaveLength(2),
   )
   expect(fetch.mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true)
 })
@@ -222,7 +244,7 @@ it('requires confirmation, sends the exact revision and switches to the next sav
     }
     if (input.endsWith('/pipeline-reports'))
       return Response.json({ items: deleted ? [october] : [november, october] })
-    return Response.json(input.endsWith('/call-report') ? calls : report)
+    return auditResponse(input)
   })
   vi.stubGlobal('fetch', fetch)
   renderAudit(false, initial, true)
