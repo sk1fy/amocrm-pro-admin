@@ -20,23 +20,27 @@ var (
 	ManagerInvitationAccept    = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/invitations/accept"}
 	ManagerSecurityAudit       = Route{Method: http.MethodGet, Path: ManagerPrefix + "/security/audit"}
 
-	ManagerLogin                       = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/login"}
-	ManagerActivity                    = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/activity"}
-	ManagerLogout                      = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/logout"}
-	ManagerOperation                   = Route{Method: http.MethodGet, Path: ManagerPrefix + "/operations/{id}"}
-	ManagerDealRetry                   = Route{Method: http.MethodPost, Path: ManagerPrefix + "/installations/{id}/crm-deal/retry"}
-	ManagerInstallations               = Route{Method: http.MethodGet, Path: ManagerPrefix + "/installations"}
-	ManagerReview                      = Route{Method: http.MethodPut, Path: ManagerPrefix + "/installations/{id}/review"}
-	ManagerFeed                        = Route{Method: http.MethodGet, Path: ManagerPrefix + "/feed"}
-	ManagerAccountHistory              = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/history"}
-	ManagerAccounts                    = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts"}
-	ManagerAccountSearch               = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/search"}
-	ManagerAccount                     = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}"}
-	ManagerAccountProfile              = Route{Method: http.MethodPatch, Path: ManagerPrefix + "/accounts/{id}/profile"}
-	ManagerAccountSubscription         = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/subscription"}
-	ManagerAccountRefresh              = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/refresh"}
-	ManagerAccountCallReport           = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/call-report"}
-	ManagerAccountCallReportRefresh    = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/call-report/refresh"}
+	ManagerLogin                    = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/login"}
+	ManagerActivity                 = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/activity"}
+	ManagerLogout                   = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/logout"}
+	ManagerOperation                = Route{Method: http.MethodGet, Path: ManagerPrefix + "/operations/{id}"}
+	ManagerDealRetry                = Route{Method: http.MethodPost, Path: ManagerPrefix + "/installations/{id}/crm-deal/retry"}
+	ManagerInstallations            = Route{Method: http.MethodGet, Path: ManagerPrefix + "/installations"}
+	ManagerReview                   = Route{Method: http.MethodPut, Path: ManagerPrefix + "/installations/{id}/review"}
+	ManagerFeed                     = Route{Method: http.MethodGet, Path: ManagerPrefix + "/feed"}
+	ManagerAccountHistory           = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/history"}
+	ManagerAccounts                 = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts"}
+	ManagerAccountSearch            = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/search"}
+	ManagerAccount                  = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}"}
+	ManagerAccountProfile           = Route{Method: http.MethodPatch, Path: ManagerPrefix + "/accounts/{id}/profile"}
+	ManagerAccountSubscription      = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/subscription"}
+	ManagerAccountRefresh           = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/refresh"}
+	ManagerAccountCallReport        = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/call-report"}
+	ManagerAccountCallReportRefresh = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/call-report/refresh"}
+
+	ManagerAccountPipelineReport        = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/pipeline-report"}
+	ManagerAccountPipelineReportRefresh = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/pipeline-report/refresh"}
+
 	ManagerAccountLicenseHistory       = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/license-history"}
 	ManagerMarketSettings              = Route{Method: http.MethodGet, Path: ManagerPrefix + "/amo-market/settings"}
 	ManagerMarketSettingsSet           = Route{Method: http.MethodPut, Path: ManagerPrefix + "/amo-market/settings"}
@@ -128,7 +132,7 @@ var (
 		ManagerAccountProfile,
 		ManagerAccountSubscription,
 		ManagerAccountRefresh,
-		ManagerAccountCallReport, ManagerAccountCallReportRefresh,
+		ManagerAccountCallReport, ManagerAccountCallReportRefresh, ManagerAccountPipelineReport, ManagerAccountPipelineReportRefresh,
 		ManagerAccountLicenseHistory,
 		ManagerAccountWidgets,
 		ManagerMarketCatalog, ManagerMarketCategoryChange, ManagerMarketPreferencesSet, ManagerMarketAccounts, ManagerMarketAccountWidgets, ManagerMarketSettings, ManagerMarketSettingsSet,

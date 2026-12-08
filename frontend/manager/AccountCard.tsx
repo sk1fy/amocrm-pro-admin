@@ -31,6 +31,7 @@ import {
   type AccountActions,
 } from './AccountOverview'
 import { AccountPortrait } from './AccountPortrait'
+import { AccountAudit } from './AccountAudit'
 import { invalidateAccountListCursor, useInvalidAccountListCursor } from './accountListCursors'
 import { accountsKey, ReadFailure, useAccountAccessError, type AccountAccess } from './AccountsPage'
 import {
@@ -961,6 +962,18 @@ export function ManagerAccountCard({
                   (capability) => capability.action === 'account.renewal' && capability.allowed,
                 )
               }
+              {...actions}
+            />
+          ) : null}
+          {selected.tab === 'audit' ? (
+            <AccountAudit
+              key={selected.id}
+              account={selected.id}
+              scope={scope}
+              search={search}
+              navigate={navigate}
+              timeZone={account.time_zone}
+              canWrite={canWrite}
               {...actions}
             />
           ) : null}

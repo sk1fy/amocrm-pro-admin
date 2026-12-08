@@ -6,6 +6,7 @@ import { readPortraitFilter, storePortraitFilter } from './portraitFilterStorage
 export const accountTabs = {
   widgets: 'Наши виджеты',
   portrait: 'Портрет клиента',
+  audit: 'Аудит',
   history: 'История',
   users: 'Пользователи',
   market_widgets: 'Установленные виджеты',
@@ -49,6 +50,8 @@ export function accountSearch(search: string, id: string, tab: AccountTab = 'wid
     params.delete('market_account_as_of')
     params.delete('history_cursor')
     params.delete('history_page')
+    params.delete('audit_from')
+    params.delete('audit_to')
   }
   params.delete('product')
   params.delete('product_new')
@@ -93,6 +96,8 @@ export function listSearch(search: string, section?: string) {
     params.delete('market_account_as_of')
     params.delete('history_cursor')
     params.delete('history_page')
+    params.delete('audit_from')
+    params.delete('audit_to')
   }
   params.delete('product')
   params.delete('product_new')

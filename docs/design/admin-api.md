@@ -409,6 +409,8 @@ Origin кабинета, `X-Requested-With: admin-ui`, UUID в `Idempotency-Key`
 | `GET /accounts/{id}/crm-users` | `clients.read` | Последний полный список пользователей и его свежесть |
 | `GET /accounts/{id}/call-report` | `clients.read` | Последняя полная сводка по звонкам и состояние источника |
 | `POST /accounts/{id}/call-report/refresh` | `clients.write` | `202` и локальный адрес опроса операции |
+| `GET /accounts/{id}/pipeline-report?from=…&to=…` | `clients.read` | Последняя полная статистика за точный период |
+| `POST /accounts/{id}/pipeline-report/refresh` | `clients.write` | Принимает календарные `from`, `to` и возвращает `202` с операцией |
 | `GET /accounts/{id}/portrait` | `clients.read` | Портрет и его `ETag` |
 | `PATCH /accounts/{id}/profile` | `clients.write` | Сохранённый профиль и `ETag` |
 | `PATCH /accounts/{id}/portrait`, `POST /accounts/{id}/portrait/audit-dates` | `clients.write` | Сохранённый портрет и `ETag` |
