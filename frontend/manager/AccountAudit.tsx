@@ -290,9 +290,7 @@ function Pipelines(
   const catalog = useQuery({
     queryKey: ['managers', 'audit', scope, account, 'pipeline-catalog'],
     queryFn: ({ signal }) => getPipelineCatalog(account, signal),
-    enabled: report.isSuccess && report.data.pipelines === undefined,
-    staleTime: 5 * 60_000,
-    refetchOnMount: true,
+    refetchOnMount: 'always',
     retry: false,
   })
   useAccountAccessError(report.error ?? catalog.error, onExpired, onForbidden)
@@ -301,6 +299,9 @@ function Pipelines(
     await Promise.all([
       cache.invalidateQueries({ queryKey: queryKey.slice(0, 5) }),
       cache.invalidateQueries({ queryKey: savedKey }),
+      cache.invalidateQueries({
+        queryKey: ['managers', 'audit', scope, account, 'pipeline-catalog'],
+      }),
     ])
   }
   const command = useAccountCommand(account + ':audit-pipelines', {
@@ -325,7 +326,10 @@ function Pipelines(
     })
   }
   const snapshot = report.data
-  const pipelines = snapshot?.pipelines ?? catalog.data
+  const pipelineReports = new Map(snapshot?.pipelines?.map((pipeline) => [pipeline.id, pipeline]))
+  const catalogPending = !catalog.isFetchedAfterMount && !catalog.isError
+  const activePipelines =
+    !catalogPending && catalog.isSuccess && report.isSuccess ? catalog.data : undefined
   const history = props.history
   const saved = history.data?.pages.flatMap((page) => page.items) ?? []
   const state = command.entry.state
@@ -409,23 +413,30 @@ function Pipelines(
           <p role="status">Обновление выполняется.</p>
         ) : showCommand ? (
           <CommandFeedback command={command} savedLabel="Данные загружены." />
-        ) : report.isPending || catalog.isFetching ? (
+        ) : report.isPending || catalogPending ? (
           <p>Загружаем данные…</p>
         ) : report.isError || snapshot?.state === 'unavailable' ? (
           <p role="alert">Отчёт за этот период недоступен.</p>
         ) : catalog.isError ? (
-          <p role="alert">Не удалось загрузить воронки amoCRM.</p>
+          <p role="alert">Не удалось проверить активные воронки amoCRM.</p>
+        ) : activePipelines?.length === 0 ? (
+          <p>В amoCRM нет активных воронок.</p>
         ) : snapshot?.state === 'stale' ? (
           <p>Показан сохранённый отчёт за этот период.</p>
-        ) : pipelines?.length === 0 ? (
-          <p>В amoCRM нет воронок.</p>
         ) : snapshot?.state === 'unknown' ? (
           <p>Данные за этот период ещё не загружены.</p>
         ) : null}
       </div>
-      {pipelines?.map((pipeline) => (
-        <Pipeline key={pipeline.id} pipeline={pipeline} saved={snapshot?.pipelines !== undefined} />
-      ))}
+      {activePipelines?.map((pipeline) => {
+        const savedPipeline = pipelineReports.get(pipeline.id)
+        return (
+          <Pipeline
+            key={pipeline.id}
+            pipeline={savedPipeline ?? pipeline}
+            saved={!!savedPipeline}
+          />
+        )
+      })}
     </section>
   )
 }
