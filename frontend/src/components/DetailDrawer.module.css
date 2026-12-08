@@ -39,6 +39,36 @@
   font-size: 1.125rem;
 }
 
+.subtitle {
+  margin: 3px 0 0;
+  color: var(--color-menu-text);
+  font-size: 13px;
+}
+
+.head .iconClose {
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-menu-text);
+  font-size: 20px;
+}
+
+.head .iconClose:hover {
+  color: white;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  flex: none;
+  border-top: 1px solid var(--color-border-soft);
+  padding: 12px 1.25rem;
+}
+
+.footer > button {
+  font-weight: 700;
+}
+
 .body {
   min-width: 0;
   align-content: start;

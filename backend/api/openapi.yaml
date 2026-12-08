@@ -1380,7 +1380,7 @@ paths:
       - Managers
       security:
       - managerSession: []
-      summary: Read confirmed license evidence.
+      summary: Read changes to the amoCRM license end date.
       description: Requires clients.read on the manager host.
       x-manager-grant: clients.read
       parameters:
@@ -1418,7 +1418,7 @@ paths:
           format: date
       responses:
         '200':
-          description: Read confirmed license evidence.
+          description: Recorded changes to the amoCRM license end date.
           content:
             application/json:
               schema:
@@ -5533,6 +5533,8 @@ components:
       type: object
       additionalProperties: false
       properties:
+        license_history_count: {type: integer, minimum: 0}
+        license_renewal_channel: {type: string, enum: [direct, partner, unknown]}
         market_reauthorization:
           type: array
           description: Действующие установки, которым нужна переавторизация.
@@ -5725,6 +5727,8 @@ components:
       type: object
       additionalProperties: false
       properties:
+        duration_months: {type: integer, minimum: 1}
+        renewal_channel: {type: string, enum: [direct, partner, unknown]}
         id:
           type: string
           format: uuid

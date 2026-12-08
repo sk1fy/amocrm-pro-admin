@@ -826,6 +826,7 @@ export function ManagerAccountCard({
     queryKey: [...accountsKey, scope, selected.id, 'detail'],
     queryFn: ({ signal }) => getAccount(selected.id, signal),
     retry: false,
+    refetchInterval: 60_000,
   })
   useAccountAccessError(detail.error, onExpired, onForbidden)
   const actions = {
@@ -889,6 +890,7 @@ export function ManagerAccountCard({
       ) : (
         <>
           <AccountOverview
+            scope={scope}
             canRenew={grants.includes('clients.renew')}
             account={account}
             canWrite={canWrite}

@@ -1,0 +1,95 @@
+.historyLink {
+  color: var(--color-link);
+  background: transparent;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.historyLink:hover {
+  text-decoration: underline;
+}
+
+.panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.summary {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.summaryIcon {
+  display: grid;
+  flex: 0 0 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-link);
+  background: var(--color-accent-soft);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.summary p {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 13px;
+}
+
+.summary > div > strong {
+  font-size: 16px;
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: 11px 12px;
+}
+
+.table th {
+  background: var(--color-surface-2);
+  color: var(--color-subtle);
+  font-size: 11px;
+  text-transform: uppercase;
+}
+
+.table td {
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.detectedAgo {
+  display: block;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.empty {
+  margin: 0;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--color-muted);
+}
+
+.more {
+  padding: 12px;
+}

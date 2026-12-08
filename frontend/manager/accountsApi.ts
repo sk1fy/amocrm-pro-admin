@@ -231,6 +231,8 @@ function parseAccount(raw: unknown) {
   const item = record(raw)
   return {
     ...parseAccountSummary(item),
+    licenseHistoryCount: optional(item.license_history_count, (value) => integer(value, 0)),
+    licenseRenewalChannel: parseLicenseRenewalChannel(item.license_renewal_channel),
     crm_users_summary: optional(item.crm_users_summary, (observation) =>
       parseObservation(observation, (raw) => {
         const summary = record(raw)
@@ -318,6 +320,38 @@ export async function getAccount(account: AccountId, signal: AbortSignal) {
   if (item.account_id !== account) invalid()
   assertETag(etag, item.version)
   return item
+}
+
+function parseLicenseRenewalChannel(value: unknown) {
+  return (
+    optional(value, (raw) => listedValue(raw, ['direct', 'partner', 'unknown'] as const)) ??
+    'unknown'
+  )
+}
+
+export async function getAccountLicenseHistory(
+  account: AccountId,
+  cursor: string,
+  signal: AbortSignal,
+) {
+  const search = new URLSearchParams()
+  if (cursor) search.set('cursor', cursor)
+  const { data } = await apiFetchResponse<unknown>(
+    accountPath(account) + '/license-history' + (search.size ? '?' + search : ''),
+    { signal },
+  )
+  return parsePage(data, (value) => {
+    const row = record(value)
+    if (row.account_id !== account) invalid()
+    return {
+      id: uuid(row.id),
+      observedAt: date(row.observed_at),
+      previousUntil: nullable(row.previous_until, date),
+      until: nullable(row.license_until, date),
+      durationMonths: optional(row.duration_months, (value) => integer(value, 1)),
+      channel: parseLicenseRenewalChannel(row.renewal_channel),
+    }
+  })
 }
 
 function parseAccess(raw: unknown, account: AccountId, product: unknown) {

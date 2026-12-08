@@ -32,6 +32,7 @@
 
 ## Текущая часть
 
+- [История срока лицензии amoCRM](manager-license-history.md).
 - [Общая пагинация таблиц и списков](shared-numbered-pagination.md).
 - [Кабинет менеджеров V2. Отчёт по звонкам](manager-release-v2.md).
 - [amoМаркет в кабинете менеджеров](manager-amomarket.md).

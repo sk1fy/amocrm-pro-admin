@@ -138,6 +138,7 @@ test('manager client license and portrait filters survive navigation to a card a
   page,
 }) => {
   test.skip(!frontend, 'requires the Managers frontend URL')
+  await page.clock.setFixedTime(new Date(snapshot))
   let signedIn = true
   let accountReads = 0
   await page.context().route('**/api/v1/managers/**', async (route) => {
@@ -258,7 +259,8 @@ test('manager client license and portrait filters survive navigation to a card a
   const summary = page.getByRole('region', { name: 'Сводка аккаунта' })
   await expect(summary.locator('time[datetime="2026-12-05"]')).toHaveText('05.12.2026')
   await expect(summary.getByText('Расширенный')).toBeVisible()
-  await expect(summary.getByText('Статус лицензии неизвестен')).toBeVisible()
+  await expect(summary.getByText('лицензия истекла')).toBeVisible()
+  await expect(summary.getByText(/истёк 1\sдень назад/)).toBeVisible()
   await page.goBack()
   await expect(page).toHaveURL(filtersURL)
   await page.getByRole('button', { name: 'Портрет', exact: true }).click()

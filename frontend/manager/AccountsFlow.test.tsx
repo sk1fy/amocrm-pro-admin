@@ -590,6 +590,12 @@ it('refreshes account data, users and amoSTART together and shows the confirmed 
       note: null,
       ...(refreshed
         ? {
+            active_users: {
+              state: 'stale',
+              source: 'core.gateway.amocrm.users',
+              observed_at: '2026-11-17T19:30:00Z',
+              value: 0,
+            },
             license: {
               state: 'fresh',
               source: 'amoSTART',
@@ -610,14 +616,64 @@ it('refreshes account data, users and amoSTART together and shows the confirmed 
   const refreshButton = await screen.findByRole('button', { name: 'Обновить' })
   fireEvent.click(refreshButton)
   expect(await screen.findByText('15.03.2030')).toBeVisible()
-  expect(screen.getByText('Оплата подтверждена')).toBeVisible()
+  expect(screen.getByText('оплачен')).toHaveAttribute('title', 'Оплата подтверждена')
   expect(screen.getByText(/Данные аккаунта обновлены/)).toBeVisible()
   expect(screen.getByText('Расширенный')).toBeVisible()
+  const summary = within(screen.getByRole('region', { name: 'Сводка аккаунта' }))
+  expect(summary.getByRole('link', { name: 'Пользователи amoCRM, активных 0' })).toBeVisible()
+  expect(summary.getByText('Данные устарели')).toBeVisible()
+  expect(summary.queryByText('Актуально')).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Закрыть сообщение об обновлении' }))
   expect(screen.queryByText('Данные обновлены.')).not.toBeInTheDocument()
   expect(refreshButton).toHaveFocus()
   expect(update).toHaveBeenCalledTimes(1)
 })
+
+it.each([
+  ['unknown', 'fresh', '2026-10-20', 'Действует до', /истёк 17\sдней назад/, true],
+  ['unpaid', 'fresh', '2026-10-20', 'Действует до', /истёк 17\sдней назад/, true],
+  ['unknown', 'stale', '2026-10-20', 'Последний срок по amoSTART', /истёк 17\sдней назад/, false],
+  ['unknown', 'fresh', '2026-11-06', 'Последний срок по amoSTART', /срок сегодня/, false],
+] as const)(
+  'shows expiry for status %s and %s amoSTART data ending on %s',
+  async (status, state, day, heading, age, expired) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-05T22:00:00Z'))
+    try {
+      managerCard(
+        () => Response.error(),
+        () => ({
+          version: 1,
+          note: null,
+          ...(status === 'unknown' ? { license_ends_on: day } : {}),
+          license_history_count: 1,
+          license_renewal_channel: 'direct',
+          license: {
+            state,
+            source: 'amoSTART',
+            observed_at: state === 'fresh' ? '2026-11-05T21:30:00Z' : '2026-11-04T00:00:00Z',
+            value: { tariff: 'Профессиональный', license_until: `${day}T00:00:00Z` },
+          },
+          amo_license_status: { state: status },
+        }),
+      )
+      const summary = within(await screen.findByRole('region', { name: 'Сводка аккаунта' }))
+      expect(summary.getByText(heading)).toBeVisible()
+      expect(summary.getByText(age)).toBeVisible()
+      if (expired) {
+        expect(summary.getByText('лицензия истекла')).toBeVisible()
+        expect(summary.getByText('20.10.2026')).toBeVisible()
+        expect(summary.getByRole('button', { name: /история \(1\)/i })).toBeVisible()
+        expect(summary.getByText(/продлевает: напрямую/i)).toBeVisible()
+      } else {
+        expect(summary.queryByText('лицензия истекла')).not.toBeInTheDocument()
+      }
+      if (state === 'stale') expect(summary.getByText('Данные устарели')).toBeVisible()
+    } finally {
+      vi.useRealTimers()
+    }
+  },
+)
 
 it.each([
   ['trial', 'widget', '2026-11-27T09:30:00Z', 'Пробный период'],
@@ -652,10 +708,14 @@ it.each([
       }),
     )
     expect(await screen.findByText(label)).toBeVisible()
-    if (trialEnd)
-      expect(screen.getByText('27.11.2026, 12:30')).toHaveAttribute('datetime', trialEnd)
+    if (trialEnd) {
+      expect(screen.getByText('27.11.2026')).toHaveAttribute('datetime', trialEnd)
+      expect(screen.getByText('27.11.2026')).toHaveAttribute('title', '27.11.2026, 12:30')
+      expect(screen.getByText(/Конец пробного периода по данным amoCRM/)).toBeVisible()
+    }
+    if (state === 'trial') expect(screen.getByText('пробный период')).toBeVisible()
     expect(screen.queryByText('15.03.2030')).not.toBeInTheDocument()
-    expect(screen.queryByText('Оплата подтверждена')).not.toBeInTheDocument()
+    expect(screen.queryByText('оплачен')).not.toBeInTheDocument()
   },
 )
 

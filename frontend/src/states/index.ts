@@ -45,11 +45,13 @@ export type StateDomain =
   | 'product_line'
   | 'client_classification'
   | 'amo_license'
+  | 'amo_license_summary'
   | 'market_presence'
   | 'market_mark'
   | 'client_classification_change'
   | 'client_data'
   | 'client_renewal'
+  | 'license_renewal'
   | 'product_access'
   | 'subscription_status'
   | 'product_access_source'
@@ -61,6 +63,17 @@ export type StateDomain =
   | 'company_claims'
 
 const unknownEntry: StateEntry = { tone: 'unknown', label: 'Неизвестно' }
+
+const amoLicense: Record<string, StateEntry> = {
+  unknown: { tone: 'unknown', label: 'Статус лицензии неизвестен' },
+  trial: { tone: 'attention', label: 'Пробный период' },
+  expired_pending: {
+    tone: 'attention',
+    label: 'Пробный период закончился · статус лицензии уточняется',
+  },
+  unpaid: { tone: 'error', label: 'Лицензия не оплачена' },
+  paid: { tone: 'ok', label: 'Оплата подтверждена' },
+}
 
 const dictionaries: Record<StateDomain, Record<string, StateEntry>> = {
   market_presence: {
@@ -74,15 +87,12 @@ const dictionaries: Record<StateDomain, Record<string, StateEntry>> = {
     partner: { tone: 'action', label: 'Партнёрский' },
     ours: { tone: 'ok', label: 'Наш' },
   },
-  amo_license: {
-    unknown: { tone: 'unknown', label: 'Статус лицензии неизвестен' },
-    trial: { tone: 'attention', label: 'Пробный период' },
-    expired_pending: {
-      tone: 'attention',
-      label: 'Пробный период закончился · статус лицензии уточняется',
-    },
-    unpaid: { tone: 'error', label: 'Лицензия не оплачена' },
-    paid: { tone: 'ok', label: 'Оплата подтверждена' },
+  amo_license: amoLicense,
+  amo_license_summary: {
+    ...amoLicense,
+    expired: { tone: 'error', label: 'лицензия истекла' },
+    trial: { ...amoLicense.trial, label: 'пробный период' },
+    paid: { ...amoLicense.paid, label: 'оплачен' },
   },
   company_source: {
     fresh: { tone: 'ok', label: 'Актуально' },
@@ -373,6 +383,11 @@ const dictionaries: Record<StateDomain, Record<string, StateEntry>> = {
   client_renewal: {
     direct: { tone: 'attention', label: 'Продлевает напрямую' },
     partner: { tone: 'ok', label: 'Продлевает через партнёра' },
+  },
+  license_renewal: {
+    direct: { tone: 'ok', label: 'напрямую' },
+    partner: { tone: 'attention', label: 'через партнёра' },
+    unknown: { tone: 'unknown', label: 'неизвестно' },
   },
   installation_review: {
     reviewed: { tone: 'ok', label: 'Проверена' },
