@@ -3,12 +3,14 @@ import styles from './DetailDrawer.module.css'
 
 type Props = {
   title: string
+  subtitle?: string
   open: boolean
   onClose: () => void
   children: ReactNode
+  footer?: ReactNode
 }
 
-export function DetailDrawer({ title, open, onClose, children }: Props) {
+export function DetailDrawer({ title, subtitle, open, onClose, children, footer }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const titleId = useId()
 
@@ -37,12 +39,21 @@ export function DetailDrawer({ title, open, onClose, children }: Props) {
       }}
     >
       <header className={styles.head}>
-        <h2 id={titleId}>{title}</h2>
-        <button type="button" onClick={onClose}>
-          Закрыть
+        <div>
+          <h2 id={titleId}>{title}</h2>
+          {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={footer ? 'Закрыть панель' : undefined}
+          className={footer ? styles.iconClose : undefined}
+        >
+          {footer ? '×' : 'Закрыть'}
         </button>
       </header>
       <div className={styles.body}>{children}</div>
+      {footer ? <footer className={styles.footer}>{footer}</footer> : null}
     </dialog>
   )
 }

@@ -187,6 +187,27 @@ func (e AccountDetailClassificationChangeSource) Valid() bool {
 	}
 }
 
+// Defines values for AccountDetailLicenseRenewalChannel.
+const (
+	AccountDetailLicenseRenewalChannelDirect  AccountDetailLicenseRenewalChannel = "direct"
+	AccountDetailLicenseRenewalChannelPartner AccountDetailLicenseRenewalChannel = "partner"
+	AccountDetailLicenseRenewalChannelUnknown AccountDetailLicenseRenewalChannel = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the AccountDetailLicenseRenewalChannel enum.
+func (e AccountDetailLicenseRenewalChannel) Valid() bool {
+	switch e {
+	case AccountDetailLicenseRenewalChannelDirect:
+		return true
+	case AccountDetailLicenseRenewalChannelPartner:
+		return true
+	case AccountDetailLicenseRenewalChannelUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AccountSubscriptionPlan.
 const (
 	AccountSubscriptionPlanTop     AccountSubscriptionPlan = "top"
@@ -979,6 +1000,27 @@ func (e InstallationDealState) Valid() bool {
 	case InstallationDealStateSkipped:
 		return true
 	case InstallationDealStateSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LicenseEvidenceRenewalChannel.
+const (
+	LicenseEvidenceRenewalChannelDirect  LicenseEvidenceRenewalChannel = "direct"
+	LicenseEvidenceRenewalChannelPartner LicenseEvidenceRenewalChannel = "partner"
+	LicenseEvidenceRenewalChannelUnknown LicenseEvidenceRenewalChannel = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the LicenseEvidenceRenewalChannel enum.
+func (e LicenseEvidenceRenewalChannel) Valid() bool {
+	switch e {
+	case LicenseEvidenceRenewalChannelDirect:
+		return true
+	case LicenseEvidenceRenewalChannelPartner:
+		return true
+	case LicenseEvidenceRenewalChannelUnknown:
 		return true
 	default:
 		return false
@@ -2082,7 +2124,9 @@ type AccountDetail struct {
 	License            ObservationLicense `json:"license"`
 
 	// LicenseEndsOn Дата срока лицензии или пробного периода по Москве.
-	LicenseEndsOn *openapi_types.Date `json:"license_ends_on,omitempty"`
+	LicenseEndsOn         *openapi_types.Date                 `json:"license_ends_on,omitempty"`
+	LicenseHistoryCount   *int                                `json:"license_history_count,omitempty"`
+	LicenseRenewalChannel *AccountDetailLicenseRenewalChannel `json:"license_renewal_channel,omitempty"`
 
 	// MarketReauthorization Действующие установки, которым нужна переавторизация.
 	MarketReauthorization *[]struct {
@@ -2106,6 +2150,9 @@ type AccountDetailClassificationChangeReason string
 
 // AccountDetailClassificationChangeSource defines model for AccountDetail.ClassificationChange.Source.
 type AccountDetailClassificationChangeSource string
+
+// AccountDetailLicenseRenewalChannel defines model for AccountDetail.LicenseRenewalChannel.
+type AccountDetailLicenseRenewalChannel string
 
 // AccountList defines model for AccountList.
 type AccountList struct {
@@ -2648,15 +2695,20 @@ type InstallationSummary struct {
 
 // LicenseEvidence defines model for LicenseEvidence.
 type LicenseEvidence struct {
-	AccountId     openapi_types.UUID           `json:"account_id"`
-	ActiveUsers   nullable.Nullable[int]       `json:"active_users"`
-	Id            openapi_types.UUID           `json:"id"`
-	LicenseUntil  nullable.Nullable[time.Time] `json:"license_until"`
-	ObservedAt    time.Time                    `json:"observed_at"`
-	PaidSeatLimit nullable.Nullable[int]       `json:"paid_seat_limit"`
-	PreviousUntil nullable.Nullable[time.Time] `json:"previous_until"`
-	Source        string                       `json:"source"`
+	AccountId      openapi_types.UUID             `json:"account_id"`
+	ActiveUsers    nullable.Nullable[int]         `json:"active_users"`
+	DurationMonths *int                           `json:"duration_months,omitempty"`
+	Id             openapi_types.UUID             `json:"id"`
+	LicenseUntil   nullable.Nullable[time.Time]   `json:"license_until"`
+	ObservedAt     time.Time                      `json:"observed_at"`
+	PaidSeatLimit  nullable.Nullable[int]         `json:"paid_seat_limit"`
+	PreviousUntil  nullable.Nullable[time.Time]   `json:"previous_until"`
+	RenewalChannel *LicenseEvidenceRenewalChannel `json:"renewal_channel,omitempty"`
+	Source         string                         `json:"source"`
 }
+
+// LicenseEvidenceRenewalChannel defines model for LicenseEvidence.RenewalChannel.
+type LicenseEvidenceRenewalChannel string
 
 // LicenseEvidenceList defines model for LicenseEvidenceList.
 type LicenseEvidenceList struct {

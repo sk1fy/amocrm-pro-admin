@@ -405,7 +405,7 @@ Origin кабинета, `X-Requested-With: admin-ui`, UUID в `Idempotency-Key`
 | `GET /accounts`, `POST /accounts/search` | `clients.read` | Список, итог Platform, курсор, время снимка и `sources` |
 | `GET /accounts/{id}` | `clients.read` | Карточка, статус лицензии amoCRM и `ETag` профиля |
 | `GET /accounts/{id}/widgets` | `clients.read` | Собственные виджеты с версиями сроков |
-| `GET /accounts/{id}/license-history` | `clients.read` | Подтверждённые наблюдения лицензии |
+| `GET /accounts/{id}/license-history` | `clients.read` | Изменения даты срока с курсором, прежней и новой датами и предполагаемым способом продления |
 | `GET /accounts/{id}/crm-users` | `clients.read` | Последний полный список пользователей и его свежесть |
 | `GET /accounts/{id}/call-report` | `clients.read` | Последняя полная сводка по звонкам и состояние источника |
 | `POST /accounts/{id}/call-report/refresh` | `clients.write` | `202` и локальный адрес опроса операции |

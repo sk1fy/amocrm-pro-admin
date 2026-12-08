@@ -4,10 +4,12 @@ import { StatusBadge } from '../src/components/StatusBadge'
 import { formatNull, formatTime, formatRelativeTime } from '../src/lib/format'
 import { lookupState } from '../src/states'
 import type { AccountDetail, AccountObservation } from './accountsApi'
-import { accountLicense } from './accountLicense'
+import { accountLicense, formatLicenseDate, formatLicenseDayDistance } from './accountLicense'
+import { moscowOffset } from './accountTimeZone'
 import { CommandFeedback, useAccountCommand } from './accountCommands'
 import { AccountSubscription } from './AccountSubscription'
 import { AccountForm } from './AccountForms'
+import { AccountLicenseHistory } from './AccountLicenseHistory'
 import styles from './Accounts.module.css'
 import card from './AccountCard.module.css'
 
@@ -27,19 +29,38 @@ function observedValue<T>(value: AccountObservation<T>) {
   return value.state === 'fresh' || value.state === 'stale' ? value.value : undefined
 }
 
-export function ObservationSource({ value }: { value: AccountObservation<unknown> }) {
+function ObservationTime({ at }: { at: string }) {
+  return (
+    <time dateTime={at} title={formatTime(at)}>
+      {formatRelativeTime(at)}
+    </time>
+  )
+}
+
+export function ObservationSource({
+  value,
+  compact = false,
+}: {
+  value: AccountObservation<unknown>
+  compact?: boolean
+}) {
   const source = value.source === 'core.gateway.amocrm.users' ? 'amoCRM' : value.source
   const sourceLabel = source === 'unverified' ? null : source
   return (
     <div className={card.observation}>
-      <StatusBadge domain="freshness" state={value.state} calm />
+      {!compact || value.state !== 'fresh' ? (
+        <StatusBadge domain="freshness" state={value.state} calm />
+      ) : null}
       {sourceLabel || value.observed_at ? (
-        <span className={styles.meta}>
+        <span className={compact ? undefined : styles.meta}>
           {sourceLabel}
           {sourceLabel && value.observed_at ? ' · ' : null}
-          {value.observed_at ? (
-            <time dateTime={value.observed_at}>{formatTime(value.observed_at)}</time>
-          ) : null}
+          {value.observed_at &&
+            (compact ? (
+              <ObservationTime at={value.observed_at} />
+            ) : (
+              <time dateTime={value.observed_at}>{formatTime(value.observed_at)}</time>
+            ))}
         </span>
       ) : null}
     </div>
@@ -100,11 +121,11 @@ function AccountRefresh({
           })
         }
       >
-        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none">
           <path
-            d="M17 5v4h-4M17 9a6.8 6.8 0 1 0-.6 4.3"
+            d="M21 5v6h-6M21 11l-3.3-4a8 8 0 1 0 1.8 9"
             stroke="currentColor"
-            strokeWidth="1.45"
+            strokeWidth="1.75"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -194,22 +215,31 @@ function ClientStatus({
         >
           {(fields, edit) => (
             <>
-              <select
-                aria-label="Статус клиента"
-                value={fields.classification}
-                onChange={(event) => edit('classification', event.target.value)}
-              >
-                {!isKnown ? (
-                  <option value={classification} disabled>
-                    {classification || 'Не указан'}
-                  </option>
-                ) : null}
-                {clientStatuses.map((value) => (
-                  <option key={value} value={value}>
-                    {lookupState('client_classification', value).label}
-                  </option>
-                ))}
-              </select>
+              <div className={card.statusSelect}>
+                <span className={card.statusDot} aria-hidden="true">
+                  <StatusBadge
+                    domain="client_classification"
+                    state={fields.classification}
+                    variant="dot"
+                  />
+                </span>
+                <select
+                  aria-label="Статус клиента"
+                  value={fields.classification}
+                  onChange={(event) => edit('classification', event.target.value)}
+                >
+                  {!isKnown ? (
+                    <option value={classification} disabled>
+                      {classification || 'Не указан'}
+                    </option>
+                  ) : null}
+                  {clientStatuses.map((value) => (
+                    <option key={value} value={value}>
+                      {lookupState('client_classification', value).label}
+                    </option>
+                  ))}
+                </select>
+              </div>
               {automaticBan && fields.classification === 'Запрет работы' ? (
                 <label className={card.confirmBan}>
                   <input
@@ -337,6 +367,7 @@ function AccountNote({
 
 export function AccountOverview({
   account,
+  scope,
   canWrite,
   canRenew,
   usersLink,
@@ -344,6 +375,7 @@ export function AccountOverview({
   ...actions
 }: AccountActions & {
   account: AccountDetail
+  scope: string
   canWrite: boolean
   canRenew: boolean
   usersLink: (label: string) => ReactNode
@@ -361,14 +393,38 @@ export function AccountOverview({
     .filter((date): date is string => !!date)
     .sort((a, b) => Date.parse(b) - Date.parse(a))[0]
   const title = accountTitle(account)
+  const now = new Date()
+  const zone = moscowOffset(account.time_zone, now.toISOString())
+  const identity =
+    [
+      account.display_name && account.display_name !== title ? account.display_name : null,
+      account.region,
+    ]
+      .filter(Boolean)
+      .join(', ') ||
+    account.current_domain ||
+    'Аккаунт amoCRM'
   const {
     evidence: license,
     status: licenseStatus,
-    day: licenseDay,
-    dateLabel,
+    day,
+    expiredDay,
     trialEnd,
-  } = accountLicense(account)
+  } = accountLicense(account, now)
+  const licenseDay = expiredDay ?? day
+  const dateLabel = formatLicenseDate(licenseDay)
+  const summaryLicenseState = expiredDay ? 'expired' : licenseStatus?.state
   const licenseError = account.license.error_code
+  const trial = licenseStatus?.state === 'trial'
+  const amoStartTariff = account.license.source === 'amoSTART'
+  const amoStartAt =
+    account.amostart.observed_at ?? (amoStartTariff ? account.license.observed_at : undefined)
+  const licenseStatusSource =
+    licenseStatus?.source === 'widget'
+      ? 'Виджет amoCRM'
+      : licenseStatus?.source === 'amocrm'
+        ? 'amoCRM'
+        : null
   const activeUsers = observedValue(account.active_users)
   const editable =
     canWrite &&
@@ -383,7 +439,7 @@ export function AccountOverview({
 
   return (
     <>
-      <section className={card.surface} aria-label="Сводка аккаунта">
+      <section className={`${card.surface} ${card.overview}`} aria-label="Сводка аккаунта">
         <div className={card.identity}>
           <span className={card.avatar} aria-hidden="true">
             {Array.from(title)[0]?.toUpperCase() ?? '?'}
@@ -393,32 +449,31 @@ export function AccountOverview({
               <h1>{title}</h1>
               <span className={card.id}>ID {account.amo_account_id}</span>
             </div>
-            <p className={styles.meta}>
-              {[
-                account.display_name && account.display_name !== title
-                  ? account.display_name
-                  : null,
-                account.current_domain !== title ? account.current_domain : null,
-                account.region,
-                account.time_zone,
-              ]
-                .filter(Boolean)
-                .join(' · ') || 'Аккаунт amoCRM'}
-              {account.domain_aliases?.length ? (
-                <> · прежние домены {account.domain_aliases.join(', ')}</>
+            <p className={card.identityMeta}>
+              <span className={card.identityName} title={account.current_domain ?? undefined}>
+                {account.identity_observed_at ? (
+                  <span className={card.identityDot} aria-hidden="true" />
+                ) : null}
+                {identity}
+              </span>
+              {zone ? (
+                <span className={card.zone} title={account.time_zone ?? undefined}>
+                  {zone}
+                </span>
               ) : null}
-            </p>
-            <p className={styles.meta}>
-              {updatedAt ? (
-                <>
-                  Данные аккаунта обновлены{' '}
-                  <time dateTime={updatedAt}>
-                    {formatTime(updatedAt)} ({formatRelativeTime(updatedAt)})
-                  </time>
-                </>
-              ) : (
-                'Данные аккаунта ещё не обновлялись'
-              )}
+              <span>
+                {updatedAt ? (
+                  <>
+                    Данные аккаунта обновлены <ObservationTime at={updatedAt} />
+                  </>
+                ) : (
+                  'Данные аккаунта ещё не обновлялись'
+                )}
+              </span>
+              <span>amoSTART: {amoStartAt ? <ObservationTime at={amoStartAt} /> : '—'}</span>
+              {account.domain_aliases?.length ? (
+                <span>Прежние домены {account.domain_aliases.join(', ')}</span>
+              ) : null}
             </p>
           </div>
           <ClientStatus account={account} editable={editable} {...actions} />
@@ -427,69 +482,114 @@ export function AccountOverview({
           <dl className={card.metrics}>
             <div>
               <dt>Тариф amoCRM</dt>
-              <dd>{formatNull(license?.tariff)}</dd>
-              <ObservationSource value={account.license} />
+              <dd>
+                {trial ? lookupState('amo_license', 'trial').label : formatNull(license?.tariff)}
+              </dd>
+              <dd className={card.metricDetails}>
+                {summaryLicenseState ? (
+                  <span className={card.licenseBadge} data-trial={trial || undefined}>
+                    <StatusBadge
+                      domain="amo_license_summary"
+                      state={summaryLicenseState}
+                      title={
+                        expiredDay
+                          ? 'Срок по свежим данным amoSTART'
+                          : lookupState('amo_license', summaryLicenseState).label
+                      }
+                    />
+                  </span>
+                ) : null}
+                {!amoStartTariff || (!amoStartAt && !trial) ? (
+                  <ObservationSource value={account.license} compact />
+                ) : account.license.state === 'stale' || account.license.state === 'unavailable' ? (
+                  <StatusBadge domain="freshness" state={account.license.state} title="amoSTART" />
+                ) : null}
+              </dd>
             </div>
             <div>
-              <dt>{licenseStatus ? 'Лицензия amoCRM' : 'Действует до'}</dt>
+              <dt>
+                {licenseDay &&
+                !expiredDay &&
+                !trialEnd &&
+                licenseStatus &&
+                licenseStatus.state !== 'paid'
+                  ? 'Последний срок по amoSTART'
+                  : 'Действует до'}
+              </dt>
               <dd>
-                {licenseStatus ? (
-                  <StatusBadge domain="amo_license" state={licenseStatus.state} calm />
-                ) : licenseDay ? (
-                  <time dateTime={licenseDay}>{dateLabel}</time>
+                {licenseDay ? (
+                  <time
+                    dateTime={trialEnd ?? licenseDay}
+                    title={trialEnd && trialDateFormat.format(new Date(trialEnd))}
+                  >
+                    {dateLabel}
+                  </time>
                 ) : (
                   '—'
                 )}
               </dd>
-              {trialEnd ? (
-                <span className={styles.meta}>
-                  Окончание{' '}
-                  <time dateTime={trialEnd}>{trialDateFormat.format(new Date(trialEnd))}</time>
-                </span>
-              ) : licenseStatus?.state === 'trial' && !licenseDay ? (
-                <span className={styles.meta}>Дата окончания неизвестна</span>
-              ) : licenseStatus && licenseDay ? (
-                <span className={styles.meta}>
-                  {licenseStatus.state === 'paid'
-                    ? 'Действует до '
-                    : 'Последний срок по данным amoSTART '}
-                  <time dateTime={licenseDay}>{dateLabel}</time>
-                </span>
-              ) : null}
-              {license?.paid_seat_limit != null &&
-              (!licenseStatus || licenseStatus.state === 'paid') ? (
-                <span className={styles.meta}>Оплаченных мест {license.paid_seat_limit}</span>
-              ) : null}
-              {licenseStatus?.source === 'widget' || licenseStatus?.source === 'amocrm' ? (
-                <span className={styles.meta}>
-                  {licenseStatus.source === 'widget' ? 'Виджет amoCRM' : 'amoCRM'}
-                  {licenseStatus.observed_at ? (
-                    <>
-                      {' '}
-                      ·{' '}
-                      <time dateTime={licenseStatus.observed_at}>
-                        {formatTime(licenseStatus.observed_at)}
-                      </time>
-                    </>
+              <dd className={card.metricDetails}>
+                <div className={card.licenseMeta}>
+                  {licenseDay ? (
+                    <span
+                      title={
+                        trialEnd && licenseStatusSource && licenseStatus?.observed_at
+                          ? `${licenseStatusSource} · ${formatTime(licenseStatus.observed_at)}`
+                          : undefined
+                      }
+                    >
+                      {trialEnd ? 'Конец пробного периода по данным amoCRM · ' : null}
+                      {formatLicenseDayDistance(licenseDay, now)}
+                    </span>
+                  ) : trial ? (
+                    <span>Дата окончания неизвестна</span>
                   ) : null}
+                  {licenseDay || trial ? <span aria-hidden="true">·</span> : null}
+                  <AccountLicenseHistory
+                    key={account.account_id}
+                    account={account}
+                    accountName={title}
+                    dateLabel={dateLabel}
+                    scope={scope}
+                    onExpired={actions.onExpired}
+                    onForbidden={actions.onForbidden}
+                  />
+                </div>
+                <span className={card.renewalChannel} data-channel={account.licenseRenewalChannel}>
+                  Продлевает: {lookupState('license_renewal', account.licenseRenewalChannel).label}
                 </span>
-              ) : (
-                <ObservationSource value={account.license} />
-              )}
-              {licenseError?.startsWith('amostart_') ? (
-                <span className={styles.meta}>
-                  {licenseError === 'amostart_not_configured'
-                    ? 'Доступ к amoSTART не настроен.'
-                    : licenseError === 'amostart_license_unavailable'
-                      ? 'amoSTART не подтвердил срок оплаты.'
-                      : 'Не удалось получить данные из amoSTART.'}
-                </span>
-              ) : null}
+                {license?.paid_seat_limit != null &&
+                (!licenseStatus || licenseStatus.state === 'paid') ? (
+                  <span>Оплаченных мест {license.paid_seat_limit}</span>
+                ) : null}
+                {licenseStatusSource && !trialEnd && !expiredDay ? (
+                  <span>
+                    {licenseStatusSource}
+                    {licenseStatus?.observed_at ? (
+                      <>
+                        {' '}
+                        · <ObservationTime at={licenseStatus.observed_at} />
+                      </>
+                    ) : null}
+                  </span>
+                ) : null}
+                {licenseError?.startsWith('amostart_') ? (
+                  <span>
+                    {licenseError === 'amostart_not_configured'
+                      ? 'Доступ к amoSTART не настроен.'
+                      : licenseError === 'amostart_license_unavailable'
+                        ? 'amoSTART не подтвердил срок оплаты.'
+                        : 'Не удалось получить данные из amoSTART.'}
+                  </span>
+                ) : null}
+              </dd>
             </div>
             <div>
-              <dt>Активные пользователи</dt>
+              <dt>Пользователи</dt>
               <dd>{activeUsers === undefined ? '—' : usersLink(String(activeUsers))}</dd>
-              <ObservationSource value={account.active_users} />
+              <dd className={card.metricDetails}>
+                <ObservationSource value={account.active_users} compact />
+              </dd>
             </div>
             <div>
               <dt>Активные продукты</dt>
