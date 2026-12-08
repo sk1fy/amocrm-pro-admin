@@ -113,8 +113,8 @@ func TestManagerClientsContractSeparatesSearchAndCommands(t *testing.T) {
 			t.Fatalf("browser route has wrong command or CSRF headers: %s %s", route.Method, route.Path)
 		}
 	}
-	if count != 23 {
-		t.Fatalf("manager client operations = %d, want 23", count)
+	if count != 25 {
+		t.Fatalf("manager client operations = %d, want 25", count)
 	}
 }
 

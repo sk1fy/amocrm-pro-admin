@@ -3,9 +3,11 @@ package managerplatform
 import (
 	"bytes"
 	"context"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -64,6 +66,16 @@ func (c *Client) callAccount(ctx context.Context, action accountAction, actor st
 		return c.wire.ChangeAccountSubscriptionWithBody(ctx, target, &wire.ChangeAccountSubscriptionParams{XPlatformActor: actor, IdempotencyKey: item.Key, IfMatch: etag}, media, bytes.NewReader(body), editQuery)
 	case "requestAccountRefresh":
 		return c.wire.RequestAccountRefreshWithBody(ctx, target, &wire.RequestAccountRefreshParams{XPlatformActor: actor, IdempotencyKey: item.Key}, media, bytes.NewReader(body), editQuery)
+	case "getAccountPipelineReport":
+		from, fromErr := time.Parse(time.DateOnly, query.Get("from"))
+		to, toErr := time.Parse(time.DateOnly, query.Get("to"))
+		if fromErr != nil || toErr != nil {
+			return nil, ErrInvalid
+		}
+		return c.wire.GetAccountPipelineReport(ctx, target, &wire.GetAccountPipelineReportParams{
+			XPlatformActor: actor, From: openapi_types.Date{Time: from}, To: openapi_types.Date{Time: to}})
+	case "requestAccountPipelineReport":
+		return c.wire.RequestAccountPipelineReportWithBody(ctx, target, &wire.RequestAccountPipelineReportParams{XPlatformActor: actor, IdempotencyKey: item.Key}, media, bytes.NewReader(body), editQuery)
 	case "getAccountCallReport":
 		return c.wire.GetAccountCallReport(ctx, target, &wire.GetAccountCallReportParams{XPlatformActor: actor}, editQuery)
 	case "requestAccountCallReport":

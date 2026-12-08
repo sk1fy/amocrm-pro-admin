@@ -18,6 +18,8 @@ output-options:
     - changeAccountSubscription
     - requestAccountRefresh
     - getAccountCallReport
+    - getAccountPipelineReport
+    - requestAccountPipelineReport
     - requestAccountCallReport
     - getAccountLicenseHistory
     - listAccountWidgets

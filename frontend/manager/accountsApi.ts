@@ -575,7 +575,8 @@ export async function listNiches(cursor: string, signal: AbortSignal, search = '
 }
 
 export type AccountCommand =
-  | Readonly<{ kind: 'refresh'; account: AccountId; key: string; body: string }>
+  | Readonly<{ kind: 'refresh' | 'pipeline-report'; account: AccountId; key: string; body: string }>
+  | Readonly<{ kind: 'call-report'; account: AccountId; key: string }>
   | Readonly<{
       kind: 'profile' | 'portrait' | 'audit' | 'subscription'
       account: AccountId
@@ -595,6 +596,8 @@ export type AccountCommand =
 
 const suffixes = {
   refresh: '/refresh',
+  'call-report': '/call-report/refresh',
+  'pipeline-report': '/pipeline-report/refresh',
   profile: '/profile',
   portrait: '/portrait',
   audit: '/portrait/audit-dates',
@@ -629,7 +632,9 @@ function parseOperation(
     case 'platform_operation': {
       const operation = record(item.operation)
       if (
-        command.kind !== 'refresh' ||
+        (command.kind !== 'refresh' &&
+          command.kind !== 'call-report' &&
+          command.kind !== 'pipeline-report') ||
         command.account !== operation.target_id ||
         operation.kind !== 'account.refresh'
       )
@@ -692,11 +697,16 @@ export async function sendAccountCommand(
     signal,
     method,
     headers,
-    body: command.body,
+    body: 'body' in command ? command.body : undefined,
   })
   if (status === 202) return parseOperation(data, retryNotBefore, command)
   const body = record(data)
-  if (command.kind === 'refresh' || ('account' in command && body.account_id !== command.account))
+  if (
+    command.kind === 'refresh' ||
+    command.kind === 'call-report' ||
+    command.kind === 'pipeline-report' ||
+    ('account' in command && body.account_id !== command.account)
+  )
     invalid()
   if (command.kind === 'renewal') {
     if (status !== 201 || command.product !== body.product_id) invalid()
@@ -724,3 +734,87 @@ export async function checkAccountCommand(
   )
   return parseOperation(data, retryNotBefore, command, id)
 }
+
+export type AuditPeriod = { from: string; to: string }
+
+function auditState(value: unknown) {
+  return listedValue(value, ['unknown', 'unavailable', 'fresh', 'stale'] as const)
+}
+
+function auditDay(value: unknown) {
+  if (!isCalendarDate(value)) invalid()
+  return value
+}
+
+export async function getAuditCalls(account: AccountId, signal: AbortSignal) {
+  const { data } = await apiFetchResponse<unknown>(accountPath(account) + '/call-report', {
+    signal,
+  })
+  const item = record(data)
+  return {
+    state: auditState(item.state),
+    value: optional(item.value, (raw) => {
+      const report = record(raw)
+      const average = record(report.average)
+      const months = array(report.months, (raw) => {
+        const month = record(raw)
+        return {
+          from: auditDay(month.from),
+          count: integer(month.calls_count, 0),
+          seconds: integer(month.calls_time_seconds, 0),
+        }
+      })
+      if (months.length !== 3) invalid()
+      return {
+        months,
+        observedAt: date(report.observed_at),
+        average: {
+          count: integer(average.calls_count, 0),
+          minutes: integer(average.display_minutes, 0),
+        },
+      }
+    }),
+  }
+}
+
+export async function getAuditPipelines(
+  account: AccountId,
+  period: AuditPeriod,
+  signal: AbortSignal,
+) {
+  const query = new URLSearchParams(period)
+  const { data } = await apiFetchResponse<unknown>(
+    accountPath(account) + '/pipeline-report?' + query,
+    { signal },
+  )
+  const item = record(data)
+  return {
+    state: auditState(item.state),
+    observedAt: optional(item.observed_at, date),
+    pipelines: optional(item.value, (raw) =>
+      array(record(raw).pipelines, (raw) => {
+        const pipeline = record(raw)
+        return {
+          id: text(pipeline.id),
+          name: text(pipeline.name),
+          stages: array(pipeline.stages, (raw) => {
+            const stage = record(raw)
+            return {
+              id: text(stage.id),
+              name: text(stage.name),
+              kind: listedValue(stage.kind, ['open', 'won', 'lost'] as const),
+              createdCount: integer(stage.created_count, 0),
+              createdSum: integer(stage.created_sum, 0),
+              closedCount: integer(stage.closed_count, 0),
+              closedSum: integer(stage.closed_sum, 0),
+            }
+          }),
+        }
+      }),
+    ),
+  }
+}
+
+export type AuditPipeline = NonNullable<
+  Awaited<ReturnType<typeof getAuditPipelines>>['pipelines']
+>[number]

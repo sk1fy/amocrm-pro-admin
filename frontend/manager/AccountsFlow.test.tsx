@@ -149,9 +149,9 @@ it('keeps list and card navigation state separate and forwards the same portrait
   expect(request.query.get('cursor')).toBe('opaque+/=')
   expect(request.query.has('tab')).toBe(false)
   expect(listSearch(accountSearch(query, account, 'portrait'))).toBe(query)
-  const legacyAudit = 'section=clients&clients_q=pilot&account=' + account + '&tab=audit'
-  expect(getAccountLocation(legacyAudit)).toMatchObject({ id: account, tab: 'widgets' })
-  expect(listSearch(legacyAudit)).toBe('section=clients&clients_q=pilot')
+  const auditLocation = 'section=clients&clients_q=pilot&account=' + account + '&tab=audit'
+  expect(getAccountLocation(auditLocation)).toMatchObject({ id: account, tab: 'audit' })
+  expect(listSearch(auditLocation)).toBe('section=clients&clients_q=pilot')
 })
 
 it('resolves text search only for its storage owner and clears it on identity change', () => {

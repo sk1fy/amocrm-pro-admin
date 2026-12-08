@@ -1,0 +1,272 @@
+.audit {
+  display: grid;
+  gap: 12px;
+}
+
+.panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+}
+
+.header,
+.period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--color-border-soft);
+}
+
+.callHeader {
+  padding-block: 16px;
+}
+
+.callHeader h2 {
+  font-size: 14px;
+}
+
+.header > div,
+.subhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+
+.header h2,
+.subhead h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.header span,
+.subhead span,
+.period span,
+.pipeline summary span,
+.callEmpty {
+  color: var(--color-subtle);
+  font-size: 12px;
+}
+
+.callBody {
+  padding: 12px 20px;
+  background: #f7f8fa;
+}
+
+.callGrid {
+  display: grid;
+  grid-template-columns: minmax(145px, 0.49fr) minmax(260px, 1fr) minmax(240px, 1.3fr);
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.average,
+.callEmpty,
+.sona {
+  display: grid;
+  align-content: center;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  font-size: 12px;
+}
+
+.average span,
+.table thead {
+  color: var(--color-subtle);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+
+.average {
+  gap: 4px;
+}
+
+.subhead h3 {
+  font-size: 13px;
+}
+
+.average strong {
+  margin-right: 4px;
+  font-size: 17px;
+}
+
+.sona {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--tone-ok);
+  background: #e4f3ed;
+  border-color: #b6e3c8;
+  gap: 16px;
+}
+
+.sona p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.sona button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.panel button,
+.period input {
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.panel button {
+  font-weight: 700;
+}
+
+.panel button:disabled {
+  opacity: 0.65;
+}
+
+.panel .sona button:disabled {
+  opacity: 1;
+}
+
+.panel button.primary {
+  min-width: 204px;
+  min-height: 32px;
+  padding-block: 4px;
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: white;
+}
+
+.period {
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.period label {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--color-subtle);
+}
+
+.period span {
+  align-self: flex-end;
+  padding-bottom: 6px;
+}
+
+.feedback > :not(:empty) {
+  margin: 10px 20px;
+}
+
+.pipeline summary {
+  padding: 12px 20px;
+  cursor: pointer;
+  background: var(--color-surface-2);
+}
+
+.pipeline summary span {
+  margin-left: 10px;
+}
+
+.tableWrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.callGrid .tableWrap {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  background: var(--color-surface);
+}
+
+.table th,
+.table td {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--color-border-soft);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table th:first-child {
+  text-align: left;
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.table tfoot,
+.table thead {
+  font-weight: 700;
+  background: var(--color-surface-2);
+}
+
+.table tr[data-kind='won'] {
+  background: var(--tone-ok-bg);
+}
+
+.table tr[data-kind='lost'] {
+  background: var(--tone-error-bg);
+}
+
+@media (max-width: 960px) {
+  .callGrid {
+    grid-template-columns: 1fr 2fr;
+  }
+
+  .sona {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .callGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.callTable {
+  font-size: 12px;
+}
+
+.callTable th,
+.callTable td {
+  padding: 6px 10px;
+}
+
+.callTable tbody th {
+  color: var(--color-subtle);
+}
+
+.callTable tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+@media (max-width: 420px) {
+  .sona {
+    flex-wrap: wrap;
+  }
+}

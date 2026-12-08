@@ -80,6 +80,8 @@ func AccountEndpoints() []AccountEndpoint {
 		{apicontract.ManagerAccountProfile, "updateAccountProfile", kindProfile, auth.GrantClientsRead, http.StatusOK, newManagerModel[wire.AccountDetail]},
 		{apicontract.ManagerAccountSubscription, "changeAccountSubscription", kindSubscription, auth.GrantClientsRead, http.StatusOK, newManagerModel[wire.AccountDetail]},
 		{apicontract.ManagerAccountRefresh, "requestAccountRefresh", kindRefresh, auth.GrantClientsRead, http.StatusAccepted, newManagerModel[wire.Operation]},
+		{apicontract.ManagerAccountPipelineReport, "getAccountPipelineReport", "", auth.GrantClientsRead, http.StatusOK, newManagerModel[wire.AccountPipelineReport]},
+		{apicontract.ManagerAccountPipelineReportRefresh, "requestAccountPipelineReport", kindRefresh, auth.GrantClientsRead, http.StatusAccepted, newManagerModel[wire.Operation]},
 		{apicontract.ManagerAccountCallReport, "getAccountCallReport", "", auth.GrantClientsRead, http.StatusOK, newManagerModel[wire.AccountCallReport]},
 		{apicontract.ManagerAccountCallReportRefresh, "requestAccountCallReport", kindRefresh, auth.GrantClientsRead, http.StatusAccepted, newManagerModel[wire.Operation]},
 		{apicontract.ManagerAccountLicenseHistory, "getAccountLicenseHistory", "", auth.GrantClientsRead, http.StatusOK, newManagerModel[wire.LicenseEvidenceList]},
@@ -159,6 +161,11 @@ func accountQuery(operation *openapi3.Operation, raw string) (url.Values, error)
 			decoded = value == "true"
 		}
 		if schema.VisitJSON(decoded, openapi3.EnableFormatValidation()) != nil {
+			return nil, ErrInvalid
+		}
+	}
+	for _, ref := range operation.Parameters {
+		if param := ref.Value; param != nil && param.In == "query" && param.Required && len(values[param.Name]) == 0 {
 			return nil, ErrInvalid
 		}
 	}
@@ -436,6 +443,15 @@ func validManagerAccountDTO(
 
 	case *wire.EventList:
 		return validManagerEvents(model, target, query)
+	case *wire.AccountPipelineReport:
+		switch model.State {
+		case wire.AccountPipelineReportStateUnknown, wire.AccountPipelineReportStateUnavailable:
+			return model.Value == nil && model.ObservedAt == nil
+		case wire.AccountPipelineReportStateFresh, wire.AccountPipelineReportStateStale:
+			return model.Value != nil && model.ObservedAt != nil && !model.ObservedAt.IsZero()
+		default:
+			return false
+		}
 	case *wire.AccountCallReport:
 		switch model.State {
 		case wire.AccountCallReportStateUnknown:

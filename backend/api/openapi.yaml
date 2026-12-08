@@ -1373,6 +1373,66 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ErrorEnvelope'}
         '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+  /api/v1/managers/accounts/{id}/pipeline-report:
+    get:
+      operationId: getAccountPipelineReportForManagers
+      tags: [Managers]
+      x-manager-grant: clients.read
+      security: [{managerSession: []}]
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: from, in: query, required: true, schema: {type: string, format: date}}
+      - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Latest complete pipeline report for the selected period.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AccountPipelineReport'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+  /api/v1/managers/accounts/{id}/pipeline-report/refresh:
+    post:
+      operationId: requestAccountPipelineReportForManagers
+      tags: [Managers]
+      x-manager-grant: clients.write
+      security: [{managerSession: []}]
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - {$ref: '#/components/parameters/RequestedWith'}
+      - {$ref: '#/components/parameters/ManagerOrigin'}
+      - {$ref: '#/components/parameters/ManagerIdempotencyKey'}
+      - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PipelinePeriod'}
+      responses:
+        '202':
+          description: Poll the owned manager operation at Location.
+          headers:
+            Location:
+              schema: {type: string}
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerOperation'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409':
+          description: The idempotency key was reused, or a different period is in progress.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
   /api/v1/managers/accounts/{id}/license-history:
     get:
       operationId: getAccountLicenseHistoryForManagers
@@ -5100,6 +5160,51 @@ components:
       properties:
         widget: {$ref: '#/components/schemas/ManagerMarketWidget'}
         observation: {$ref: '#/components/schemas/ManagerMarketObservation'}
+    PipelinePeriod:
+      type: object
+      additionalProperties: false
+      required: [from, to]
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+    AccountPipelineReport:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state: {type: string, enum: [unknown, unavailable, fresh, stale]}
+        observed_at: {type: string, format: date-time}
+        value:
+          type: object
+          additionalProperties: false
+          required: [time_zone, pipelines]
+          properties:
+            time_zone: {type: string, minLength: 1, maxLength: 128}
+            pipelines:
+              type: array
+              maxItems: 50
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, name, stages]
+                properties:
+                  id: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+                  name: {type: string, minLength: 1, maxLength: 500}
+                  stages:
+                    type: array
+                    maxItems: 100
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required: [id, name, kind, created_count, created_sum, closed_count, closed_sum]
+                      properties:
+                        id: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+                        name: {type: string, minLength: 1, maxLength: 500}
+                        kind: {type: string, enum: [open, won, lost]}
+                        created_count: {type: integer, format: int64, minimum: 0, maximum: 9007199254740991}
+                        created_sum: {type: integer, format: int64, minimum: 0, maximum: 9007199254740991}
+                        closed_count: {type: integer, format: int64, minimum: 0, maximum: 9007199254740991}
+                        closed_sum: {type: integer, format: int64, minimum: 0, maximum: 9007199254740991}
     AccountCallReport:
       type: object
       additionalProperties: false

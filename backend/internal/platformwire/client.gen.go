@@ -208,6 +208,51 @@ func (e AccountDetailLicenseRenewalChannel) Valid() bool {
 	}
 }
 
+// Defines values for AccountPipelineReportState.
+const (
+	AccountPipelineReportStateFresh       AccountPipelineReportState = "fresh"
+	AccountPipelineReportStateStale       AccountPipelineReportState = "stale"
+	AccountPipelineReportStateUnavailable AccountPipelineReportState = "unavailable"
+	AccountPipelineReportStateUnknown     AccountPipelineReportState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the AccountPipelineReportState enum.
+func (e AccountPipelineReportState) Valid() bool {
+	switch e {
+	case AccountPipelineReportStateFresh:
+		return true
+	case AccountPipelineReportStateStale:
+		return true
+	case AccountPipelineReportStateUnavailable:
+		return true
+	case AccountPipelineReportStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AccountPipelineReportValuePipelinesStagesKind.
+const (
+	Lost AccountPipelineReportValuePipelinesStagesKind = "lost"
+	Open AccountPipelineReportValuePipelinesStagesKind = "open"
+	Won  AccountPipelineReportValuePipelinesStagesKind = "won"
+)
+
+// Valid indicates whether the value is a known member of the AccountPipelineReportValuePipelinesStagesKind enum.
+func (e AccountPipelineReportValuePipelinesStagesKind) Valid() bool {
+	switch e {
+	case Lost:
+		return true
+	case Open:
+		return true
+	case Won:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AccountSubscriptionPlan.
 const (
 	AccountSubscriptionPlanTop     AccountSubscriptionPlan = "top"
@@ -2177,6 +2222,34 @@ type AccountOverviewGroup struct {
 	Total            int            `json:"total"`
 }
 
+// AccountPipelineReport defines model for AccountPipelineReport.
+type AccountPipelineReport struct {
+	ObservedAt *time.Time                 `json:"observed_at,omitempty"`
+	State      AccountPipelineReportState `json:"state"`
+	Value      *struct {
+		Pipelines []struct {
+			Id     string `json:"id"`
+			Name   string `json:"name"`
+			Stages []struct {
+				ClosedCount  int64                                         `json:"closed_count"`
+				ClosedSum    int64                                         `json:"closed_sum"`
+				CreatedCount int64                                         `json:"created_count"`
+				CreatedSum   int64                                         `json:"created_sum"`
+				Id           string                                        `json:"id"`
+				Kind         AccountPipelineReportValuePipelinesStagesKind `json:"kind"`
+				Name         string                                        `json:"name"`
+			} `json:"stages"`
+		} `json:"pipelines"`
+		TimeZone string `json:"time_zone"`
+	} `json:"value,omitempty"`
+}
+
+// AccountPipelineReportState defines model for AccountPipelineReport.State.
+type AccountPipelineReportState string
+
+// AccountPipelineReportValuePipelinesStagesKind defines model for AccountPipelineReport.Value.Pipelines.Stages.Kind.
+type AccountPipelineReportValuePipelinesStagesKind string
+
 // AccountSubscription defines model for AccountSubscription.
 type AccountSubscription struct {
 	ChangedAt time.Time               `json:"changed_at"`
@@ -2865,6 +2938,12 @@ type Operation struct {
 // OperationState defines model for Operation.State.
 type OperationState string
 
+// PipelinePeriod defines model for PipelinePeriod.
+type PipelinePeriod struct {
+	From openapi_types.Date `json:"from"`
+	To   openapi_types.Date `json:"to"`
+}
+
 // Portrait defines model for Portrait.
 type Portrait struct {
 	AccountId       openapi_types.UUID `json:"account_id"`
@@ -3374,6 +3453,19 @@ type GetAccountLicenseHistoryParams struct {
 	XPlatformActor Actor               `json:"X-Platform-Actor"`
 }
 
+// GetAccountPipelineReportParams defines parameters for GetAccountPipelineReport.
+type GetAccountPipelineReportParams struct {
+	From           openapi_types.Date `form:"from" json:"from"`
+	To             openapi_types.Date `form:"to" json:"to"`
+	XPlatformActor Actor              `json:"X-Platform-Actor"`
+}
+
+// RequestAccountPipelineReportParams defines parameters for RequestAccountPipelineReport.
+type RequestAccountPipelineReportParams struct {
+	XPlatformActor Actor          `json:"X-Platform-Actor"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
 // GetAccountPortraitParams defines parameters for GetAccountPortrait.
 type GetAccountPortraitParams struct {
 	XPlatformActor Actor `json:"X-Platform-Actor"`
@@ -3803,6 +3895,9 @@ type GetProductMetricsParams struct {
 // SearchAccountsJSONRequestBody defines body for SearchAccounts for application/json ContentType.
 type SearchAccountsJSONRequestBody SearchAccountsJSONBody
 
+// RequestAccountPipelineReportJSONRequestBody defines body for RequestAccountPipelineReport for application/json ContentType.
+type RequestAccountPipelineReportJSONRequestBody = PipelinePeriod
+
 // UpdateAccountPortraitJSONRequestBody defines body for UpdateAccountPortrait for application/json ContentType.
 type UpdateAccountPortraitJSONRequestBody UpdateAccountPortraitJSONBody
 
@@ -4115,6 +4210,17 @@ type ClientInterface interface {
 
 	// GetAccountLicenseHistory performs a GET /internal/platform/v1/managers/accounts/{id}/license-history (the `GetAccountLicenseHistory` operationId) request.
 	GetAccountLicenseHistory(ctx context.Context, id openapi_types.UUID, params *GetAccountLicenseHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAccountPipelineReport performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-report (the `GetAccountPipelineReport` operationId) request.
+	GetAccountPipelineReport(ctx context.Context, id openapi_types.UUID, params *GetAccountPipelineReportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RequestAccountPipelineReportWithBody performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-report/refresh (the `RequestAccountPipelineReport` operationId) request,
+	// with any type of body and a specified content type.
+	RequestAccountPipelineReportWithBody(ctx context.Context, id openapi_types.UUID, params *RequestAccountPipelineReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RequestAccountPipelineReport performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-report/refresh (the `RequestAccountPipelineReport` operationId) request.
+	// Takes a body of the `application/json` content type.
+	RequestAccountPipelineReport(ctx context.Context, id openapi_types.UUID, params *RequestAccountPipelineReportParams, body RequestAccountPipelineReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetAccountPortrait performs a GET /internal/platform/v1/managers/accounts/{id}/portrait (the `GetAccountPortrait` operationId) request.
 	GetAccountPortrait(ctx context.Context, id openapi_types.UUID, params *GetAccountPortraitParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -4449,6 +4555,47 @@ func (c *Client) ListAccountHistory(ctx context.Context, id openapi_types.UUID, 
 // GetAccountLicenseHistory performs a GET /internal/platform/v1/managers/accounts/{id}/license-history (the `GetAccountLicenseHistory` operationId) request.
 func (c *Client) GetAccountLicenseHistory(ctx context.Context, id openapi_types.UUID, params *GetAccountLicenseHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAccountLicenseHistoryRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetAccountPipelineReport performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-report (the `GetAccountPipelineReport` operationId) request.
+func (c *Client) GetAccountPipelineReport(ctx context.Context, id openapi_types.UUID, params *GetAccountPipelineReportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAccountPipelineReportRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RequestAccountPipelineReportWithBody performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-report/refresh (the `RequestAccountPipelineReport` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) RequestAccountPipelineReportWithBody(ctx context.Context, id openapi_types.UUID, params *RequestAccountPipelineReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRequestAccountPipelineReportRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RequestAccountPipelineReport performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-report/refresh (the `RequestAccountPipelineReport` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) RequestAccountPipelineReport(ctx context.Context, id openapi_types.UUID, params *RequestAccountPipelineReportParams, body RequestAccountPipelineReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRequestAccountPipelineReportRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6206,6 +6353,153 @@ func NewGetAccountLicenseHistoryRequest(server string, id openapi_types.UUID, pa
 		}
 
 		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetAccountPipelineReportRequest constructs an http.Request for the GetAccountPipelineReport method
+func NewGetAccountPipelineReportRequest(server string, id openapi_types.UUID, params *GetAccountPipelineReportParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/accounts/%s/pipeline-report", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewRequestAccountPipelineReportRequest calls the generic RequestAccountPipelineReport builder with application/json body
+func NewRequestAccountPipelineReportRequest(server string, id openapi_types.UUID, params *RequestAccountPipelineReportParams, body RequestAccountPipelineReportJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRequestAccountPipelineReportRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewRequestAccountPipelineReportRequestWithBody constructs an http.Request for the RequestAccountPipelineReport method, with any body, and a specified content type
+func NewRequestAccountPipelineReportRequestWithBody(server string, id openapi_types.UUID, params *RequestAccountPipelineReportParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/accounts/%s/pipeline-report/refresh", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
 
 	}
 
@@ -8860,6 +9154,21 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetAccountLicenseHistoryWithResponse(ctx context.Context, id openapi_types.UUID, params *GetAccountLicenseHistoryParams, reqEditors ...RequestEditorFn) (*GetAccountLicenseHistoryResponse, error)
 
+	// GetAccountPipelineReportWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-report (the `GetAccountPipelineReport` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetAccountPipelineReportWithResponse(ctx context.Context, id openapi_types.UUID, params *GetAccountPipelineReportParams, reqEditors ...RequestEditorFn) (*GetAccountPipelineReportResponse, error)
+
+	// RequestAccountPipelineReportWithBodyWithResponse performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-report/refresh (the `RequestAccountPipelineReport` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	RequestAccountPipelineReportWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *RequestAccountPipelineReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RequestAccountPipelineReportResponse, error)
+
+	// RequestAccountPipelineReportWithResponse performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-report/refresh (the `RequestAccountPipelineReport` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	RequestAccountPipelineReportWithResponse(ctx context.Context, id openapi_types.UUID, params *RequestAccountPipelineReportParams, body RequestAccountPipelineReportJSONRequestBody, reqEditors ...RequestEditorFn) (*RequestAccountPipelineReportResponse, error)
+
 	// GetAccountPortraitWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/portrait (the `GetAccountPortrait` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -9967,6 +10276,186 @@ func (r GetAccountLicenseHistoryResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAccountLicenseHistoryResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetAccountPipelineReportResponse503Headers the declared response headers of an HTTP 503 response for GetAccountPipelineReport
+type GetAccountPipelineReportResponse503Headers struct {
+	RetryAfter *string
+}
+
+type GetAccountPipelineReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AccountPipelineReport
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *GetAccountPipelineReportResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAccountPipelineReportResponse) GetJSON200() *AccountPipelineReport {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetAccountPipelineReportResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetAccountPipelineReportResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetAccountPipelineReportResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetAccountPipelineReportResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetAccountPipelineReportResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAccountPipelineReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAccountPipelineReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAccountPipelineReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAccountPipelineReportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// RequestAccountPipelineReportResponse202Headers the declared response headers of an HTTP 202 response for RequestAccountPipelineReport
+type RequestAccountPipelineReportResponse202Headers struct {
+	Location *string
+}
+
+// RequestAccountPipelineReportResponse503Headers the declared response headers of an HTTP 503 response for RequestAccountPipelineReport
+type RequestAccountPipelineReportResponse503Headers struct {
+	RetryAfter *string
+}
+
+type RequestAccountPipelineReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *Operation
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers202 the parsed response headers for an HTTP 202 response
+	Headers202 *RequestAccountPipelineReportResponse202Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *RequestAccountPipelineReportResponse503Headers
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RequestAccountPipelineReportResponse) GetJSON202() *Operation {
+	return r.JSON202
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r RequestAccountPipelineReportResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r RequestAccountPipelineReportResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r RequestAccountPipelineReportResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r RequestAccountPipelineReportResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r RequestAccountPipelineReportResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r RequestAccountPipelineReportResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r RequestAccountPipelineReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RequestAccountPipelineReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RequestAccountPipelineReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RequestAccountPipelineReportResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13598,6 +14087,39 @@ func (c *ClientWithResponses) GetAccountLicenseHistoryWithResponse(ctx context.C
 	return ParseGetAccountLicenseHistoryResponse(rsp)
 }
 
+// GetAccountPipelineReportWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-report (the `GetAccountPipelineReport` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetAccountPipelineReportWithResponse(ctx context.Context, id openapi_types.UUID, params *GetAccountPipelineReportParams, reqEditors ...RequestEditorFn) (*GetAccountPipelineReportResponse, error) {
+	rsp, err := c.GetAccountPipelineReport(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAccountPipelineReportResponse(rsp)
+}
+
+// RequestAccountPipelineReportWithBodyWithResponse performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-report/refresh (the `RequestAccountPipelineReport` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RequestAccountPipelineReportWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *RequestAccountPipelineReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RequestAccountPipelineReportResponse, error) {
+	rsp, err := c.RequestAccountPipelineReportWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRequestAccountPipelineReportResponse(rsp)
+}
+
+// RequestAccountPipelineReportWithResponse performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-report/refresh (the `RequestAccountPipelineReport` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) RequestAccountPipelineReportWithResponse(ctx context.Context, id openapi_types.UUID, params *RequestAccountPipelineReportParams, body RequestAccountPipelineReportJSONRequestBody, reqEditors ...RequestEditorFn) (*RequestAccountPipelineReportResponse, error) {
+	rsp, err := c.RequestAccountPipelineReport(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRequestAccountPipelineReportResponse(rsp)
+}
+
 // GetAccountPortraitWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/portrait (the `GetAccountPortrait` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -14938,6 +15460,171 @@ func ParseGetAccountLicenseHistoryResponse(rsp *http.Response) (*GetAccountLicen
 		response.Headers429 = &headers
 	case rsp.StatusCode == 503:
 		var headers GetAccountLicenseHistoryResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetAccountPipelineReportResponse parses an HTTP response from a GetAccountPipelineReportWithResponse call
+func ParseGetAccountPipelineReportResponse(rsp *http.Response) (*GetAccountPipelineReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAccountPipelineReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AccountPipelineReport
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 503:
+		var headers GetAccountPipelineReportResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseRequestAccountPipelineReportResponse parses an HTTP response from a RequestAccountPipelineReportWithResponse call
+func ParseRequestAccountPipelineReportResponse(rsp *http.Response) (*RequestAccountPipelineReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RequestAccountPipelineReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest Operation
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 202:
+		var headers RequestAccountPipelineReportResponse202Headers
+		if values := rsp.Header.Values("Location"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Location", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Location = &value
+		}
+		response.Headers202 = &headers
+	case rsp.StatusCode == 503:
+		var headers RequestAccountPipelineReportResponse503Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

@@ -172,7 +172,7 @@ func writeManagerAccountPeerError(w http.ResponseWriter, r *http.Request, peer *
 	case http.StatusConflict:
 		response = httpx.Conflict("client command conflict")
 		switch peer.Code {
-		case "idempotency_conflict", "product_exists", "company_source_conflict", "company_metadata_conflict":
+		case "idempotency_conflict", "product_exists", "company_source_conflict", "company_metadata_conflict", "pipeline_period_busy":
 			details = map[string]any{"code": peer.Code}
 		case "state_conflict":
 			details = map[string]any{"code": peer.Code}
