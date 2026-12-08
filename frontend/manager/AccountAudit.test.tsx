@@ -170,7 +170,12 @@ const october = {
 it('opens the latest saved period from a fresh session and switches periods without collecting', async () => {
   const fetch = vi.fn(async (input: string, _init?: RequestInit) => {
     if (input.endsWith('/pipeline-reports')) return Response.json({ items: [november, october] })
-    return Response.json(input.endsWith('/call-report') ? calls : report)
+    if (input.endsWith('/call-report')) return Response.json(calls)
+    const query = new URL(input, 'https://test.invalid').searchParams
+    if ([...query.keys()].sort().join(',') !== 'from,to') {
+      return Response.json({ error: { code: 'validation_failed' } }, { status: 400 })
+    }
+    return Response.json(report)
   })
   vi.stubGlobal('fetch', fetch)
   renderAudit(true, 'tab=audit')

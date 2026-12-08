@@ -779,10 +779,10 @@ export async function getAuditCalls(account: AccountId, signal: AbortSignal) {
 
 export async function getAuditPipelines(
   account: AccountId,
-  period: AuditPeriod,
+  { from, to }: AuditPeriod,
   signal: AbortSignal,
 ) {
-  const query = new URLSearchParams(period)
+  const query = new URLSearchParams({ from, to })
   const { data } = await apiFetchResponse<unknown>(
     accountPath(account) + '/pipeline-report?' + query,
     { signal },
