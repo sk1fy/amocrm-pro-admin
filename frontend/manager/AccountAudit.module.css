@@ -166,6 +166,20 @@
   color: var(--color-subtle);
 }
 
+.period input,
+.period button {
+  box-sizing: border-box;
+  min-height: 36px;
+}
+
+.period input {
+  width: 160px;
+}
+
+.period button {
+  min-width: min(232px, 100%);
+}
+
 .period span {
   align-self: flex-end;
   padding-bottom: 6px;
@@ -202,6 +216,23 @@
   background: var(--color-surface);
 }
 
+.pipeline .table {
+  min-width: 44rem;
+  table-layout: fixed;
+}
+
+.pipeline .table th:first-child {
+  box-sizing: border-box;
+  width: 32%;
+  padding-left: 20px;
+}
+
+.pipeline .table th:first-child,
+.pipeline .table td {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .table th,
 .table td {
   padding: 6px 12px;
@@ -212,6 +243,10 @@
 
 .table th:first-child {
   text-align: left;
+}
+
+.pipeline .table tr > :last-child {
+  padding-right: 20px;
 }
 
 .table tbody th {
