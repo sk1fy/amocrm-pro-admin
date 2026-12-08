@@ -234,19 +234,19 @@ func (e AccountPipelineReportState) Valid() bool {
 
 // Defines values for AccountPipelineReportValuePipelinesStagesKind.
 const (
-	Lost AccountPipelineReportValuePipelinesStagesKind = "lost"
-	Open AccountPipelineReportValuePipelinesStagesKind = "open"
-	Won  AccountPipelineReportValuePipelinesStagesKind = "won"
+	AccountPipelineReportValuePipelinesStagesKindLost AccountPipelineReportValuePipelinesStagesKind = "lost"
+	AccountPipelineReportValuePipelinesStagesKindOpen AccountPipelineReportValuePipelinesStagesKind = "open"
+	AccountPipelineReportValuePipelinesStagesKindWon  AccountPipelineReportValuePipelinesStagesKind = "won"
 )
 
 // Valid indicates whether the value is a known member of the AccountPipelineReportValuePipelinesStagesKind enum.
 func (e AccountPipelineReportValuePipelinesStagesKind) Valid() bool {
 	switch e {
-	case Lost:
+	case AccountPipelineReportValuePipelinesStagesKindLost:
 		return true
-	case Open:
+	case AccountPipelineReportValuePipelinesStagesKindOpen:
 		return true
-	case Won:
+	case AccountPipelineReportValuePipelinesStagesKindWon:
 		return true
 	default:
 		return false
@@ -822,17 +822,18 @@ func (e Freshness) Valid() bool {
 
 // Defines values for Grant.
 const (
-	CatalogManage       Grant = "catalog.manage"
-	CatalogRead         Grant = "catalog.read"
-	ClientsRead         Grant = "clients.read"
-	ClientsRenew        Grant = "clients.renew"
-	ClientsWrite        Grant = "clients.write"
-	ConfigurationManage Grant = "configuration.manage"
-	FeedRead            Grant = "feed.read"
-	IdentityManage      Grant = "identity.manage"
-	SecurityAuditRead   Grant = "security.audit.read"
-	StaffManage         Grant = "staff.manage"
-	StatsRead           Grant = "stats.read"
+	CatalogManage        Grant = "catalog.manage"
+	CatalogRead          Grant = "catalog.read"
+	ClientsRead          Grant = "clients.read"
+	ClientsRenew         Grant = "clients.renew"
+	ClientsReportsDelete Grant = "clients.reports.delete"
+	ClientsWrite         Grant = "clients.write"
+	ConfigurationManage  Grant = "configuration.manage"
+	FeedRead             Grant = "feed.read"
+	IdentityManage       Grant = "identity.manage"
+	SecurityAuditRead    Grant = "security.audit.read"
+	StaffManage          Grant = "staff.manage"
+	StatsRead            Grant = "stats.read"
 )
 
 // Valid indicates whether the value is a known member of the Grant enum.
@@ -845,6 +846,8 @@ func (e Grant) Valid() bool {
 	case ClientsRead:
 		return true
 	case ClientsRenew:
+		return true
+	case ClientsReportsDelete:
 		return true
 	case ClientsWrite:
 		return true
@@ -1165,6 +1168,27 @@ func (e OperationState) Valid() bool {
 	case OperationStateSucceeded:
 		return true
 	case OperationStateWaitingExternal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PipelineCatalogPipelinesStagesKind.
+const (
+	PipelineCatalogPipelinesStagesKindLost PipelineCatalogPipelinesStagesKind = "lost"
+	PipelineCatalogPipelinesStagesKindOpen PipelineCatalogPipelinesStagesKind = "open"
+	PipelineCatalogPipelinesStagesKindWon  PipelineCatalogPipelinesStagesKind = "won"
+)
+
+// Valid indicates whether the value is a known member of the PipelineCatalogPipelinesStagesKind enum.
+func (e PipelineCatalogPipelinesStagesKind) Valid() bool {
+	switch e {
+	case PipelineCatalogPipelinesStagesKindLost:
+		return true
+	case PipelineCatalogPipelinesStagesKindOpen:
+		return true
+	case PipelineCatalogPipelinesStagesKindWon:
 		return true
 	default:
 		return false
@@ -2938,6 +2962,22 @@ type Operation struct {
 // OperationState defines model for Operation.State.
 type OperationState string
 
+// PipelineCatalog defines model for PipelineCatalog.
+type PipelineCatalog struct {
+	Pipelines []struct {
+		Id     string `json:"id"`
+		Name   string `json:"name"`
+		Stages []struct {
+			Id   string                             `json:"id"`
+			Kind PipelineCatalogPipelinesStagesKind `json:"kind"`
+			Name string                             `json:"name"`
+		} `json:"stages"`
+	} `json:"pipelines"`
+}
+
+// PipelineCatalogPipelinesStagesKind defines model for PipelineCatalog.Pipelines.Stages.Kind.
+type PipelineCatalogPipelinesStagesKind string
+
 // PipelinePeriod defines model for PipelinePeriod.
 type PipelinePeriod struct {
 	From openapi_types.Date `json:"from"`
@@ -3206,6 +3246,20 @@ type Review struct {
 	ReviewedBy *openapi_types.UUID `json:"reviewed_by,omitempty"`
 }
 
+// SavedPipelineReport defines model for SavedPipelineReport.
+type SavedPipelineReport struct {
+	From       openapi_types.Date `json:"from"`
+	ObservedAt time.Time          `json:"observed_at"`
+	Revision   openapi_types.UUID `json:"revision"`
+	To         openapi_types.Date `json:"to"`
+}
+
+// SavedPipelineReports defines model for SavedPipelineReports.
+type SavedPipelineReports struct {
+	Items      []SavedPipelineReport `json:"items"`
+	NextCursor *string               `json:"next_cursor,omitempty"`
+}
+
 // SetAmoMarketSettings defines model for SetAmoMarketSettings.
 type SetAmoMarketSettings struct {
 	Enabled bool `json:"enabled"`
@@ -3453,6 +3507,11 @@ type GetAccountLicenseHistoryParams struct {
 	XPlatformActor Actor               `json:"X-Platform-Actor"`
 }
 
+// GetPipelineCatalogParams defines parameters for GetPipelineCatalog.
+type GetPipelineCatalogParams struct {
+	XPlatformActor Actor `json:"X-Platform-Actor"`
+}
+
 // GetAccountPipelineReportParams defines parameters for GetAccountPipelineReport.
 type GetAccountPipelineReportParams struct {
 	From           openapi_types.Date `form:"from" json:"from"`
@@ -3462,6 +3521,18 @@ type GetAccountPipelineReportParams struct {
 
 // RequestAccountPipelineReportParams defines parameters for RequestAccountPipelineReport.
 type RequestAccountPipelineReportParams struct {
+	XPlatformActor Actor          `json:"X-Platform-Actor"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+}
+
+// ListSavedPipelineReportsParams defines parameters for ListSavedPipelineReports.
+type ListSavedPipelineReportsParams struct {
+	Cursor         *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	XPlatformActor Actor   `json:"X-Platform-Actor"`
+}
+
+// DeleteSavedPipelineReportParams defines parameters for DeleteSavedPipelineReport.
+type DeleteSavedPipelineReportParams struct {
 	XPlatformActor Actor          `json:"X-Platform-Actor"`
 	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
 }
@@ -3898,6 +3969,9 @@ type SearchAccountsJSONRequestBody SearchAccountsJSONBody
 // RequestAccountPipelineReportJSONRequestBody defines body for RequestAccountPipelineReport for application/json ContentType.
 type RequestAccountPipelineReportJSONRequestBody = PipelinePeriod
 
+// DeleteSavedPipelineReportJSONRequestBody defines body for DeleteSavedPipelineReport for application/json ContentType.
+type DeleteSavedPipelineReportJSONRequestBody = SavedPipelineReport
+
 // UpdateAccountPortraitJSONRequestBody defines body for UpdateAccountPortrait for application/json ContentType.
 type UpdateAccountPortraitJSONRequestBody UpdateAccountPortraitJSONBody
 
@@ -4211,6 +4285,9 @@ type ClientInterface interface {
 	// GetAccountLicenseHistory performs a GET /internal/platform/v1/managers/accounts/{id}/license-history (the `GetAccountLicenseHistory` operationId) request.
 	GetAccountLicenseHistory(ctx context.Context, id openapi_types.UUID, params *GetAccountLicenseHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetPipelineCatalog performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-catalog (the `GetPipelineCatalog` operationId) request.
+	GetPipelineCatalog(ctx context.Context, id openapi_types.UUID, params *GetPipelineCatalogParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetAccountPipelineReport performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-report (the `GetAccountPipelineReport` operationId) request.
 	GetAccountPipelineReport(ctx context.Context, id openapi_types.UUID, params *GetAccountPipelineReportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -4221,6 +4298,17 @@ type ClientInterface interface {
 	// RequestAccountPipelineReport performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-report/refresh (the `RequestAccountPipelineReport` operationId) request.
 	// Takes a body of the `application/json` content type.
 	RequestAccountPipelineReport(ctx context.Context, id openapi_types.UUID, params *RequestAccountPipelineReportParams, body RequestAccountPipelineReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListSavedPipelineReports performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-reports (the `ListSavedPipelineReports` operationId) request.
+	ListSavedPipelineReports(ctx context.Context, id openapi_types.UUID, params *ListSavedPipelineReportsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteSavedPipelineReportWithBody performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-reports/delete (the `DeleteSavedPipelineReport` operationId) request,
+	// with any type of body and a specified content type.
+	DeleteSavedPipelineReportWithBody(ctx context.Context, id openapi_types.UUID, params *DeleteSavedPipelineReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteSavedPipelineReport performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-reports/delete (the `DeleteSavedPipelineReport` operationId) request.
+	// Takes a body of the `application/json` content type.
+	DeleteSavedPipelineReport(ctx context.Context, id openapi_types.UUID, params *DeleteSavedPipelineReportParams, body DeleteSavedPipelineReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetAccountPortrait performs a GET /internal/platform/v1/managers/accounts/{id}/portrait (the `GetAccountPortrait` operationId) request.
 	GetAccountPortrait(ctx context.Context, id openapi_types.UUID, params *GetAccountPortraitParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -4565,6 +4653,19 @@ func (c *Client) GetAccountLicenseHistory(ctx context.Context, id openapi_types.
 	return c.Client.Do(req)
 }
 
+// GetPipelineCatalog performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-catalog (the `GetPipelineCatalog` operationId) request.
+func (c *Client) GetPipelineCatalog(ctx context.Context, id openapi_types.UUID, params *GetPipelineCatalogParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPipelineCatalogRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetAccountPipelineReport performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-report (the `GetAccountPipelineReport` operationId) request.
 func (c *Client) GetAccountPipelineReport(ctx context.Context, id openapi_types.UUID, params *GetAccountPipelineReportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAccountPipelineReportRequest(c.Server, id, params)
@@ -4596,6 +4697,47 @@ func (c *Client) RequestAccountPipelineReportWithBody(ctx context.Context, id op
 // Takes a body of the `application/json` content type.
 func (c *Client) RequestAccountPipelineReport(ctx context.Context, id openapi_types.UUID, params *RequestAccountPipelineReportParams, body RequestAccountPipelineReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRequestAccountPipelineReportRequest(c.Server, id, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListSavedPipelineReports performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-reports (the `ListSavedPipelineReports` operationId) request.
+func (c *Client) ListSavedPipelineReports(ctx context.Context, id openapi_types.UUID, params *ListSavedPipelineReportsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSavedPipelineReportsRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteSavedPipelineReportWithBody performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-reports/delete (the `DeleteSavedPipelineReport` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) DeleteSavedPipelineReportWithBody(ctx context.Context, id openapi_types.UUID, params *DeleteSavedPipelineReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteSavedPipelineReportRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteSavedPipelineReport performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-reports/delete (the `DeleteSavedPipelineReport` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) DeleteSavedPipelineReport(ctx context.Context, id openapi_types.UUID, params *DeleteSavedPipelineReportParams, body DeleteSavedPipelineReportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteSavedPipelineReportRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6359,6 +6501,53 @@ func NewGetAccountLicenseHistoryRequest(server string, id openapi_types.UUID, pa
 	return req, nil
 }
 
+// NewGetPipelineCatalogRequest constructs an http.Request for the GetPipelineCatalog method
+func NewGetPipelineCatalogRequest(server string, id openapi_types.UUID, params *GetPipelineCatalogParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/accounts/%s/pipeline-catalog", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewGetAccountPipelineReportRequest constructs an http.Request for the GetAccountPipelineReport method
 func NewGetAccountPipelineReportRequest(server string, id openapi_types.UUID, params *GetAccountPipelineReportParams) (*http.Request, error) {
 	var err error
@@ -6465,6 +6654,149 @@ func NewRequestAccountPipelineReportRequestWithBody(server string, id openapi_ty
 	}
 
 	operationPath := fmt.Sprintf("/internal/platform/v1/managers/accounts/%s/pipeline-report/refresh", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+	}
+
+	return req, nil
+}
+
+// NewListSavedPipelineReportsRequest constructs an http.Request for the ListSavedPipelineReports method
+func NewListSavedPipelineReportsRequest(server string, id openapi_types.UUID, params *ListSavedPipelineReportsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/accounts/%s/pipeline-reports", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewDeleteSavedPipelineReportRequest calls the generic DeleteSavedPipelineReport builder with application/json body
+func NewDeleteSavedPipelineReportRequest(server string, id openapi_types.UUID, params *DeleteSavedPipelineReportParams, body DeleteSavedPipelineReportJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDeleteSavedPipelineReportRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewDeleteSavedPipelineReportRequestWithBody constructs an http.Request for the DeleteSavedPipelineReport method, with any body, and a specified content type
+func NewDeleteSavedPipelineReportRequestWithBody(server string, id openapi_types.UUID, params *DeleteSavedPipelineReportParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/accounts/%s/pipeline-reports/delete", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -9154,6 +9486,11 @@ type ClientWithResponsesInterface interface {
 	// Returns a wrapper object for the known response body format(s).
 	GetAccountLicenseHistoryWithResponse(ctx context.Context, id openapi_types.UUID, params *GetAccountLicenseHistoryParams, reqEditors ...RequestEditorFn) (*GetAccountLicenseHistoryResponse, error)
 
+	// GetPipelineCatalogWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-catalog (the `GetPipelineCatalog` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetPipelineCatalogWithResponse(ctx context.Context, id openapi_types.UUID, params *GetPipelineCatalogParams, reqEditors ...RequestEditorFn) (*GetPipelineCatalogResponse, error)
+
 	// GetAccountPipelineReportWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-report (the `GetAccountPipelineReport` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -9168,6 +9505,21 @@ type ClientWithResponsesInterface interface {
 	// RequestAccountPipelineReportWithResponse performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-report/refresh (the `RequestAccountPipelineReport` operationId) request.
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	RequestAccountPipelineReportWithResponse(ctx context.Context, id openapi_types.UUID, params *RequestAccountPipelineReportParams, body RequestAccountPipelineReportJSONRequestBody, reqEditors ...RequestEditorFn) (*RequestAccountPipelineReportResponse, error)
+
+	// ListSavedPipelineReportsWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-reports (the `ListSavedPipelineReports` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListSavedPipelineReportsWithResponse(ctx context.Context, id openapi_types.UUID, params *ListSavedPipelineReportsParams, reqEditors ...RequestEditorFn) (*ListSavedPipelineReportsResponse, error)
+
+	// DeleteSavedPipelineReportWithBodyWithResponse performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-reports/delete (the `DeleteSavedPipelineReport` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	DeleteSavedPipelineReportWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *DeleteSavedPipelineReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteSavedPipelineReportResponse, error)
+
+	// DeleteSavedPipelineReportWithResponse performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-reports/delete (the `DeleteSavedPipelineReport` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	DeleteSavedPipelineReportWithResponse(ctx context.Context, id openapi_types.UUID, params *DeleteSavedPipelineReportParams, body DeleteSavedPipelineReportJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteSavedPipelineReportResponse, error)
 
 	// GetAccountPortraitWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/portrait (the `GetAccountPortrait` operationId) request.
 	//
@@ -10282,6 +10634,89 @@ func (r GetAccountLicenseHistoryResponse) ContentType() string {
 	return ""
 }
 
+// GetPipelineCatalogResponse503Headers the declared response headers of an HTTP 503 response for GetPipelineCatalog
+type GetPipelineCatalogResponse503Headers struct {
+	RetryAfter *string
+}
+
+type GetPipelineCatalogResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *PipelineCatalog
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *GetPipelineCatalogResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetPipelineCatalogResponse) GetJSON200() *PipelineCatalog {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetPipelineCatalogResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetPipelineCatalogResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetPipelineCatalogResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetPipelineCatalogResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetPipelineCatalogResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetPipelineCatalogResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetPipelineCatalogResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetPipelineCatalogResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetPipelineCatalogResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetAccountPipelineReportResponse503Headers the declared response headers of an HTTP 503 response for GetAccountPipelineReport
 type GetAccountPipelineReportResponse503Headers struct {
 	RetryAfter *string
@@ -10456,6 +10891,172 @@ func (r RequestAccountPipelineReportResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RequestAccountPipelineReportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListSavedPipelineReportsResponse503Headers the declared response headers of an HTTP 503 response for ListSavedPipelineReports
+type ListSavedPipelineReportsResponse503Headers struct {
+	RetryAfter *string
+}
+
+type ListSavedPipelineReportsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SavedPipelineReports
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *ListSavedPipelineReportsResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListSavedPipelineReportsResponse) GetJSON200() *SavedPipelineReports {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListSavedPipelineReportsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListSavedPipelineReportsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListSavedPipelineReportsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListSavedPipelineReportsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListSavedPipelineReportsResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListSavedPipelineReportsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSavedPipelineReportsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSavedPipelineReportsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSavedPipelineReportsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DeleteSavedPipelineReportResponse503Headers the declared response headers of an HTTP 503 response for DeleteSavedPipelineReport
+type DeleteSavedPipelineReportResponse503Headers struct {
+	RetryAfter *string
+}
+
+type DeleteSavedPipelineReportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *DeleteSavedPipelineReportResponse503Headers
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r DeleteSavedPipelineReportResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r DeleteSavedPipelineReportResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r DeleteSavedPipelineReportResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r DeleteSavedPipelineReportResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r DeleteSavedPipelineReportResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r DeleteSavedPipelineReportResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteSavedPipelineReportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteSavedPipelineReportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteSavedPipelineReportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteSavedPipelineReportResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -14087,6 +14688,17 @@ func (c *ClientWithResponses) GetAccountLicenseHistoryWithResponse(ctx context.C
 	return ParseGetAccountLicenseHistoryResponse(rsp)
 }
 
+// GetPipelineCatalogWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-catalog (the `GetPipelineCatalog` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetPipelineCatalogWithResponse(ctx context.Context, id openapi_types.UUID, params *GetPipelineCatalogParams, reqEditors ...RequestEditorFn) (*GetPipelineCatalogResponse, error) {
+	rsp, err := c.GetPipelineCatalog(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPipelineCatalogResponse(rsp)
+}
+
 // GetAccountPipelineReportWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-report (the `GetAccountPipelineReport` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -14118,6 +14730,39 @@ func (c *ClientWithResponses) RequestAccountPipelineReportWithResponse(ctx conte
 		return nil, err
 	}
 	return ParseRequestAccountPipelineReportResponse(rsp)
+}
+
+// ListSavedPipelineReportsWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/pipeline-reports (the `ListSavedPipelineReports` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListSavedPipelineReportsWithResponse(ctx context.Context, id openapi_types.UUID, params *ListSavedPipelineReportsParams, reqEditors ...RequestEditorFn) (*ListSavedPipelineReportsResponse, error) {
+	rsp, err := c.ListSavedPipelineReports(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSavedPipelineReportsResponse(rsp)
+}
+
+// DeleteSavedPipelineReportWithBodyWithResponse performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-reports/delete (the `DeleteSavedPipelineReport` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeleteSavedPipelineReportWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *DeleteSavedPipelineReportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DeleteSavedPipelineReportResponse, error) {
+	rsp, err := c.DeleteSavedPipelineReportWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteSavedPipelineReportResponse(rsp)
+}
+
+// DeleteSavedPipelineReportWithResponse performs a POST /internal/platform/v1/managers/accounts/{id}/pipeline-reports/delete (the `DeleteSavedPipelineReport` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) DeleteSavedPipelineReportWithResponse(ctx context.Context, id openapi_types.UUID, params *DeleteSavedPipelineReportParams, body DeleteSavedPipelineReportJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteSavedPipelineReportResponse, error) {
+	rsp, err := c.DeleteSavedPipelineReport(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteSavedPipelineReportResponse(rsp)
 }
 
 // GetAccountPortraitWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/portrait (the `GetAccountPortrait` operationId) request.
@@ -15473,6 +16118,80 @@ func ParseGetAccountLicenseHistoryResponse(rsp *http.Response) (*GetAccountLicen
 	return response, nil
 }
 
+// ParseGetPipelineCatalogResponse parses an HTTP response from a GetPipelineCatalogWithResponse call
+func ParseGetPipelineCatalogResponse(rsp *http.Response) (*GetPipelineCatalogResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetPipelineCatalogResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest PipelineCatalog
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 503:
+		var headers GetPipelineCatalogResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
 // ParseGetAccountPipelineReportResponse parses an HTTP response from a GetAccountPipelineReportWithResponse call
 func ParseGetAccountPipelineReportResponse(rsp *http.Response) (*GetAccountPipelineReportResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -15625,6 +16344,157 @@ func ParseRequestAccountPipelineReportResponse(rsp *http.Response) (*RequestAcco
 		response.Headers202 = &headers
 	case rsp.StatusCode == 503:
 		var headers RequestAccountPipelineReportResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListSavedPipelineReportsResponse parses an HTTP response from a ListSavedPipelineReportsWithResponse call
+func ParseListSavedPipelineReportsResponse(rsp *http.Response) (*ListSavedPipelineReportsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSavedPipelineReportsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SavedPipelineReports
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 503:
+		var headers ListSavedPipelineReportsResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteSavedPipelineReportResponse parses an HTTP response from a DeleteSavedPipelineReportWithResponse call
+func ParseDeleteSavedPipelineReportResponse(rsp *http.Response) (*DeleteSavedPipelineReportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteSavedPipelineReportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 503:
+		var headers DeleteSavedPipelineReportResponse503Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

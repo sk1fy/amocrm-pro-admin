@@ -38,6 +38,9 @@ var (
 	ManagerAccountCallReport        = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/call-report"}
 	ManagerAccountCallReportRefresh = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/call-report/refresh"}
 
+	ManagerSavedPipelineReports         = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/pipeline-reports"}
+	ManagerPipelineCatalog              = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/pipeline-catalog"}
+	ManagerDeleteSavedPipelineReport    = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/pipeline-reports/delete"}
 	ManagerAccountPipelineReport        = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/pipeline-report"}
 	ManagerAccountPipelineReportRefresh = Route{Method: http.MethodPost, Path: ManagerPrefix + "/accounts/{id}/pipeline-report/refresh"}
 
@@ -133,6 +136,7 @@ var (
 		ManagerAccountSubscription,
 		ManagerAccountRefresh,
 		ManagerAccountCallReport, ManagerAccountCallReportRefresh, ManagerAccountPipelineReport, ManagerAccountPipelineReportRefresh,
+		ManagerSavedPipelineReports, ManagerPipelineCatalog, ManagerDeleteSavedPipelineReport,
 		ManagerAccountLicenseHistory,
 		ManagerAccountWidgets,
 		ManagerMarketCatalog, ManagerMarketCategoryChange, ManagerMarketPreferencesSet, ManagerMarketAccounts, ManagerMarketAccountWidgets, ManagerMarketSettings, ManagerMarketSettingsSet,

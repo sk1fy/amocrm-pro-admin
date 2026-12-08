@@ -239,6 +239,11 @@ func (s *Access) ManagerStaffCommand(ctx context.Context, c StaffCommand) (Staff
 				}
 			}
 		}
+		if (c.Kind == "invite" || c.Kind == "grants") &&
+			!slices.Contains(actor.Account.ManagerGrants, auth.GrantPipelineReportDelete) &&
+			slices.Contains(c.Grants, auth.GrantPipelineReportDelete) != slices.Contains(current.Grants, auth.GrantPipelineReportDelete) {
+			return ErrStaffForbidden
+		}
 		switch c.Kind {
 		case "invite", "grants":
 			if current.suspended {

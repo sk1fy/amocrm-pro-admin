@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CommandFeedback, useAccountCommand } from './accountCommands'
 import {
   getAuditCalls,
@@ -11,14 +11,21 @@ import {
 } from './accountsApi'
 import { useAccountAccessError, type AccountAccess } from './AccountsPage'
 import { createRequestKey } from '../src/features/operations/intents'
+import { PipelineReportsDrawer } from './PipelineReportsDrawer'
+import {
+  getPipelineCatalog,
+  listSavedPipelineReports,
+  type PipelineCatalogRow,
+} from './pipelineReportsApi'
 import styles from './AccountAudit.module.css'
 
 type Props = AccountAccess & {
   account: AccountId
   search: string
-  navigate: (search: string) => void
+  navigate: (search: string, replace?: boolean) => void
   timeZone: string | null
   canWrite: boolean
+  canDeleteReports?: boolean
 }
 
 const number = new Intl.NumberFormat('ru-RU')
@@ -169,24 +176,35 @@ function Calls(props: Props) {
   )
 }
 
-function Pipeline({ pipeline }: { pipeline: AuditPipeline }) {
-  const sum = (
-    field: 'createdCount' | 'createdSum' | 'closedCount' | 'closedSum',
-    wonOnly = false,
-  ) =>
-    pipeline.stages.reduce(
-      (total, stage) => total + (wonOnly && stage.kind !== 'won' ? 0 : stage[field]),
-      0,
-    )
+type DisplayPipeline = AuditPipeline | PipelineCatalogRow
+type MetricField = 'createdCount' | 'createdSum' | 'closedCount' | 'closedSum'
+
+function metric(stage: DisplayPipeline['stages'][number], field: MetricField) {
+  return 'createdCount' in stage ? stage[field] : undefined
+}
+
+function displayMetric(value: number | undefined) {
+  return value === undefined ? '—' : number.format(value)
+}
+
+function Pipeline({ pipeline, saved }: { pipeline: DisplayPipeline; saved: boolean }) {
+  const sum = (field: MetricField, wonOnly = false) =>
+    saved
+      ? pipeline.stages.reduce(
+          (total, stage) =>
+            total + (wonOnly && stage.kind !== 'won' ? 0 : (metric(stage, field) ?? 0)),
+          0,
+        )
+      : undefined
   return (
     <details className={styles.pipeline} open>
       <summary>
         <strong>{pipeline.name}</strong>
         <span>
           Этапов: {number.format(pipeline.stages.length)} · создано:{' '}
-          {number.format(sum('createdCount'))} на {number.format(sum('createdSum'))} · успешно
-          закрыто: {number.format(sum('closedCount', true))} на{' '}
-          {number.format(sum('closedSum', true))}
+          {displayMetric(sum('createdCount'))} на {displayMetric(sum('createdSum'))} · успешно
+          закрыто: {displayMetric(sum('closedCount', true))} на{' '}
+          {displayMetric(sum('closedSum', true))}
         </span>
       </summary>
       <div className={styles.tableWrap}>
@@ -204,20 +222,20 @@ function Pipeline({ pipeline }: { pipeline: AuditPipeline }) {
             {pipeline.stages.map((stage) => (
               <tr key={stage.id} data-kind={stage.kind}>
                 <th scope="row">{stage.name}</th>
-                <td>{number.format(stage.createdCount)}</td>
-                <td>{number.format(stage.createdSum)}</td>
-                <td>{number.format(stage.closedCount)}</td>
-                <td>{number.format(stage.closedSum)}</td>
+                <td>{displayMetric(metric(stage, 'createdCount'))}</td>
+                <td>{displayMetric(metric(stage, 'createdSum'))}</td>
+                <td>{displayMetric(metric(stage, 'closedCount'))}</td>
+                <td>{displayMetric(metric(stage, 'closedSum'))}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr>
               <th scope="row">Итого</th>
-              <td>{number.format(sum('createdCount'))}</td>
-              <td>{number.format(sum('createdSum'))}</td>
-              <td>{number.format(sum('closedCount'))}</td>
-              <td>{number.format(sum('closedSum'))}</td>
+              <td>{displayMetric(sum('createdCount'))}</td>
+              <td>{displayMetric(sum('createdSum'))}</td>
+              <td>{displayMetric(sum('closedCount'))}</td>
+              <td>{displayMetric(sum('closedSum'))}</td>
             </tr>
           </tfoot>
         </table>
@@ -226,7 +244,39 @@ function Pipeline({ pipeline }: { pipeline: AuditPipeline }) {
   )
 }
 
-function Pipelines(props: Props & { period: AuditPeriod }) {
+type ReportHistory = ReturnType<typeof useSavedReports>
+
+function useSavedReports({ account, scope }: Props) {
+  return useInfiniteQuery({
+    queryKey: ['managers', 'audit', scope, account, 'saved-pipelines'],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) => listSavedPipelineReports(account, pageParam, signal),
+    getNextPageParam: (page) => page.next,
+    refetchOnMount: 'always',
+    retry: false,
+  })
+}
+
+function periodSearch(search: string, period?: AuditPeriod) {
+  const params = new URLSearchParams(search)
+  if (period) {
+    params.set('audit_from', period.from)
+    params.set('audit_to', period.to)
+  } else {
+    params.delete('audit_from')
+    params.delete('audit_to')
+  }
+  return params.toString()
+}
+
+function Pipelines(
+  props: Props & {
+    period: AuditPeriod
+    history: ReportHistory
+    submittedPeriod?: AuditPeriod
+    onSubmitPeriod: (period: AuditPeriod) => void
+  },
+) {
   const { account, scope, canWrite, onExpired, onForbidden, period, navigate, search } = props
   const [from, setFrom] = useState(period.from)
   const [to, setTo] = useState(period.to)
@@ -237,23 +287,36 @@ function Pipelines(props: Props & { period: AuditPeriod }) {
     queryFn: ({ signal }) => getAuditPipelines(account, period, signal),
     retry: false,
   })
-  useAccountAccessError(report.error, onExpired, onForbidden)
+  const catalog = useQuery({
+    queryKey: ['managers', 'audit', scope, account, 'pipeline-catalog'],
+    queryFn: ({ signal }) => getPipelineCatalog(account, signal),
+    enabled: report.isSuccess && report.data.pipelines === undefined,
+    staleTime: 5 * 60_000,
+    refetchOnMount: true,
+    retry: false,
+  })
+  useAccountAccessError(report.error ?? catalog.error, onExpired, onForbidden)
+  const savedKey = ['managers', 'audit', scope, account, 'saved-pipelines']
+  const refresh = async () => {
+    await Promise.all([
+      cache.invalidateQueries({ queryKey: queryKey.slice(0, 5) }),
+      cache.invalidateQueries({ queryKey: savedKey }),
+    ])
+  }
   const command = useAccountCommand(account + ':audit-pipelines', {
     onExpired,
     onForbidden,
     onSaved: () => {
-      void cache.invalidateQueries({ queryKey: queryKey.slice(0, 5) })
+      void refresh()
     },
   })
   const valid = validPeriod(from, to)
   function load(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!valid || command.locked) return
-    const params = new URLSearchParams(search)
-    params.set('audit_from', from)
-    params.set('audit_to', to)
-    navigate(params.toString())
+    navigate(periodSearch(search, { from, to }))
     if (!canWrite) return
+    props.onSubmitPeriod({ from, to })
     command.start({
       kind: 'pipeline-report',
       account,
@@ -262,6 +325,25 @@ function Pipelines(props: Props & { period: AuditPeriod }) {
     })
   }
   const snapshot = report.data
+  const pipelines = snapshot?.pipelines ?? catalog.data
+  const history = props.history
+  const saved = history.data?.pages.flatMap((page) => page.items) ?? []
+  const state = command.entry.state
+  const applies =
+    props.submittedPeriod?.from === period.from && props.submittedPeriod.to === period.to
+  const running =
+    state.kind === 'pending' && state.pending.id && state.pending.status !== 'unknown_outcome'
+  const showCommand =
+    state.kind === 'pending' ||
+    state.kind === 'busy' ||
+    (applies &&
+      state.kind !== 'idle' &&
+      state.kind !== 'conflict' &&
+      !(
+        state.kind === 'saved' &&
+        (report.isError || snapshot?.state === 'unavailable' || catalog.isError)
+      ))
+
   return (
     <section className={styles.panel} aria-label="Воронки amoCRM">
       <header className={styles.header}>
@@ -271,6 +353,24 @@ function Pipelines(props: Props & { period: AuditPeriod }) {
             Количество и сумма созданных и закрытых сделок по этапам · суммы в валюте аккаунта
           </span>
         </div>
+        <PipelineReportsDrawer
+          account={account}
+          scope={scope}
+          onExpired={onExpired}
+          onForbidden={onForbidden}
+          reports={saved}
+          selected={period}
+          canDelete={props.canDeleteReports === true}
+          loading={history.isFetching}
+          failed={history.isError}
+          onMore={history.hasNextPage ? () => void history.fetchNextPage() : undefined}
+          onOpen={(item) => navigate(periodSearch(search, item))}
+          refresh={refresh}
+          onDeleted={(item) => {
+            if (item.from === period.from && item.to === period.to)
+              navigate(periodSearch(search), true)
+          }}
+        />
       </header>
       <form className={styles.period} onSubmit={load}>
         <label>
@@ -302,41 +402,83 @@ function Pipelines(props: Props & { period: AuditPeriod }) {
             : 'Фильтр amoCRM по дате создания и дате закрытия'}
         </span>
       </form>
-      <div className={styles.feedback}>
-        <CommandFeedback command={command} savedLabel="Данные загружены." />
-        {!valid ? <p role="alert">Выберите период до 366 дней.</p> : null}
-        {report.isPending ? <p role="status">Загружаем отчёт…</p> : null}
-        {report.isError || snapshot?.state === 'unavailable' ? (
+      <div className={styles.pipelineFeedback} aria-live="polite">
+        {!valid ? (
+          <p role="alert">Выберите период до 366 дней.</p>
+        ) : running ? (
+          <p role="status">Обновление выполняется.</p>
+        ) : showCommand ? (
+          <CommandFeedback command={command} savedLabel="Данные загружены." />
+        ) : report.isPending || catalog.isFetching ? (
+          <p>Загружаем данные…</p>
+        ) : report.isError || snapshot?.state === 'unavailable' ? (
           <p role="alert">Отчёт за этот период недоступен.</p>
-        ) : null}
-        {snapshot?.state === 'stale' ? (
-          <p role="status">Показан последний сохранённый отчёт за этот период.</p>
-        ) : null}
-        {snapshot?.state === 'unknown' && !command.locked ? (
+        ) : catalog.isError ? (
+          <p role="alert">Не удалось загрузить воронки amoCRM.</p>
+        ) : snapshot?.state === 'stale' ? (
+          <p>Показан сохранённый отчёт за этот период.</p>
+        ) : pipelines?.length === 0 ? (
+          <p>В amoCRM нет воронок.</p>
+        ) : snapshot?.state === 'unknown' ? (
           <p>Данные за этот период ещё не загружены.</p>
         ) : null}
-        {snapshot?.pipelines?.length === 0 ? <p>В amoCRM нет воронок.</p> : null}
       </div>
-      {snapshot?.pipelines?.map((pipeline) => (
-        <Pipeline key={pipeline.id} pipeline={pipeline} />
+      {pipelines?.map((pipeline) => (
+        <Pipeline key={pipeline.id} pipeline={pipeline} saved={snapshot?.pipelines !== undefined} />
       ))}
     </section>
   )
 }
 
 export function AccountAudit(props: Props) {
-  const params = new URLSearchParams(props.search)
+  const { search, timeZone, navigate, onExpired, onForbidden } = props
+  const params = new URLSearchParams(search)
   const from = params.get('audit_from')
   const to = params.get('audit_to')
-  const period = from && to && validPeriod(from, to) ? { from, to } : defaultPeriod(props.timeZone)
+  const hasExplicitPeriod = Boolean(from && to && validPeriod(from, to))
+  const explicit = from && to && hasExplicitPeriod ? { from, to } : undefined
+  const history = useSavedReports(props)
+  const [submittedPeriod, setSubmittedPeriod] = useState<AuditPeriod>()
+  useAccountAccessError(history.error, onExpired, onForbidden)
+  const latest = history.data?.pages[0]?.items[0]
+  const period = explicit ?? latest ?? defaultPeriod(timeZone)
+  const latestFrom = latest?.from
+  const latestTo = latest?.to
+  useEffect(() => {
+    if (!hasExplicitPeriod && !history.isFetching && !history.isError && latestFrom && latestTo) {
+      navigate(periodSearch(search, { from: latestFrom, to: latestTo }), true)
+    }
+  }, [
+    hasExplicitPeriod,
+    history.isFetching,
+    history.isError,
+    latestFrom,
+    latestTo,
+    navigate,
+    search,
+  ])
   return (
     <div className={styles.audit}>
       <Calls {...props} />
-      <Pipelines
-        {...props}
-        key={props.account + ':' + period.from + ':' + period.to}
-        period={period}
-      />
+      {!explicit && (history.isPending || history.isFetching) ? (
+        <section className={styles.panel} aria-label="Воронки amoCRM">
+          <header className={styles.header}>
+            <h2>Воронки amoCRM</h2>
+          </header>
+          <div className={styles.pipelineFeedback}>
+            <p role="status">Загружаем отчёты…</p>
+          </div>
+        </section>
+      ) : (
+        <Pipelines
+          {...props}
+          history={history}
+          submittedPeriod={submittedPeriod}
+          onSubmitPeriod={setSubmittedPeriod}
+          key={props.account + ':' + period.from + ':' + period.to}
+          period={period}
+        />
+      )}
     </div>
   )
 }

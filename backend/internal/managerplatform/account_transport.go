@@ -66,6 +66,12 @@ func (c *Client) callAccount(ctx context.Context, action accountAction, actor st
 		return c.wire.ChangeAccountSubscriptionWithBody(ctx, target, &wire.ChangeAccountSubscriptionParams{XPlatformActor: actor, IdempotencyKey: item.Key, IfMatch: etag}, media, bytes.NewReader(body), editQuery)
 	case "requestAccountRefresh":
 		return c.wire.RequestAccountRefreshWithBody(ctx, target, &wire.RequestAccountRefreshParams{XPlatformActor: actor, IdempotencyKey: item.Key}, media, bytes.NewReader(body), editQuery)
+	case "listSavedPipelineReports":
+		return c.wire.ListSavedPipelineReports(ctx, target, &wire.ListSavedPipelineReportsParams{XPlatformActor: actor}, editQuery)
+	case "getPipelineCatalog":
+		return c.wire.GetPipelineCatalog(ctx, target, &wire.GetPipelineCatalogParams{XPlatformActor: actor})
+	case "deleteSavedPipelineReport":
+		return c.wire.DeleteSavedPipelineReportWithBody(ctx, target, &wire.DeleteSavedPipelineReportParams{XPlatformActor: actor, IdempotencyKey: item.Key}, media, bytes.NewReader(body))
 	case "getAccountPipelineReport":
 		from, fromErr := time.Parse(time.DateOnly, query.Get("from"))
 		to, toErr := time.Parse(time.DateOnly, query.Get("to"))

@@ -19,6 +19,9 @@ output-options:
     - requestAccountRefresh
     - getAccountCallReport
     - getAccountPipelineReport
+    - listSavedPipelineReports
+    - getPipelineCatalog
+    - deleteSavedPipelineReport
     - requestAccountPipelineReport
     - requestAccountCallReport
     - getAccountLicenseHistory
