@@ -701,9 +701,11 @@ export function InstallationsPage({
                                     expectsContact={
                                       row.lifecycle === 'current' &&
                                       row.kind !== 'observed' &&
-                                      ['rkrs_compact_fields', 'rkrs_client_avatar', 'rkrs_dynamic_fields'].includes(
-                                        row.product_code,
-                                      )
+                                      [
+                                        'rkrs_compact_fields',
+                                        'rkrs_client_avatar',
+                                        'rkrs_dynamic_fields',
+                                      ].includes(row.product_code)
                                     }
                                     queue={{
                                       episode: row.id,
