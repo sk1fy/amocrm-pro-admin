@@ -39,6 +39,7 @@ export type Installation = {
   generation: number
   kind: string
   installed_by?: string
+  installer_email?: string
   installed_at: string
   removed_at: string | null
   last_lifecycle_event: string
@@ -235,6 +236,7 @@ export function parseInstallation(value: unknown): Installation {
     generation: integer(item.generation, item.kind === 'observed' ? 0 : 1),
     kind: string(item.kind),
     installed_by: optionalString(item.installed_by),
+    installer_email: optionalString(item.installer_email),
     installed_at: date(item.installed_at),
     removed_at: nullableDate(item.removed_at),
     last_lifecycle_event: string(item.last_lifecycle_event),

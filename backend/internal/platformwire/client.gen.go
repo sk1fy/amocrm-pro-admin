@@ -2696,6 +2696,7 @@ type Installation struct {
 	Id                          openapi_types.UUID             `json:"id"`
 	InstalledAt                 time.Time                      `json:"installed_at"`
 	InstalledBy                 *string                        `json:"installed_by,omitempty"`
+	InstallerEmail              *string                        `json:"installer_email,omitempty"`
 	Kind                        InstallationKind               `json:"kind"`
 	LastLifecycleEvent          InstallationLastLifecycleEvent `json:"last_lifecycle_event"`
 	Lifecycle                   InstallationLifecycle          `json:"lifecycle"`

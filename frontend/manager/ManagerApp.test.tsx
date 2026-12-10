@@ -248,6 +248,17 @@ describe('manager installation queue', () => {
     expect(screen.queryByRole('button', { name: 'Повторить' })).not.toBeInTheDocument()
   })
 
+  it('shows the installer email before the activation form is submitted', async () => {
+    const item = { ...row, installer_email: 'installer@example.invalid' }
+    replaceFetch((url) => {
+      if (url.pathname.endsWith('/me')) return Response.json(manager)
+      return installationPage(item)
+    })
+    openManager('?section=installations')
+    expect(await screen.findByText('Установил: installer@example.invalid')).toBeVisible()
+    expect(screen.getByText('Не введён')).toBeVisible()
+  })
+
   it('shows the verified activation contact and allows a versioned deal retry', async () => {
     const contact = {
       amo_user_id: '42',
@@ -270,7 +281,13 @@ describe('manager installation queue', () => {
       const deal = retrySent
         ? { state: 'succeeded', id: '123', url: target, retry_version: 3, can_retry: false }
         : { state: 'reconciling', retry_version: 2, can_retry: true }
-      const item = { ...row, contact, deal, activation_phone_account_count: 2 }
+      const item = {
+        ...row,
+        contact,
+        deal,
+        installer_email: 'installer@example.invalid',
+        activation_phone_account_count: 2,
+      }
       return installationPage(item)
     })
     openManager('?section=installations')
@@ -281,6 +298,8 @@ describe('manager installation queue', () => {
     )
     expect(screen.getByText('Сотрудник amoCRM · Менеджер')).toBeVisible()
     expect(screen.getByText(contact.email)).toBeVisible()
+    expect(screen.getByText('Установил: installer@example.invalid')).toBeVisible()
+    expect(screen.queryByText('Не введён')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Проверить сделку' }))
     expect(await screen.findByRole('link', { name: /^№123/ })).toHaveAttribute('href', target)
   })

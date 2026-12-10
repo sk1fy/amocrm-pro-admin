@@ -110,13 +110,28 @@ function UnspecifiedClientStatus() {
 
 export function ContactCell({
   contact,
+  installerEmail,
+  expectsContact,
   queue,
 }: {
   contact: Installation['contact']
+  installerEmail?: string
+  expectsContact?: boolean
   queue?: { episode: string; accountCount?: number; navigate: Props['navigate'] }
 }) {
-  if (!contact)
-    return <StatusBadge domain="installation_contact" state="unavailable" variant="text" />
+  const installer = installerEmail ? <small>Установил: {installerEmail}</small> : null
+  if (!contact) {
+    return (
+      <>
+        <StatusBadge
+          domain="installation_contact"
+          state={installerEmail || expectsContact ? 'not_entered' : 'unavailable'}
+          variant="text"
+        />
+        {installer}
+      </>
+    )
+  }
   return (
     <>
       {queue ? (
@@ -144,6 +159,7 @@ export function ContactCell({
         {queue && contact.role ? ` · ${contact.role}` : null}
       </small>
       {contact.email ? <small>{contact.email}</small> : null}
+      {installer}
     </>
   )
 }
@@ -681,6 +697,14 @@ export function InstallationsPage({
                                 <td className={styles.contactCell}>
                                   <ContactCell
                                     contact={row.contact}
+                                    installerEmail={row.installer_email}
+                                    expectsContact={
+                                      row.lifecycle === 'current' &&
+                                      row.kind !== 'observed' &&
+                                      ['rkrs_compact_fields', 'rkrs_client_avatar', 'rkrs_dynamic_fields'].includes(
+                                        row.product_code,
+                                      )
+                                    }
                                     queue={{
                                       episode: row.id,
                                       accountCount: row.activation_phone_account_count,
