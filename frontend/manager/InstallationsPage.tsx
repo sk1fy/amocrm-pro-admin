@@ -570,6 +570,12 @@ export function InstallationsPage({
                             selection?.search === searchKey && selection.id === row.id
                           const link = accountSearch(search, row.account_id)
                           const account = row.account_domain?.split('.')[0]
+                          const secondaryName =
+                            account &&
+                            row.account_name !== account &&
+                            row.account_name !== row.account_domain
+                              ? row.account_name
+                              : null
                           const zone = moscowOffset(row.account_time_zone, snapshot.snapshot_at)
                           return (
                             <Fragment key={row.id}>
@@ -645,11 +651,8 @@ export function InstallationsPage({
                                   ) : (
                                     EMPTY
                                   )}
-                                  {account && row.account_name && account !== row.account_name ? (
-                                    <small>{row.account_name}</small>
-                                  ) : null}
-                                  <div className={styles.tags}>
-                                    {zone ? <span className={styles.zone}>{zone}</span> : null}
+                                  <div className={styles.accountMeta}>
+                                    {secondaryName ? <small>{secondaryName}</small> : null}
                                     {row.account_classification &&
                                     row.account_classification !== 'unknown' ? (
                                       <StatusBadge
@@ -659,6 +662,11 @@ export function InstallationsPage({
                                     ) : (
                                       <UnspecifiedClientStatus />
                                     )}
+                                    {zone ? (
+                                      <span className={styles.zone} title={row.account_time_zone}>
+                                        {zone}
+                                      </span>
+                                    ) : null}
                                   </div>
                                 </td>
                                 <td>

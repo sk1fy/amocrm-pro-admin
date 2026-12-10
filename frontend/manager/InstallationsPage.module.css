@@ -223,6 +223,8 @@
   white-space: normal;
 }
 
+.accountMeta > span:not(.zone),
+.accountMeta .statusHintTrigger > span,
 .tags span,
 .productLine span {
   border-radius: 4px;
@@ -249,10 +251,30 @@
   color: #372500;
 }
 
+.accountMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.accountMeta > small {
+  min-width: 0;
+}
+
+.accountMeta > span,
+.accountMeta > .statusHint {
+  flex-shrink: 0;
+}
+
 .zone {
-  padding: 2px 5px;
-  background: var(--color-surface-2);
-  color: var(--color-muted);
+  padding: 1px 5px;
+  border-radius: var(--radius-sm);
+  color: var(--tone-attention);
+  background: var(--tone-attention-bg);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .domainLink,

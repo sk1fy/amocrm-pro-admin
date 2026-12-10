@@ -160,6 +160,106 @@ test('the unspecified client status explains where to set it', async ({ page }) 
   await expect(hint).toBeHidden()
 })
 
+test('keeps the Moscow offset to the right of account metadata', async ({ page }) => {
+  test.skip(!managersFrontend, 'requires the Managers frontend URL')
+  const timestamp = '2026-12-06T12:00:00Z'
+  const account = '0bf87452-f1a3-44ac-a267-394e311ef5ef'
+  const installation = {
+    id: 'c307eb26-3a0a-4573-9250-ce388be35cce',
+    account_id: account,
+    amo_account_id: '100100',
+    account_domain: 'fixture-retail.amocrm.test',
+    account_name: 'Тестовый магазин, Екатеринбург',
+    account_time_zone: 'Asia/Yekaterinburg',
+    account_classification: 'Свободный клиент',
+    product_code: 'fixture-widget',
+    product_name: 'Тестовый виджет',
+    generation: 1,
+    kind: 'install',
+    installed_at: timestamp,
+    removed_at: null,
+    last_lifecycle_event: 'installed',
+    lifecycle: 'current',
+    authorization: 'authorized',
+    activation_status: 'unavailable',
+    review: { reviewed: false },
+    access: {
+      active: false,
+      source: 'none',
+      valid_until: null,
+      own_until: null,
+      computed_at: timestamp,
+    },
+    version: 1,
+  }
+  await page.route('**/api/v1/managers/me', (route) =>
+    route.fulfill({
+      json: {
+        id: account,
+        email: 'manager@example.invalid',
+        name: 'Менеджер',
+        grants: ['clients.read'],
+      },
+    }),
+  )
+  await page.route('**/api/v1/managers/installations?**', (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          installation,
+          {
+            ...installation,
+            id: 'd510991c-8394-4a5b-b379-636e119eec7b',
+            account_id: '85eb5b0c-45fa-48b8-865c-137f34641ff8',
+            amo_account_id: '100101',
+            account_domain: 'fixture-other.amocrm.test',
+            account_name: null,
+            account_classification: null,
+          },
+        ],
+        next_cursor: null,
+        snapshot_at: timestamp,
+        summary: { total: 2, reviewed: 0, unreviewed: 2 },
+        sources: [{ backend: 'platform', status: 'available', observed_at: timestamp }],
+      },
+    }),
+  )
+
+  await page.goto(new URL('/managers?section=installations', managersFrontend).href)
+  const link = page.getByRole('link', { name: 'fixture-retail', exact: true })
+  const accountCell = page.getByRole('cell').filter({ has: link })
+  const name = accountCell.getByText('Тестовый магазин, Екатеринбург')
+  const status = accountCell.getByText('Свободный клиент', { exact: true })
+  const zone = accountCell.getByText('+2 МСК', { exact: true })
+  await expect(link).toBeVisible()
+  await expect(name).toBeVisible()
+  await expect(status).toBeVisible()
+  await expect(zone).toBeVisible()
+  const [nameBox, statusBox, zoneBox] = await Promise.all([
+    name.boundingBox(),
+    status.boundingBox(),
+    zone.boundingBox(),
+  ])
+  expect(zoneBox!.x).toBeGreaterThanOrEqual(
+    Math.max(nameBox!.x + nameBox!.width, statusBox!.x + statusBox!.width),
+  )
+  expect(zoneBox!.y).toBeLessThan(statusBox!.y + statusBox!.height)
+
+  const otherCell = page
+    .getByRole('cell')
+    .filter({ has: page.getByRole('link', { name: 'fixture-other', exact: true }) })
+  const otherStatus = otherCell.getByRole('button', { name: 'Не указано' })
+  const otherZone = otherCell.getByText('+2 МСК', { exact: true })
+  await expect(otherStatus).toBeVisible()
+  await expect(otherZone).toBeVisible()
+  const [otherStatusBox, otherZoneBox] = await Promise.all([
+    otherStatus.boundingBox(),
+    otherZone.boundingBox(),
+  ])
+  expect(otherZoneBox!.x).toBeGreaterThanOrEqual(otherStatusBox!.x + otherStatusBox!.width)
+  expect(otherZoneBox!.y).toBeLessThan(otherStatusBox!.y + otherStatusBox!.height)
+})
+
 function queueUrl(review: 'reviewed' | 'unreviewed'): URL {
   const url = new URL('/managers', origin)
   url.search = new URLSearchParams({ section: 'installations', q: accountId, review }).toString()
