@@ -337,6 +337,7 @@ const dictionaries: Record<StateDomain, Record<string, StateEntry>> = {
     unavailable: { tone: 'unknown', label: 'Нет сведений об активации' },
   },
   installation_contact: {
+    not_entered: { tone: 'off', label: 'Не введён' },
     unavailable: { tone: 'unknown', label: 'Нет данных' },
   },
   installation_deal: {
