@@ -876,6 +876,122 @@ it.each(['active', 'suspended', 'awaiting_users'])(
   },
 )
 
+it.each([
+  { authorization: 'authorized', label: 'Работает' },
+  { authorization: 'authorized', kind: 'observed', label: 'Работает' },
+  { authorization: 'authorized', paid: true, ownPaid: true, label: 'Пауза' },
+  { authorization: 'authorized', paid: true, subscription: 'top', label: 'Пауза' },
+  { authorization: 'authorized', paid: 'PRO', subscription: 'unified', label: 'Пауза' },
+  { authorization: 'authorized', paid: 'PRO', subscription: 'top', label: 'Работает' },
+  { authorization: 'authorized', subscription: 'unified', label: 'Работает' },
+  {
+    authorization: 'authorized',
+    paid: true,
+    subscription: 'top',
+    activeAccess: true,
+    label: 'Работает',
+  },
+  {
+    authorization: 'reauth_required',
+    paid: true,
+    ownPaid: true,
+    label: 'Ошибка',
+    reason: 'Нужна повторная авторизация',
+  },
+  { authorization: 'disabled', label: 'Ошибка', reason: 'Отключена' },
+  {
+    authorization: 'unknown',
+    kind: 'observed',
+    label: 'Ошибка',
+    reason: 'Нет сведений об авторизации',
+  },
+  { authorization: 'disabled', removed: true, paid: true, ownPaid: true, label: 'Удалён' },
+  { authorization: 'unknown', removed: true, kind: 'observed', label: 'Удалён' },
+])(
+  'shows $label for $authorization with paid $paid and subscription $subscription',
+  async (scenario) => {
+    const { authorization, label, reason, removed, ownPaid, subscription } = scenario
+    const kind = scenario.kind ?? 'install'
+    const product = '11111111-1111-4111-8111-111111111111'
+    const installedAt = '2026-11-17T10:00:00Z'
+    const computedAt = '2026-11-24T10:00:00Z'
+    const removedAt = removed && kind === 'install' ? '2026-11-18T19:30:00Z' : null
+    const paidUntil = ownPaid ? '2026-11-20T10:00:00Z' : null
+    const productLine = scenario.paid === 'PRO' ? 'PRO' : scenario.paid ? 'TOP' : 'FREE'
+    managerCard(
+      () => {
+        throw new Error('unexpected write')
+      },
+      () => ({
+        version: 1,
+        note: null,
+        ...(subscription && {
+          subscription: {
+            plan: subscription,
+            state: 'expired',
+            ends_on: '2026-11-22',
+            seats: 5,
+            deal_id: '123',
+            changed_at: installedAt,
+          },
+        }),
+      }),
+      false,
+      false,
+      {
+        id: product,
+        account_id: account,
+        amo_account_id: '9007199254740993',
+        product_id: product,
+        product_code: 'fixture-widget',
+        product_name: 'Тестовый виджет',
+        product_line: productLine,
+        generation: kind === 'observed' ? 0 : 1,
+        kind,
+        installed_by: '10001',
+        installer_email: 'installer@example.invalid',
+        installed_at: installedAt,
+        removed_at: removedAt,
+        last_lifecycle_event:
+          kind === 'observed' ? 'unknown' : removedAt ? 'uninstalled' : 'installed',
+        lifecycle: removed ? 'removed' : 'current',
+        authorization,
+        activation_status: 'unavailable',
+        review: { reviewed: false },
+        access: {
+          account_id: account,
+          product_id: product,
+          entitlement_version: 1,
+          active: scenario.activeAccess ?? false,
+          source: ownPaid ? 'own_paid' : scenario.activeAccess ? 'free' : 'none',
+          valid_until: scenario.activeAccess ? '2026-11-30T10:00:00Z' : paidUntil,
+          own_until: paidUntil,
+          computed_at: computedAt,
+        },
+        version: 1,
+      },
+    )
+    const table = within(await screen.findByRole('region', { name: 'Установки виджетов' }))
+    const status = table.getByText(label, { exact: true })
+    expect(status).toBeVisible()
+    if (reason) expect(status).toHaveAttribute('title', reason)
+    const date = table.queryByText(/^Удалён /)
+    if (removedAt) expect(date).toHaveAttribute('datetime', removedAt)
+    else expect(date).not.toBeInTheDocument()
+    if (label === 'Пауза') {
+      expect(table.getByText(ownPaid ? '20.11.2026' : '22.11.2026', { exact: true })).toBeVisible()
+    }
+    expect(
+      table.getByRole('cell', { name: new RegExp(productLine + ' Тестовый виджет') }),
+    ).toBeVisible()
+    expect(table.getByRole('columnheader', { name: 'Установил' })).toBeVisible()
+    expect(table.getByText('ID 10001')).toBeVisible()
+    expect(await table.findByText('Ирина')).toBeVisible()
+    expect(table.getByText('installer@example.invalid')).toBeVisible()
+    expect(table.queryByText('Не действует', { exact: true })).not.toBeInTheDocument()
+  },
+)
+
 it('previews an expired trial from the Platform snapshot and waits for confirmation', async () => {
   const product = '11111111-1111-4111-8111-111111111111'
   const computed = '2026-11-17T10:00:00Z'

@@ -458,15 +458,103 @@
 .tableScroll .widgetsTable th {
   font-size: 11px;
   letter-spacing: 0.025em;
+  color: #69747b;
   white-space: normal;
 }
 .tableScroll .widgetsTable td {
-  font-size: 14px;
+  height: 90px;
+  font-size: 16px;
   line-height: 1.35;
+  vertical-align: top;
+  padding-block: 12px;
+}
+.widgetsTable th:nth-child(1) {
+  min-width: 12rem;
+}
+.widgetsTable th:nth-child(2) {
+  min-width: 16rem;
+}
+.widgetsTable th:nth-child(3),
+.widgetsTable th:nth-child(4) {
+  min-width: 9rem;
+}
+.widgetInstallation {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #637078;
+}
+.widgetInstallation svg {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--tone-off);
+  background: var(--tone-off-bg);
+}
+.widgetInstallation[data-state='active'] svg {
+  color: var(--tone-ok);
+  background: var(--tone-ok-bg);
+}
+.widgetInstallation[data-state='paused'] svg {
+  color: var(--tone-attention);
+  background: var(--tone-attention-bg);
+}
+.widgetInstallation[data-state='error'] svg {
+  color: var(--tone-error);
+  background: var(--tone-error-bg);
+}
+.widgetName {
+  color: var(--color-text);
+}
+.widgetCategory {
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  color: var(--tone-off);
+  background: var(--tone-off-bg);
+}
+.widgetCategory[data-category='FREE'] {
+  color: white;
+  background: #177f43;
+}
+.widgetCategory[data-category='TOP'] {
+  color: #241600;
+  background: #f5a716;
+}
+.widgetCategory[data-category='PRO'] {
+  color: white;
+  background: #5946a0;
+}
+.widgetPaidUntil {
+  display: block;
+  color: #59616a;
+}
+.widgetTrial {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  color: #245fae;
+  background: #eaf2ff;
+}
+.widgetTrial::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4285ee;
 }
 .widgetsTable .cellSecondary,
 .widgetsTable .widgetDetails small {
   font-size: 12px;
+  color: #637078;
 }
 .widgetsTable .renewButton {
   background: var(--color-primary);
@@ -551,68 +639,6 @@
 .actionStatus + .actionStack:not(:empty) {
   margin-top: 8px;
 }
-.currentInstallation {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--color-muted);
-}
-
-.currentInstallation svg {
-  flex: none;
-  color: var(--tone-ok);
-}
-
-.checkBackground {
-  fill: var(--tone-ok-bg);
-}
-
-.authorizationInfo {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--color-muted);
-  cursor: pointer;
-}
-
-.authorizationInfo:hover,
-.authorizationInfo:focus-visible {
-  background: var(--color-surface-2);
-  color: var(--color-primary);
-}
-
-.authorizationHint {
-  max-width: calc(100vw - 24px);
-  padding: 8px 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-@supports (position-area: bottom) {
-  .authorizationHint {
-    position-area: bottom span-right;
-    position-try-fallbacks: flip-block, flip-inline;
-    inset: auto;
-    margin: 4px 0;
-    justify-self: start;
-  }
-}
-
-@media (pointer: coarse) {
-  .authorizationInfo {
-    width: 44px;
-    height: 44px;
-  }
-}
-
 .rowBadges {
   display: flex;
   flex-wrap: wrap;

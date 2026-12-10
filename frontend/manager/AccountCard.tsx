@@ -81,6 +81,11 @@ function Widgets({
     queryFn: ({ signal }) => listWidgets(selected.id, selected.productCursor, signal),
     retry: false,
   })
+  const users = useAccountUsers(
+    selected,
+    scope,
+    widgets.data?.items.some((row) => Boolean(row.installed_by)) ?? false,
+  )
   useAccountAccessError(widgets.error, actions.onExpired, actions.onForbidden)
   function page(cursor: string | null) {
     const params = new URLSearchParams(search)
@@ -109,6 +114,9 @@ function Widgets({
     return <ReadFailure error={widgets.error} retry={() => void widgets.refetch()} />
   if (widgets.isPending) return <p role="status">Загружаем виджеты…</p>
   const rows = widgets.data.items
+  const installerNames = new Map<string, string>(
+    users.data?.value?.map((user) => [user.id, user.name]),
+  )
   const reviewLocked = review.state.kind === 'checking' || review.state.kind === 'uncertain'
   return (
     <section className={card.surface} aria-label="Наши виджеты">
@@ -137,11 +145,10 @@ function Widgets({
           <table className={`${styles.table} ${card.widgetsTable}`}>
             <thead>
               <tr>
-                <th scope="col">Установка</th>
+                <th scope="col">Статус · Установлен</th>
                 <th scope="col">Виджет</th>
-                <th scope="col">Категория</th>
-                <th scope="col">Статус</th>
-                <th scope="col">Доступ до</th>
+                <th scope="col">Оплачен до</th>
+                <th scope="col">Установил</th>
                 <th scope="col">Сделка</th>
                 <th scope="col">Контакт из формы активации</th>
                 <th scope="col">Отзыв</th>
@@ -155,6 +162,9 @@ function Widgets({
                 <Widget
                   key={row.id}
                   row={row}
+                  installerName={
+                    row.installed_by ? installerNames.get(row.installed_by) : undefined
+                  }
                   account={account}
                   selected={selected}
                   scope={scope}
@@ -180,6 +190,32 @@ function Widgets({
   )
 }
 
+const widgetDate = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: 'Europe/Moscow',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+})
+const installationIcons = {
+  active: 'm7.8 12.1 2.9 3 5.6-6.2',
+  paused: 'M10 9v6m4-6v6',
+  removed: 'M8 12h8',
+  error: 'M12 8v4m0 4h.01',
+}
+
+function expiredWidgetSubscription(
+  row: AccountWidget,
+  subscription: AccountDetail['subscription'],
+) {
+  if (
+    subscription?.state !== 'expired' ||
+    (row.product_line !== 'TOP' && !(row.product_line === 'PRO' && subscription.plan === 'unified'))
+  )
+    return undefined
+  const expiry = `${subscription.ends_on}T23:59:59.999+03:00`
+  return Date.parse(row.installed_at) <= Date.parse(expiry) ? expiry : undefined
+}
+
 const reviewDate = new Intl.DateTimeFormat('ru-RU', {
   day: '2-digit',
   month: '2-digit',
@@ -189,6 +225,7 @@ const reviewDate = new Intl.DateTimeFormat('ru-RU', {
 function Widget({
   account,
   row,
+  installerName,
   selected,
   scope,
   canRenew,
@@ -200,6 +237,7 @@ function Widget({
 }: {
   account: AccountDetail
   row: AccountWidget
+  installerName?: string
   selected: AccountLocation
   scope: string
   canRenew: boolean
@@ -232,7 +270,39 @@ function Widget({
     renewalRow.access.source === 'own_trial' && renewalRow.access.own_until
       ? renewalRow.trial_extension_days
       : undefined
-  const authorizationInfoId = `widget-authorization-${row.id}`
+  const expiredSubscription = expiredWidgetSubscription(row, account.subscription)
+  const ownExpiry =
+    row.access.source === 'own_paid' ||
+    row.access.source === 'own_trial' ||
+    row.access.source === 'manual'
+      ? row.access.own_until
+      : null
+  const ownExpired =
+    ownExpiry !== null && Date.parse(ownExpiry) <= Date.parse(row.access.computed_at)
+  const paused = paid && !row.access.active && (ownExpired || expiredSubscription !== undefined)
+  const installationStatus =
+    row.lifecycle === 'removed'
+      ? 'removed'
+      : row.lifecycle === 'current' && row.authorization === 'authorized'
+        ? paused
+          ? 'paused'
+          : 'active'
+        : 'error'
+  const subscriptionUntil =
+    row.access.source === 'subscription' && account.subscription
+      ? `${account.subscription.ends_on}T23:59:59.999+03:00`
+      : expiredSubscription
+  const showSubscription =
+    subscriptionUntil !== undefined &&
+    (!row.access.valid_until ||
+      row.access.source === 'subscription' ||
+      (!row.access.active && Date.parse(subscriptionUntil) > Date.parse(row.access.valid_until)))
+  const paidUntil = showSubscription ? subscriptionUntil : row.access.valid_until
+  const accessSource = showSubscription ? 'subscription' : row.access.source
+  const trialLength =
+    paidUntil && accessSource === 'own_trial'
+      ? Math.ceil((Date.parse(paidUntil) - Date.parse(row.installed_at)) / 86_400_000)
+      : 0
   const reviewStamp = row.review.reviewed_at ? (
     <time dateTime={row.review.reviewed_at}>
       {'✓ проверен ' + reviewDate.format(new Date(row.review.reviewed_at))}
@@ -244,81 +314,82 @@ function Widget({
   return (
     <tr>
       <td>
-        <div className={card.rowBadges}>
-          {row.lifecycle === 'current' ? (
-            <span className={card.currentInstallation}>
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="12" className={card.checkBackground} />
-                <path
-                  d="m7.8 12.1 2.9 3 5.6-6.2"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              {lookupState('installation_lifecycle', row.lifecycle).label}
-            </span>
-          ) : (
-            <StatusBadge domain="installation_lifecycle" state={row.lifecycle} calm />
-          )}
-          {row.authorization === 'unknown' ? (
-            <>
-              <button
-                type="button"
-                className={card.authorizationInfo}
-                aria-label="Сведения об авторизации"
-                popoverTarget={authorizationInfoId}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                  <circle cx="8" cy="8" r="6.3" stroke="currentColor" strokeWidth="1.3" />
-                  <circle cx="8" cy="5" r=".85" fill="currentColor" />
-                  <path
-                    d="M8 7.5v3.3"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-              <div id={authorizationInfoId} popover="auto" className={card.authorizationHint}>
-                {lookupState('installation_authorization', row.authorization).label}
-              </div>
-            </>
-          ) : (
-            <StatusBadge domain="installation_authorization" state={row.authorization} calm />
-          )}
-        </div>
-        <time className={card.cellSecondary} dateTime={row.installed_at}>
-          {formatTime(row.installed_at)}
+        <span
+          className={card.widgetInstallation}
+          data-state={installationStatus}
+          title={
+            installationStatus === 'error'
+              ? lookupState('installation_authorization', row.authorization).label
+              : undefined
+          }
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d={installationIcons[installationStatus]}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {lookupState('account_widget_installation', installationStatus).label}
+        </span>
+        <time
+          className={card.cellSecondary}
+          dateTime={row.installed_at}
+          title={formatTime(row.installed_at)}
+        >
+          {widgetDate.format(new Date(row.installed_at))}
         </time>
         {row.removed_at ? (
-          <time className={card.cellSecondary} dateTime={row.removed_at}>
-            Удалён {formatTime(row.removed_at)}
+          <time
+            className={card.cellSecondary}
+            dateTime={row.removed_at}
+            title={formatTime(row.removed_at)}
+          >
+            Удалён {widgetDate.format(new Date(row.removed_at))}
           </time>
         ) : null}
       </td>
       <td>
         <div className={card.rowBadges}>
-          <strong>{row.product_name || row.product_code}</strong>
+          {row.product_line && (
+            <span className={card.widgetCategory} data-category={row.product_line}>
+              {lookupState('product_line', row.product_line).label}
+            </span>
+          )}
+          <span className={card.widgetName}>{row.product_name || row.product_code}</span>
         </div>
         <span className={card.cellSecondary}>
-          {row.widget_version ? 'Версия ' + row.widget_version : 'Версия не получена'}
+          {row.widget_version ? 'версия ' + row.widget_version : 'Версия не получена'}
         </span>
       </td>
       <td>
-        <StatusBadge domain="product_line" state={row.product_line ?? 'uncategorized'} calm />
+        {paidUntil ? (
+          <time className={card.widgetPaidUntil} dateTime={paidUntil} title={formatTime(paidUntil)}>
+            {widgetDate.format(new Date(paidUntil))}
+          </time>
+        ) : (
+          '—'
+        )}
+        {accessSource === 'own_trial' ? (
+          <span className={card.widgetTrial}>
+            {trialLength > 0 ? `тест ${trialLength} дн.` : 'Пробный период'}
+          </span>
+        ) : accessSource !== 'none' ? (
+          <span className={card.cellSecondary}>
+            {accessSource === 'free'
+              ? 'бесплатный'
+              : lookupState('product_access_source', accessSource).label}
+          </span>
+        ) : null}
       </td>
-      <td>
-        <WidgetAccessStatus access={row.access} />
-      </td>
-      <td>
-        {formatTime(row.access.valid_until)}
-        <div className={card.cellSecondary}>
-          <StatusBadge domain="product_access_source" state={row.access.source} calm />
-        </div>
-        <span className={card.cellSecondary}>Расчёт {formatTime(row.access.computed_at)}</span>
+      <td className={card.widgetDetails}>
+        {row.installed_by ? <span>ID {row.installed_by}</span> : null}
+        {installerName ? <small>{installerName}</small> : null}
+        {row.installer_email ? <small>{row.installer_email}</small> : null}
+        {!row.installed_by && !row.installer_email ? '—' : null}
       </td>
       <td className={card.widgetDetails}>
         <DealCell
@@ -623,7 +694,7 @@ function useAccountUsers(selected: AccountLocation, scope: string, enabled: bool
   return useQuery({
     queryKey: [...accountsKey, scope, selected.id, 'crm-users'],
     queryFn: ({ signal }) => listUsers(selected.id, signal),
-    enabled: enabled && selected.tab === 'users',
+    enabled,
     retry: false,
   })
 }
@@ -841,7 +912,7 @@ export function ManagerAccountCard({
   }
   const tabLinks = Object.entries(accountTabs) as [AccountTab, string][]
   const account = detail.isError ? undefined : detail.data
-  const users = useAccountUsers(selected, scope, !!account)
+  const users = useAccountUsers(selected, scope, !!account && selected.tab === 'users')
   useAccountAccessError(selected.tab === 'users' ? users.error : null, onExpired, onForbidden)
   const market = useAccountMarketWidgets(selected.id, scope, search, !!account)
   useAccountAccessError(market.error, onExpired, onForbidden)
