@@ -88,6 +88,15 @@ func TestManagerMarketRequiresSessionAndClientGrant(t *testing.T) {
 			t.Fatalf("unexpected response for %s: %s", path, response.Body)
 		}
 	}
+	filtered := request(router, card+"?exclude_ours=true", reader, http.StatusOK)
+	var widgets managermarket.AccountWidgets
+	if err := json.Unmarshal(filtered.Body.Bytes(), &widgets); err != nil {
+		t.Fatal(err)
+	}
+	if !widgets.Covered || len(widgets.Items) != 0 || widgets.Total != 0 || widgets.Summary.Current != 0 {
+		t.Fatalf("owned widget remained in the filtered response: %s", filtered.Body)
+	}
+	request(router, card+"?exclude_ours=false", reader, http.StatusBadRequest)
 	response := request(router, accountList, reader, http.StatusOK)
 	if !bytes.Contains(response.Body.Bytes(), []byte(`"amo_account_id":"9007199254740993"`)) {
 		t.Fatalf("account ID lost precision: %s", response.Body)

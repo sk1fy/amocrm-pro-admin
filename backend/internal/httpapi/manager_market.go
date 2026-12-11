@@ -185,7 +185,7 @@ func readManagerMarket(r *http.Request, route apicontract.Route, store *managerm
 		if !ok {
 			return nil, managermarket.ErrInvalid
 		}
-		list, err := marketList(query, "revision", "as_of", "presence", "in_portrait")
+		list, err := marketList(query, "revision", "as_of", "presence", "in_portrait", "exclude_ours")
 		if err != nil {
 			return nil, err
 		}
@@ -194,11 +194,12 @@ func readManagerMarket(r *http.Request, route apicontract.Route, store *managerm
 			return nil, err
 		}
 		portrait := query.Get("in_portrait")
-		if query.Has("in_portrait") && portrait != "true" {
+		excludeOurs := query.Get("exclude_ours")
+		if (query.Has("in_portrait") && portrait != "true") || (query.Has("exclude_ours") && excludeOurs != "true") {
 			return nil, managermarket.ErrInvalid
 		}
 		return store.FilterAccountSnapshot(r.Context(), id, snapshot, managermarket.AccountWidgetFilter{
-			List: list, Presence: query.Get("presence"), Portrait: portrait == "true",
+			List: list, Presence: query.Get("presence"), Portrait: portrait == "true", ExcludeOurs: excludeOurs == "true",
 		})
 	}
 }

@@ -35,6 +35,10 @@ function managerCard(
     | { status: 'fresh' | 'unknown' | 'stale'; current: number; uncertain: number }
     | 401
     | 503,
+  roster = [
+    { id: '10001', name: 'Ирина', is_active: true, is_admin: true },
+    { id: '10002', name: 'Алексей', is_active: false, is_admin: false },
+  ],
 ) {
   window.history.replaceState(null, '', '/managers?' + accountSearch('section=clients', account))
   const dispatch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -55,10 +59,7 @@ function managerCard(
         state: 'fresh',
         source: 'amoCRM',
         observed_at: '2026-11-18T19:30:00Z',
-        value: [
-          { id: '10001', name: 'Ирина', is_active: true, is_admin: true },
-          { id: '10002', name: 'Алексей', is_active: false, is_admin: false },
-        ],
+        value: roster,
       })
     if (url.startsWith(path + '/amo-market-widgets')) {
       if (typeof market === 'number') {
@@ -350,26 +351,46 @@ it('keeps an uncertain command across tabs and repeats the exact request', async
   expect(calls[1]).toEqual(calls[0])
 })
 
-it('filters the CRM users snapshot by status and name using the account URL', async () => {
+it('defaults to active CRM users and sorts by administrator and numeric ID', async () => {
   managerCard(
     () => {
       throw new Error('unexpected write')
     },
     () => ({ version: 1, note: null }),
+    false,
+    false,
+    undefined,
+    undefined,
+    [
+      { id: '2', name: 'Дмитрий', is_active: true, is_admin: false },
+      { id: '9007199254740993', name: 'Ирина', is_active: true, is_admin: true },
+      { id: '10002', name: 'Алексей', is_active: false, is_admin: false },
+      { id: '9007199254740992', name: 'Ольга', is_active: true, is_admin: true },
+    ],
   )
   fireEvent.click(await screen.findByRole('link', { name: 'Пользователи' }))
-  expect(await screen.findByRole('cell', { name: 'Ирина' })).toBeVisible()
-  expect(screen.getByRole('cell', { name: 'Алексей' })).toBeVisible()
-  fireEvent.click(screen.getByRole('link', { name: 'Администраторы · 1' }))
-  expect(new URLSearchParams(window.location.search).get('users_filter')).toBe('admins')
-  expect(screen.getByRole('cell', { name: 'Ирина' })).toBeVisible()
+  expect(await screen.findByRole('link', { name: 'Активные · 3' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  const table = screen.getByRole('table', { name: '' })
+  expect(
+    within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[0]?.textContent),
+  ).toEqual(['Ольга', 'Ирина', 'Дмитрий'])
   expect(screen.queryByRole('cell', { name: 'Алексей' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('link', { name: 'Администраторы · 2' }))
+  expect(new URLSearchParams(window.location.search).get('users_filter')).toBe('admins')
+  expect(screen.queryByRole('cell', { name: 'Дмитрий' })).not.toBeInTheDocument()
   fireEvent.change(screen.getByRole('searchbox', { name: 'Имя или ID пользователя' }), {
     target: { value: '10002' },
   })
   fireEvent.click(screen.getByRole('button', { name: 'Найти' }))
   expect(screen.getByText('Пользователи по фильтру не найдены.')).toBeVisible()
-  fireEvent.click(screen.getByRole('link', { name: 'Все · 2' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Все · 4' }))
+  expect(new URLSearchParams(window.location.search).get('users_filter')).toBe('all')
   expect(screen.getByRole('cell', { name: 'Алексей' })).toBeVisible()
   expect(screen.queryByRole('cell', { name: 'Ирина' })).not.toBeInTheDocument()
 })

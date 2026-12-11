@@ -21,7 +21,7 @@ func TestNumberedMarketPagesUseFilteredSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := NewStore(pool, 5*time.Second)
-	now := time.Now().UTC().Truncate(time.Second)
+	now := time.Now().UTC().Add(-time.Minute).Truncate(time.Second)
 	input := importPackage{Version: 1, ID: uuid.New(), Source: "platform", ExportAt: now}
 	for i := 1; i <= 5; i++ {
 		code := fmt.Sprintf("fixture-%d", i)
@@ -86,7 +86,23 @@ func TestNumberedMarketPagesUseFilteredSnapshot(t *testing.T) {
 		t.Fatalf("account widgets middle page: %+v: %v", widgets.Page, err)
 	}
 	input.ID = uuid.New()
+	input.ExportAt = now.Add(time.Second)
+	input.Widgets[2].Mark = "ours"
 	apply()
+	filtered, err := store.FilterAccountSnapshot(ctx, input.Accounts[0].ID, nil,
+		AccountWidgetFilter{List: List{Limit: 2}, Presence: "current", ExcludeOurs: true})
+	if err != nil || filtered.Total != 4 || filtered.Summary.Current != 4 || filtered.NextCursor == nil {
+		t.Fatalf("filtered widget summary and page: %+v: %v", filtered, err)
+	}
+	secondPage, err := store.FilterAccountSnapshot(ctx, input.Accounts[0].ID, nil,
+		AccountWidgetFilter{List: List{Limit: 2, Cursor: *filtered.NextCursor, Page: 2}, Presence: "current", ExcludeOurs: true})
+	if err != nil || len(secondPage.Items) != 2 || secondPage.Items[0].Widget.Code != "fixture-4" {
+		t.Fatalf("filtered widget second page: %+v: %v", secondPage, err)
+	}
+	if _, err := store.FilterAccountSnapshot(ctx, input.Accounts[0].ID, nil,
+		AccountWidgetFilter{List: List{Limit: 2, Cursor: *filtered.NextCursor}, Presence: "current"}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("cursor reused without widget exclusion: %v", err)
+	}
 	if _, err := store.Catalog(ctx, CatalogFilter{List: List{Limit: 2, Cursor: *first.NextCursor, Page: 3}, Sort: "name", Mark: "partner"}); !errors.Is(err, ErrSnapshotChanged) {
 		t.Fatalf("stale numbered page returned %v", err)
 	}

@@ -6,7 +6,7 @@ import type { AccountDetail } from './accountsApi'
 import { WidgetAccessStatus } from './WidgetAccessStatus'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Timeline } from './Timeline'
-import { AccountMarketWidgets, useAccountMarketWidgets } from './MarketPage'
+import { AccountMarketWidgets, ReauthorizationNotice, useAccountMarketWidgets } from './MarketPage'
 import { resolveEpisode } from './episodeResolver'
 import { useId, useState, type FormEvent } from 'react'
 import { isUnauthorized } from '../src/api/client'
@@ -682,8 +682,8 @@ function HistoricalWidget({
 }
 
 const userFilters = {
-  all: 'Все',
   active: 'Активные',
+  all: 'Все',
   inactive: 'Деактивированные',
   admins: 'Администраторы',
 } as const
@@ -782,7 +782,7 @@ function Users({
   const params = new URLSearchParams(search)
   const filterValue = params.get('users_filter')
   const filter =
-    filterValue && Object.hasOwn(userFilters, filterValue) ? (filterValue as UserFilter) : 'all'
+    filterValue && Object.hasOwn(userFilters, filterValue) ? (filterValue as UserFilter) : 'active'
   const searchValue = params.get('users_q') ?? ''
   const term = searchValue.trim().toLocaleLowerCase('ru-RU')
   function apply(event: FormEvent<HTMLFormElement>) {
@@ -797,11 +797,18 @@ function Users({
     <AccountEvidence title="Пользователи amoCRM" value={users.data}>
       {(items) => {
         const counts = userCounts(items)
-        const rows = items.filter(
-          (user) =>
-            matchesUser(user, filter) &&
-            (user.name.toLocaleLowerCase('ru-RU').includes(term) || user.id.includes(term)),
-        )
+        const rows = items
+          .filter(
+            (user) =>
+              matchesUser(user, filter) &&
+              (user.name.toLocaleLowerCase('ru-RU').includes(term) || user.id.includes(term)),
+          )
+          .sort(
+            (a, b) =>
+              Number(b.is_admin) - Number(a.is_admin) ||
+              a.id.length - b.id.length ||
+              a.id.localeCompare(b.id),
+          )
         const userPage = paginateArray(rows, 'users', params, navigate)
         return (
           <>
@@ -809,7 +816,7 @@ function Users({
               <nav className={card.userFilters} aria-label="Статус пользователей">
                 {(Object.keys(userFilters) as UserFilter[]).map((key) => {
                   const next = new URLSearchParams(search)
-                  if (key === 'all') next.delete('users_filter')
+                  if (key === 'active') next.delete('users_filter')
                   else next.set('users_filter', key)
                   next.delete('users_page')
                   return (
@@ -1012,6 +1019,11 @@ export function ManagerAccountCard({
               )
             })}
           </nav>
+          {selected.tab === 'widgets' && canWrite
+            ? account.marketReauthorization.map((link) => (
+                <ReauthorizationNotice key={link.url} {...link} />
+              ))
+            : null}
           {selected.tab === 'widgets' && selected.episode ? (
             <HistoricalWidget
               selected={selected}
@@ -1072,12 +1084,7 @@ export function ManagerAccountCard({
             />
           ) : null}
           {selected.tab === 'market_widgets' ? (
-            <AccountMarketWidgets
-              result={market}
-              reauthorization={canWrite ? account.marketReauthorization : []}
-              search={search}
-              navigate={navigate}
-            />
+            <AccountMarketWidgets result={market} search={search} navigate={navigate} />
           ) : null}
           {selected.tab === 'users' ? (
             <Users search={search} navigate={navigate} users={users} />

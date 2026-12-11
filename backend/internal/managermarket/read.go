@@ -110,8 +110,9 @@ type AccountWidgetSummary struct {
 
 type AccountWidgetFilter struct {
 	List
-	Presence string
-	Portrait bool
+	Presence    string
+	Portrait    bool
+	ExcludeOurs bool
 }
 
 type Snapshot struct {
@@ -448,7 +449,8 @@ const accountWidgetMembership = `
  FROM manager_market_observations o JOIN manager_market_effective_widgets w ON w.code=o.widget_code
  WHERE o.account_id=$1
    AND (NOT $2::boolean OR (w.in_portrait AND o.presence='current' AND o.observed_at >= $3))
-   AND ($4='' OR (o.presence=$4 AND ($4='removed' OR o.observed_at >= $3)))`
+   AND ($4='' OR (o.presence=$4 AND ($4='removed' OR o.observed_at >= $3)))
+   AND (NOT $5::boolean OR w.mark<>'ours')`
 
 func (s *Store) FilterAccountSnapshot(ctx context.Context, id uuid.UUID, snapshot *Snapshot, filter AccountWidgetFilter) (AccountWidgets, error) {
 	if filter.Presence == "all" {
@@ -461,6 +463,9 @@ func (s *Store) FilterAccountSnapshot(ctx context.Context, id uuid.UUID, snapsho
 	scope := []string{"account", id.String()}
 	if filter.Presence != "" || filter.Portrait {
 		scope = append(scope, filter.Presence, "filtered", fmt.Sprint(filter.Portrait))
+	}
+	if filter.ExcludeOurs {
+		scope = append(scope, "exclude_ours")
 	}
 	params, err := preparePage(filter.List, snapshot, nowUTC(), scope...)
 	if err != nil {
@@ -481,7 +486,8 @@ func (s *Store) FilterAccountSnapshot(ctx context.Context, id uuid.UUID, snapsho
 		count(*) FILTER (WHERE o.presence='removed'),
 		count(*) FILTER (WHERE o.presence='unknown' OR (o.presence='current' AND o.observed_at < $2))
 		FROM manager_market_observations o JOIN manager_market_effective_widgets w ON w.code=o.widget_code
-		WHERE o.account_id=$1 AND (NOT $3::boolean OR w.in_portrait)`, id, cutoff, filter.Portrait).
+		WHERE o.account_id=$1 AND (NOT $3::boolean OR w.in_portrait)
+		AND (NOT $4::boolean OR w.mark<>'ours')`, id, cutoff, filter.Portrait, filter.ExcludeOurs).
 		Scan(&summary.ObservedAt, &summary.Current, &summary.Removed, &summary.Uncertain); err != nil {
 		return AccountWidgets{}, fmt.Errorf("read market account coverage: %w", err)
 	}
@@ -494,7 +500,7 @@ func (s *Store) FilterAccountSnapshot(ctx context.Context, id uuid.UUID, snapsho
 		}
 	}
 	var total int
-	if err := tx.QueryRow(ctx, "SELECT count(*) "+accountWidgetMembership, id, filter.Portrait, cutoff, filter.Presence).Scan(&total); err != nil {
+	if err := tx.QueryRow(ctx, "SELECT count(*) "+accountWidgetMembership, id, filter.Portrait, cutoff, filter.Presence, filter.ExcludeOurs).Scan(&total); err != nil {
 		return AccountWidgets{}, fmt.Errorf("count account market widgets: %w", err)
 	}
 	start, err := filter.pageStart(total)
@@ -505,7 +511,7 @@ func (s *Store) FilterAccountSnapshot(ctx context.Context, id uuid.UUID, snapsho
 	if start > 0 {
 		err := tx.QueryRow(ctx, `SELECT widget_code FROM (
 			SELECT o.widget_code,row_number() OVER (ORDER BY o.widget_code) AS ordinal `+accountWidgetMembership+`
-		) ranked WHERE ordinal=$5`, id, filter.Portrait, cutoff, filter.Presence, start).Scan(&after)
+		) ranked WHERE ordinal=$6`, id, filter.Portrait, cutoff, filter.Presence, filter.ExcludeOurs, start).Scan(&after)
 		if err != nil {
 			return AccountWidgets{}, fmt.Errorf("locate account market widgets page: %w", err)
 		}
@@ -514,7 +520,7 @@ func (s *Store) FilterAccountSnapshot(ctx context.Context, id uuid.UUID, snapsho
 	}
 	rows, err := tx.Query(ctx, `
 	 SELECT w.code,w.name,w.category,w.mark,o.first_seen_at,o.presence,o.observed_at`+accountWidgetMembership+`
-	 AND o.widget_code>$5 ORDER BY o.widget_code LIMIT $6`, id, filter.Portrait, cutoff, filter.Presence, after, filter.Limit+1)
+	 AND o.widget_code>$6 ORDER BY o.widget_code LIMIT $7`, id, filter.Portrait, cutoff, filter.Presence, filter.ExcludeOurs, after, filter.Limit+1)
 	if err != nil {
 		return AccountWidgets{}, fmt.Errorf("read account market widgets: %w", err)
 	}

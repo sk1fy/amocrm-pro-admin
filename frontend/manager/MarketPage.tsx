@@ -1,6 +1,6 @@
 import { Pagination } from '../src/components/Pagination'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useState, type ReactNode } from 'react'
 import type { AccountDetail } from './accountsApi'
 import { MarketSettings } from './MarketSettings'
 import { MarketCategories } from './MarketCategories'
@@ -509,7 +509,8 @@ function MarketCatalogPage({
           ) : (
             <MarketTable label="Каталог amoМаркета" className={styles.catalogTable}>
               <colgroup>
-                <col className={styles.widgetColumn} />
+                <col />
+                <col className={styles.countColumn} />
                 <col className={styles.countColumn} />
                 <col className={styles.removedColumn} />
                 <col className={styles.dateColumn} />
@@ -519,28 +520,34 @@ function MarketCatalogPage({
               <thead>
                 <tr>
                   {catalogSorts.map(([sort, label]) => (
-                    <th
-                      key={sort}
-                      scope="col"
-                      aria-sort={
-                        activeSort === sort
-                          ? sort === 'name'
-                            ? 'ascending'
-                            : 'descending'
-                          : undefined
-                      }
-                      className={
-                        sort === 'current' || sort === 'removed' ? styles.numeric : undefined
-                      }
-                    >
-                      <button
-                        type="button"
-                        onClick={() => navigate(marketSearch(search, { sort, cursor: null }))}
+                    <Fragment key={sort}>
+                      <th
+                        scope="col"
+                        aria-sort={
+                          activeSort === sort
+                            ? sort === 'name'
+                              ? 'ascending'
+                              : 'descending'
+                            : undefined
+                        }
+                        className={
+                          sort === 'current' || sort === 'removed' ? styles.numeric : undefined
+                        }
                       >
-                        {label}
-                        {activeSort === sort ? (sort === 'name' ? ' ↑' : ' ↓') : ''}
-                      </button>
-                    </th>
+                        <button
+                          type="button"
+                          onClick={() => navigate(marketSearch(search, { sort, cursor: null }))}
+                        >
+                          {label}
+                          {activeSort === sort ? (sort === 'name' ? ' ↑' : ' ↓') : ''}
+                        </button>
+                      </th>
+                      {sort === 'name' ? (
+                        <th scope="col" className={styles.numeric}>
+                          Всего
+                        </th>
+                      ) : null}
+                    </Fragment>
                   ))}
                   <th scope="col">Отметка</th>
                   <th scope="col">В портрет</th>
@@ -563,6 +570,7 @@ function MarketCatalogPage({
                           }
                         />
                       </th>
+                      <td className={styles.numeric}>{current + removed + uncertain}</td>
                       {(['current', 'removed'] as const).map((state) => {
                         const count = state === 'current' ? current : removed
                         const countClass =
@@ -815,6 +823,7 @@ function MarketAccounts({
     navigate(marketSearch(back, { cursor: null }))
   }
   const state = query.get('state')
+  const ownWidget = result.data?.widget.mark === 'ours'
   return (
     <section className={styles.page}>
       <ManagerLink search={back} navigate={navigate}>
@@ -847,10 +856,14 @@ function MarketAccounts({
                   <tr key={account.id}>
                     <th scope="row">
                       <ManagerLink
-                        search={marketSearch(accountSearch(search, account.id, 'market_widgets'), {
-                          account_revision: String(result.data.revision),
-                          account_as_of: result.data.asOf,
-                        })}
+                        search={
+                          ownWidget
+                            ? accountSearch(search, account.id, 'widgets')
+                            : marketSearch(accountSearch(search, account.id, 'market_widgets'), {
+                                account_revision: String(result.data.revision),
+                                account_as_of: result.data.asOf,
+                              })
+                        }
                         navigate={navigate}
                       >
                         {account.name}
@@ -891,7 +904,10 @@ function MarketAccounts({
   )
 }
 
-function ReauthorizationNotice({ name, url }: AccountDetail['marketReauthorization'][number]) {
+export function ReauthorizationNotice({
+  name,
+  url,
+}: AccountDetail['marketReauthorization'][number]) {
   const heading = useId()
   const [copyState, setCopyState] = useState<'copied' | 'manual'>()
 
@@ -935,7 +951,7 @@ function accountMarketQuery(search: string) {
   const cursor = params.get('market_account_cursor')
   const snapshot = getAccountMarketSnapshot(params)
   const presence = params.get('market_account_presence')
-  const query = new URLSearchParams()
+  const query = new URLSearchParams({ exclude_ours: 'true' })
   if (cursor) query.set('cursor', cursor)
   const page = params.get('market_account_page')
   if (page) query.set('page', page)
@@ -974,12 +990,10 @@ const marketDay = new Intl.DateTimeFormat('ru-RU', {
 })
 
 export function AccountMarketWidgets({
-  reauthorization,
   search,
   navigate,
   result,
 }: Location & {
-  reauthorization: AccountDetail['marketReauthorization']
   result: ReturnType<typeof useAccountMarketWidgets>
 }) {
   const query = accountMarketQuery(search)
@@ -987,11 +1001,13 @@ export function AccountMarketWidgets({
   const first = marketSearch(search, { account_cursor: null })
   const latest = latestAccountMarketSearch(search)
   useMarketPageRestart(query, result.error, latest, navigate)
+  const invalidCursor =
+    query.has('cursor') && isApiError(result.error) && result.error.status === 400
+  useEffect(() => {
+    if (invalidCursor) navigate(latest, true)
+  }, [invalidCursor, latest, navigate])
   return (
     <section className={styles.page} aria-label="Установленные виджеты">
-      {reauthorization.map((link) => (
-        <ReauthorizationNotice key={link.url} {...link} />
-      ))}
       {result.isPending || result.isFetching || result.isPaused ? (
         <p role="status">Загружаем установленные виджеты…</p>
       ) : result.isError ? (
@@ -1029,11 +1045,16 @@ export function AccountMarketWidgets({
               label="Виджеты из amoМаркета в аккаунте"
               className={styles.accountWidgetsTable}
             >
+              <colgroup>
+                <col />
+                <col className={styles.accountWidgetCode} />
+                <col className={styles.accountWidgetDate} />
+                <col className={styles.accountWidgetPresence} />
+              </colgroup>
               <thead>
                 <tr>
                   <th scope="col">Виджет</th>
                   <th scope="col">Код</th>
-                  <th scope="col">Чей</th>
                   <th scope="col">Впервые увидели</th>
                   <th scope="col">Сейчас</th>
                 </tr>
@@ -1043,9 +1064,6 @@ export function AccountMarketWidgets({
                   <tr key={widget.code}>
                     <th scope="row">{widget.name}</th>
                     <td>{widget.code}</td>
-                    <td>
-                      <StatusBadge domain="market_mark" state={widget.mark} />
-                    </td>
                     <td>
                       <time
                         dateTime={observation.firstSeenAt}
@@ -1065,11 +1083,9 @@ export function AccountMarketWidgets({
             <p role="status">
               {result.data.covered
                 ? presence === 'all'
-                  ? 'Для аккаунта нет записей о виджетах.'
+                  ? 'Для аккаунта нет записей о сторонних виджетах.'
                   : 'В выбранной группе нет подтверждённых наблюдений.'
-                : reauthorization.length
-                  ? 'Установленные виджеты появятся после восстановления доступа и первой успешной проверки.'
-                  : 'Аккаунт пока не входит в снимок amoМаркета.'}
+                : 'Аккаунт пока не входит в снимок amoМаркета.'}
             </p>
           )}
           <MarketPagination

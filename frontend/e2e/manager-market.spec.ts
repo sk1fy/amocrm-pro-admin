@@ -34,7 +34,10 @@ test('numbered market pages preserve filters and restart after a revision change
 }) => {
   test.skip(!origin, 'requires the Managers frontend URL')
   let revision = 1
+  let isOurWidget = false
   const total = 52
+  const longName = 'ОченьДлинноеНазваниеВиджета'.repeat(6)
+  const longCode = 'fixture-' + 'identifier'.repeat(7)
   await page.route('**/api/v1/managers/**', async (route) => {
     const url = new URL(route.request().url())
     const path = url.pathname.slice('/api/v1/managers'.length)
@@ -51,6 +54,7 @@ test('numbered market pages preserve filters and restart after a revision change
     const catalog = path === market
     const clients = path === market + '/' + widget.code + '/accounts'
     const accountWidgets = path === accountPath + '/amo-market-widgets'
+    if (accountWidgets) expect(url.searchParams.get('exclude_ours')).toBe('true')
     if (path === accountPath) {
       return route.fulfill({
         headers: { ETag: '"1"' },
@@ -75,6 +79,9 @@ test('numbered market pages preserve filters and restart after a revision change
     }
     if (!catalog && !clients && !accountWidgets) return route.fulfill({ status: 404 })
     const cursor = url.searchParams.get('cursor')
+    if (accountWidgets && cursor === 'legacy-account-cursor') {
+      return route.fulfill({ status: 400, json: { error: { code: 'invalid_argument' } } })
+    }
     if (cursor && cursor !== 'cursor-' + revision) {
       return route.fulfill({ status: 409, json: { error: { code: 'conflict' } } })
     }
@@ -91,7 +98,11 @@ test('numbered market pages preserve filters and restart after a revision change
         }
       }
       const row = { ...widget, code: 'fixture-' + number, name: 'Виджет ' + number }
-      if (accountWidgets) return { widget: row, observation }
+      if (accountWidgets)
+        return {
+          widget: number === 1 ? { ...row, code: longCode, name: longName } : row,
+          observation,
+        }
       return { widget: row, first_seen_at: timestamp, current: 1, removed: 0, uncertain: 0 }
     })
     return route.fulfill({
@@ -100,7 +111,7 @@ test('numbered market pages preserve filters and restart after a revision change
         revision,
         total,
         items,
-        widget,
+        widget: { ...widget, mark: isOurWidget ? 'ours' : widget.mark },
         account_covered: true,
         next_cursor: start + 25 < total ? 'cursor-' + revision : null,
       },
@@ -132,11 +143,48 @@ test('numbered market pages preserve filters and restart after a revision change
   await expect(page).toHaveURL(/market_accounts_page=3/)
   await expect(page.getByText('Клиент 52', { exact: true })).toBeVisible()
   await page.getByRole('link', { name: 'Первая страница', exact: true }).click()
-  await expect(page.getByText('Клиент 1', { exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Клиент 1', exact: true })).toHaveAttribute(
+    'href',
+    /tab=market_widgets/,
+  )
+  isOurWidget = true
+  await page.reload()
+  await expect(page.getByRole('link', { name: 'Клиент 1', exact: true })).toHaveAttribute(
+    'href',
+    /tab=widgets/,
+  )
 
   await page.goto(
-    new URL('/managers?section=clients&tab=market_widgets&account=' + account, origin).href,
+    new URL(
+      '/managers?section=clients&tab=market_widgets&account=' +
+        account +
+        '&market_account_cursor=legacy-account-cursor&market_account_page=2',
+      origin,
+    ).href,
   )
+  const installed = page.getByRole('region', { name: 'Виджеты из amoМаркета в аккаунте' })
+  await expect(installed).toBeVisible()
+  await expect(page).not.toHaveURL(/legacy-account-cursor/)
+  await expect(installed.getByRole('columnheader', { name: 'Чей', exact: true })).toHaveCount(0)
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    const longRow = installed.getByRole('row', { name: new RegExp(longName) })
+    await expect(longRow.getByRole('cell', { name: longCode })).toBeVisible()
+    expect(
+      await longRow.evaluate((row) => {
+        const table = row.closest('table')
+        const headers = Array.from(table?.querySelectorAll('thead th') ?? [])
+        return Array.from(row.children).every((cell, index) => {
+          const header = headers[index]
+          return (
+            header &&
+            cell.clientWidth === header.clientWidth &&
+            cell.clientWidth === cell.scrollWidth
+          )
+        })
+      }),
+    ).toBe(true)
+  }
   await last.click()
   await expect(page).toHaveURL(/market_account_page=3/)
   await expect(page.getByRole('rowheader', { name: 'Виджет 52', exact: true })).toBeVisible()
@@ -394,6 +442,9 @@ test('working Managers bundle navigates observations and recovers after a newer 
   await page.getByRole('searchbox', { name: 'Виджет' }).press('Enter')
   await expect(page.getByRole('rowheader', { name: /Календарь пилота/ })).toBeVisible()
   expect(requestedCatalog).toBe('календарь')
+  const marketTable = page.getByRole('region', { name: 'Каталог amoМаркета' })
+  await expect(marketTable.getByRole('columnheader', { name: 'Всего', exact: true })).toBeVisible()
+  await expect(marketTable.getByRole('cell', { name: '4', exact: true })).toBeVisible()
   await page.getByRole('link', { name: /У 2 · Клиенты с виджетом Календарь пилота/ }).click()
   await expect(page.getByText('Найдено: 2')).toBeVisible()
   await page.getByRole('link', { name: 'Текущий клиент', exact: true }).click()
@@ -409,6 +460,9 @@ test('working Managers bundle navigates observations and recovers after a newer 
   await expect(copyReauthorization).toHaveCount(0)
   requiresReauthorization = true
   await page.goto(deepLink)
+  await expect(page.getByRole('rowheader', { name: /Календарь пилота/ })).toBeVisible()
+  await expect(copyReauthorization).toHaveCount(0)
+  await page.getByRole('link', { name: 'Наши виджеты', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Требуется переавторизация' })).toBeVisible()
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
@@ -486,7 +540,7 @@ test('working Managers bundle navigates observations and recovers after a newer 
   } finally {
     releaseMarketReads()
   }
-  await expect(page.getByText('Для аккаунта нет записей о виджетах.')).toBeVisible()
+  await expect(page.getByText('Для аккаунта нет записей о сторонних виджетах.')).toBeVisible()
   await expect(installedTab).toHaveAccessibleDescription('Подтверждённых текущих установок: 0')
   const newPortrait = page.waitForResponse((response) => requestedMarket(response.url(), true))
   await portraitTab.click()
@@ -593,7 +647,7 @@ test('catalog preferences keep public installation counts and separate rights', 
   const row = page.getByRole('row').filter({ hasText: widget.name })
   const own = page.getByRole('row').filter({ hasText: 'Свой виджет' })
   const track = row.getByRole('switch')
-  await expect(table.getByRole('columnheader')).toHaveCount(6)
+  await expect(table.getByRole('columnheader')).toHaveCount(7)
   await expect(row.getByText('Без свежего подтверждения · 2')).toBeVisible()
   await row.getByText('Без свежего подтверждения · 2').press('Enter')
   await expect(row.getByText(/последнее подтверждение устарело/)).toBeVisible()

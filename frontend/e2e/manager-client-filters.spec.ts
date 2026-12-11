@@ -254,6 +254,8 @@ test('manager client license and portrait filters survive navigation to a card a
   const table = page.getByRole('table')
   await expect(table.locator('time[datetime="2026-12-05"]')).toHaveText('05.12.2026')
   await expect(table.getByText('Расширенный')).toBeVisible()
+  await expect(table.getByText('Актуально', { exact: true })).toHaveCount(0)
+  await expect(table.getByText(/Продлевает/)).toHaveCount(0)
   await expect(table.getByText('Статус лицензии неизвестен')).toBeVisible()
   await table.getByRole('link', { name: 'Клиент проверки' }).click()
   const summary = page.getByRole('region', { name: 'Сводка аккаунта' })
