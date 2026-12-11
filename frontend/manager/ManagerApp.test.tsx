@@ -255,8 +255,8 @@ describe('manager installation queue', () => {
       return installationPage(item)
     })
     openManager('?section=installations')
-    expect(await screen.findByText('Установил: installer@example.invalid')).toBeVisible()
-    expect(screen.getByText('Не введён')).toBeVisible()
+    expect(await screen.findByText('установил: installer@example.invalid')).toBeVisible()
+    expect(screen.getByText('не введён')).toBeVisible()
   })
 
   it('shows the verified activation contact and allows a versioned deal retry', async () => {
@@ -299,8 +299,8 @@ describe('manager installation queue', () => {
     )
     expect(screen.getByText('Сотрудник amoCRM · Менеджер')).toBeVisible()
     expect(screen.getByText(contact.email)).toBeVisible()
-    expect(screen.queryByText('Установил: installer@example.invalid')).not.toBeInTheDocument()
-    expect(screen.queryByText('Не введён')).not.toBeInTheDocument()
+    expect(screen.queryByText('установил: installer@example.invalid')).not.toBeInTheDocument()
+    expect(screen.queryByText('не введён')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Проверить сделку' }))
     expect(await screen.findByRole('link', { name: /^№123/ })).toHaveAttribute('href', target)
   })

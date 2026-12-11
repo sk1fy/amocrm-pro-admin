@@ -8,10 +8,10 @@ type Props = {
   testId?: string
   /**
    * `badge` — filled pill, for deviations. `text` — dot and label without a
-   * fill, for normal states in calm lists (ADR-0021). `dot` — dot only, the
-   * label stays available to assistive tech and as a tooltip.
+   * fill, for normal states in calm lists (ADR-0021). `label` — plain text
+   * with inherited typography. `dot` — dot only, with an accessible label.
    */
-  variant?: 'badge' | 'text' | 'dot'
+  variant?: 'badge' | 'text' | 'label' | 'dot'
   /** Renders `badge` for deviations and `text` for the `ok` tone. */
   calm?: boolean
   title?: string
@@ -35,7 +35,7 @@ export function StatusBadge({ domain, state, raw, testId, variant, calm, title }
   }
   return (
     <span
-      className={`${resolved === 'text' ? styles.text : styles.badge} ${styles[entry.tone]}`}
+      className={`${styles[resolved]} ${styles[entry.tone]}`}
       data-testid={testId}
       title={tooltip}
     >

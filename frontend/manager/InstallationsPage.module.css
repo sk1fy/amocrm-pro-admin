@@ -303,6 +303,15 @@
   color: var(--color-muted);
 }
 
+.emptyContact {
+  color: var(--color-subtle);
+  line-height: 1.25;
+}
+
+.emptyContact > span {
+  font-weight: 600;
+}
+
 .activationContact {
   display: flex;
   align-items: baseline;
