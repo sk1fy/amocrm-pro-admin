@@ -119,7 +119,6 @@ export function ContactCell({
   expectsContact?: boolean
   queue?: { episode: string; accountCount?: number; navigate: Props['navigate'] }
 }) {
-  const installer = installerEmail ? <small>Установил: {installerEmail}</small> : null
   if (!contact) {
     return (
       <>
@@ -128,7 +127,7 @@ export function ContactCell({
           state={installerEmail || expectsContact ? 'not_entered' : 'unavailable'}
           variant="text"
         />
-        {installer}
+        {installerEmail ? <small>Установил: {installerEmail}</small> : null}
       </>
     )
   }
@@ -159,7 +158,6 @@ export function ContactCell({
         {queue && contact.role ? ` · ${contact.role}` : null}
       </small>
       {contact.email ? <small>{contact.email}</small> : null}
-      {installer}
     </>
   )
 }

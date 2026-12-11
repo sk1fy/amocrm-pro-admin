@@ -285,6 +285,7 @@ describe('manager installation queue', () => {
         ...row,
         contact,
         deal,
+        activation_status: 'activated',
         installer_email: 'installer@example.invalid',
         activation_phone_account_count: 2,
       }
@@ -298,7 +299,7 @@ describe('manager installation queue', () => {
     )
     expect(screen.getByText('Сотрудник amoCRM · Менеджер')).toBeVisible()
     expect(screen.getByText(contact.email)).toBeVisible()
-    expect(screen.getByText('Установил: installer@example.invalid')).toBeVisible()
+    expect(screen.queryByText('Установил: installer@example.invalid')).not.toBeInTheDocument()
     expect(screen.queryByText('Не введён')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Проверить сделку' }))
     expect(await screen.findByRole('link', { name: /^№123/ })).toHaveAttribute('href', target)
