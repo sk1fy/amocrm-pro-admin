@@ -109,6 +109,12 @@
   background: none;
 }
 
+.label {
+  color: inherit;
+  background: none;
+  font-style: inherit;
+}
+
 .dot {
   display: inline-block;
   flex: none;

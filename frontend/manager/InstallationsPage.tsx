@@ -120,15 +120,14 @@ export function ContactCell({
   queue?: { episode: string; accountCount?: number; navigate: Props['navigate'] }
 }) {
   if (!contact) {
+    if (!installerEmail && !expectsContact) {
+      return <StatusBadge domain="installation_contact" state="unavailable" variant="text" />
+    }
     return (
-      <>
-        <StatusBadge
-          domain="installation_contact"
-          state={installerEmail || expectsContact ? 'not_entered' : 'unavailable'}
-          variant="text"
-        />
-        {installerEmail ? <small>Установил: {installerEmail}</small> : null}
-      </>
+      <div className={styles.emptyContact}>
+        <StatusBadge domain="installation_contact" state="not_entered" variant="label" />
+        {installerEmail ? <small>установил: {installerEmail}</small> : null}
+      </div>
     )
   }
   return (
