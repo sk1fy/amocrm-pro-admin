@@ -76,9 +76,38 @@
   vertical-align: top;
 }
 
+.accountWidgetsTable {
+  min-width: 40rem;
+  table-layout: fixed;
+}
+
+.accountWidgetCode {
+  width: 24%;
+}
+
+.accountWidgetDate {
+  width: 9rem;
+}
+
+.accountWidgetPresence {
+  width: 10rem;
+}
+
 .accountWidgetsTable th,
 .accountWidgetsTable td {
-  vertical-align: middle;
+  vertical-align: top;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.accountWidgetsTable tbody th {
+  position: static;
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text);
+  font-weight: 600;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .accountWidgetsTable td {
@@ -142,14 +171,16 @@
   table-layout: fixed;
 }
 
-.widgetColumn,
 .markColumn {
-  width: 26%;
+  width: 23%;
 }
 
-.countColumn,
-.dateColumn {
+.countColumn {
   width: 11%;
+}
+
+.dateColumn {
+  width: 12%;
 }
 
 .removedColumn {
@@ -195,6 +226,7 @@
   letter-spacing: normal;
   text-transform: none;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .catalogTable .numeric {

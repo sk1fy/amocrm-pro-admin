@@ -1299,6 +1299,7 @@ paths:
       - {name: as_of, in: query, required: false, schema: {type: string, format: date-time}}
       - {name: presence, in: query, schema: {type: string, enum: [all, current, removed]}}
       - {name: in_portrait, in: query, description: Return tracked and currently confirmed widgets. Omit presence., schema: {type: boolean, enum: [true]}}
+      - {name: exclude_ours, in: query, description: Exclude our widgets from rows and summary., schema: {type: boolean, enum: [true]}}
       - name: page
         in: query
         description: Номер страницы текущей версии. Для страниц после первой нужен её курсор или пара revision и as_of, где маршрут её принимает.

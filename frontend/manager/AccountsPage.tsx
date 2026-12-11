@@ -286,7 +286,7 @@ function ClientTable({
                       <StatusBadge domain="amo_license" state={license.status.state} calm />
                     </small>
                   ) : null}
-                  {account.license.state !== 'fresh' || license.day || license.evidence?.tariff ? (
+                  {account.license.state !== 'fresh' ? (
                     <small
                       title={
                         account.license.observed_at
