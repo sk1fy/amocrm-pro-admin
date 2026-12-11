@@ -100,18 +100,27 @@
   overflow-wrap: anywhere;
 }
 
+.accountWidgetsTable tbody th,
+.accountWidgetsTable tbody td {
+  font-size: 16px;
+}
+
 .accountWidgetsTable tbody th {
   position: static;
   background: transparent;
   box-shadow: none;
   color: var(--color-text);
-  font-weight: 600;
+  font-weight: 400;
   letter-spacing: normal;
   text-transform: none;
 }
 
 .accountWidgetsTable td {
   color: var(--color-muted);
+}
+
+.accountWidgetsTable .detail {
+  font-size: 12px;
 }
 
 .accountPresenceFilters {
