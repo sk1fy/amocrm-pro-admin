@@ -170,7 +170,13 @@ test('numbered market pages preserve filters and restart after a revision change
     await page.setViewportSize({ width, height: 800 })
     const longRow = installed.getByRole('row', { name: new RegExp(longName) })
     const title = longRow.getByRole('rowheader')
-    await expect(title).toHaveCSS('font-size', '14px')
+    await expect(title).toHaveCSS('font-size', '16px')
+    await expect(longRow.getByRole('cell', { name: longCode })).toHaveCSS('font-size', '16px')
+    await expect(longRow.getByRole('cell', { name: '02.12.2026', exact: true })).toHaveCSS(
+      'font-size',
+      '16px',
+    )
+    await expect(longRow.getByText('Стоит сейчас', { exact: true })).toHaveCSS('font-size', '12px')
     const titleLines = await title.evaluate((cell) => {
       const range = document.createRange()
       range.selectNodeContents(cell)
