@@ -40,9 +40,18 @@ def verify(manifest, config, inspect):
     revision = manifest.get("adminRevision", "")
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("adminRevision must be a full Git revision")
-    if set(manifest.get("images", {})) != set(PURPOSES):
+    purposes = PURPOSES.copy()
+    environment = config["services"]["admin-api"]["environment"]
+    if "partners-frontend" in config["services"]:
+        purposes["partners-frontend"] = "partners"
+        origin = environment.get("PARTNERS_PUBLIC_ORIGIN")
+        if not origin or config["services"]["ingress"]["environment"].get("PARTNERS_PUBLIC_ORIGIN") != origin:
+            raise ValueError("partner origin missing or inconsistent")
+    elif environment.get("PARTNERS_PUBLIC_ORIGIN"):
+        raise ValueError("partner frontend missing")
+    if set(manifest.get("images", {})) != set(purposes):
         raise ValueError("manifest must enumerate all release services exactly")
-    for service, purpose in PURPOSES.items():
+    for service, purpose in purposes.items():
         image = config["services"][service]["image"]
         if not re.fullmatch(r"(?:[^\s]+@)?sha256:[0-9a-f]{64}", image):
             raise ValueError(f"{service} requires an immutable image ID or digest")
@@ -58,8 +67,9 @@ def verify(manifest, config, inspect):
             raise ValueError(f"{service} purpose mismatch")
         if labels.get("org.opencontainers.image.revision") != revision:
             raise ValueError(f"{service} revision mismatch")
-    environment = config["services"]["admin-api"]["environment"]
     origins = {key: environment[key] for key in ("ADMIN_PUBLIC_ORIGIN", "MANAGERS_PUBLIC_ORIGIN")}
+    if "partners-frontend" in purposes:
+        origins["PARTNERS_PUBLIC_ORIGIN"] = environment["PARTNERS_PUBLIC_ORIGIN"]
     if manifest.get("origins") != origins:
         raise ValueError("release origins mismatch")
 

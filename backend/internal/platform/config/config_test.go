@@ -196,3 +196,25 @@ func TestManagerPlatformConfigurationIsAllOrNothing(t *testing.T) {
 		t.Fatal("accepted a Platform connection without a dedicated managers host")
 	}
 }
+
+func TestPartnerOriginBoundary(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://admin:admin@example.invalid:5432/admin")
+	t.Setenv("APP_ENV", "production")
+	t.Setenv("ADMIN_PUBLIC_ORIGIN", "https://admin.example.invalid")
+	t.Setenv("MANAGERS_PUBLIC_ORIGIN", "https://managers.example.invalid")
+	for _, bad := range []string{"https://managers.example.invalid:9876", "https://admin.example.invalid", "http://partners.example.invalid", "https://partners.example.invalid/login"} {
+		t.Setenv("PARTNERS_PUBLIC_ORIGIN", bad)
+		if _, err := LoadAPI(); err == nil {
+			t.Errorf("accepted invalid partner origin %q", bad)
+		}
+	}
+	t.Setenv("PARTNERS_PUBLIC_ORIGIN", "https://PARTNERS.example.invalid:443/")
+	cfg, err := LoadAPI()
+	if err != nil || cfg.PartnerPublicOrigin != "https://partners.example.invalid" {
+		t.Fatalf("origin: %q, %v", cfg.PartnerPublicOrigin, err)
+	}
+	t.Setenv("MANAGERS_PUBLIC_ORIGIN", "")
+	if _, err := LoadAPI(); err == nil {
+		t.Fatal("enabled partner routes without manager host isolation")
+	}
+}

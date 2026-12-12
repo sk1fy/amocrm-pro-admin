@@ -30,7 +30,18 @@ MANAGERS_MATCH="$escaped\\|$pattern"
     echo 'ingress origins must use different hostnames' >&2
     exit 1
 }
+PARTNERS_HOST=
+PARTNERS_ROUTE=
+if [ -n "${PARTNERS_PUBLIC_ORIGIN:-}" ]; then
+    parse_origin "$PARTNERS_PUBLIC_ORIGIN"
+    for other in "$CORE_HOST" "$MANAGERS_HOST"; do
+        [ "$(printf '%s' "$host" | tr '[:upper:]' '[:lower:]')" != "$(printf '%s' "$other" | tr '[:upper:]' '[:lower:]')" ] || exit 1
+    done
+    PARTNERS_HOST=$host
+    PARTNERS_ROUTE="~*^${escaped}\\|${pattern}$ partners-frontend:80;"
+fi
+export PARTNERS_HOST PARTNERS_ROUTE
 export CORE_HOST CORE_MATCH MANAGERS_HOST MANAGERS_MATCH
-envsubst '${CORE_HOST} ${CORE_MATCH} ${MANAGERS_HOST} ${MANAGERS_MATCH}' \
+envsubst '${CORE_HOST} ${CORE_MATCH} ${MANAGERS_HOST} ${MANAGERS_MATCH} ${PARTNERS_HOST} ${PARTNERS_ROUTE}' \
     < /etc/admin-ingress.conf.template > /etc/nginx/conf.d/default.conf
 exec "$@"

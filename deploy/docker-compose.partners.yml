@@ -1,0 +1,17 @@
+# Optional override for docker-compose.release.yml
+services:
+  admin-api:
+    environment:
+      PARTNERS_PUBLIC_ORIGIN: "${PARTNERS_PUBLIC_ORIGIN:-https://part.rkrs.ru}"
+  partners-frontend:
+    image: "${ADMIN_PARTNERS_IMAGE:?set immutable ADMIN_PARTNERS_IMAGE}"
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/var/cache/nginx, /var/run]
+    networks: [web]
+    restart: unless-stopped
+  ingress:
+    environment:
+      PARTNERS_PUBLIC_ORIGIN: "${PARTNERS_PUBLIC_ORIGIN:-https://part.rkrs.ru}"
+    depends_on:
+      partners-frontend: {condition: service_started}

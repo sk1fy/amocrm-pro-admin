@@ -48,6 +48,12 @@ def main():
     args = [*compose, "--profile", "tools", "-f", str(ROOT / "deploy/docker-compose.release.yml"), "config", "--format", "json"]
     config = json.loads(run(*args, env=env).stdout)
     check_topology(config)
+    extra = ["-f", str(ROOT / "deploy/docker-compose.partners.yml")]
+    with_partners = {**env, "ADMIN_PARTNERS_IMAGE": "sha256:" + "b" * 64, "PARTNERS_PUBLIC_ORIGIN": "https://partners.example.invalid"}
+    services = json.loads(run(*args[:-3], *extra, *args[-3:], env=with_partners).stdout)["services"]
+    assert services["partners-frontend"]["image"] == with_partners["ADMIN_PARTNERS_IMAGE"]
+    for service in ("ingress", "admin-api"):
+        assert services[service]["environment"]["PARTNERS_PUBLIC_ORIGIN"] == with_partners["PARTNERS_PUBLIC_ORIGIN"]
     for key in ("ADMIN_API_IMAGE", "MANAGERS_PUBLIC_ORIGIN", "MANAGERS_PLATFORM_KEY_PATH", "MIGRATE_IMAGE", "ADMIN_CLI_IMAGE"):
         missing = dict(env)
         missing.pop(key)
@@ -60,6 +66,7 @@ def main():
             run("openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=admin.example.invalid", "-keyout", directory + "/server.key", "-out", directory + "/server.crt", "-days", "1")
             base = ["docker", "run", "--rm", "--read-only", "--tmpfs", "/etc/nginx/conf.d", "--tmpfs", "/var/cache/nginx", "--tmpfs", "/var/run", "--security-opt", "no-new-privileges:true", "--add-host", "admin-api:127.0.0.1", "-v", directory + ":/etc/admin-tls:ro", "-e", "ADMIN_PUBLIC_ORIGIN=" + env["ADMIN_PUBLIC_ORIGIN"]]
             run(*base, "-e", "MANAGERS_PUBLIC_ORIGIN=" + env["MANAGERS_PUBLIC_ORIGIN"], image, "nginx", "-t")
+            run(*base, "-e", "MANAGERS_PUBLIC_ORIGIN=" + env["MANAGERS_PUBLIC_ORIGIN"], "-e", "PARTNERS_PUBLIC_ORIGIN=" + with_partners["PARTNERS_PUBLIC_ORIGIN"], image, "nginx", "-t")
             for origin in ("http://managers.example.invalid", "https://admin.example.invalid", "https://managers.example.invalid/path", "https://managers.example.invalid:65536", "https://bad;host"):
                 result = subprocess.run([*base, "-e", "MANAGERS_PUBLIC_ORIGIN=" + origin, image, "nginx", "-t"], capture_output=True, text=True)
                 assert result.returncode != 0, f"invalid origin was accepted: {origin}"

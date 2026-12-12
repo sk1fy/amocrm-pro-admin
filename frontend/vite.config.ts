@@ -5,21 +5,44 @@ import react from '@vitejs/plugin-react'
 
 const frontendRoot = fileURLToPath(new URL('.', import.meta.url))
 const builds = {
-  core: { root: '.', outDir: 'dist', forbidden: ['demo/', 'src/features/managers/', 'manager/'] },
+  core: {
+    root: '.',
+    outDir: 'dist',
+    forbidden: ['partners/', 'demo/', 'src/features/managers/', 'manager/'],
+  },
   managers: {
     root: 'manager',
     outDir: '../dist-managers',
     forbidden: [
+      'partners/',
       'demo/',
       'src/features/managers/',
       'src/app/router.tsx',
       'src/features/auth/LoginPage.tsx',
     ],
   },
+  partners: {
+    root: 'partners',
+    outDir: '../dist-partners',
+    forbidden: [
+      'manager/',
+      'demo/',
+      'src/features/managers/',
+      'src/app/router.tsx',
+      'src/features/auth/',
+      'src/api/',
+    ],
+  },
   demo: {
     root: 'demo',
     outDir: '../dist-demo',
-    forbidden: ['manager/', 'src/app/router.tsx', 'src/features/auth/LoginPage.tsx', 'src/api/'],
+    forbidden: [
+      'partners/',
+      'manager/',
+      'src/app/router.tsx',
+      'src/features/auth/LoginPage.tsx',
+      'src/api/',
+    ],
   },
 }
 type BuildPurpose = keyof typeof builds
@@ -28,10 +51,11 @@ function buildPurpose(mode: string): BuildPurpose {
   switch (mode) {
     case 'core':
     case 'managers':
+    case 'partners':
     case 'demo':
       return mode
     default:
-      throw new Error(`Unknown frontend purpose "${mode}". Use core, managers or demo.`)
+      throw new Error(`Unknown frontend purpose "${mode}". Use core, managers, partners or demo.`)
   }
 }
 

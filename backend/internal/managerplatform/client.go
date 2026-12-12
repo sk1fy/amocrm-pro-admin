@@ -42,10 +42,12 @@ type ClientConfig struct {
 }
 
 type Client struct {
-	wire      *wire.ClientWithResponses
-	transport *http.Transport
-	timeout   time.Duration
-	contract  *openapi3.T
+	origin     string
+	httpClient *http.Client
+	wire       *wire.ClientWithResponses
+	transport  *http.Transport
+	timeout    time.Duration
+	contract   *openapi3.T
 }
 
 func NewClient(cfg ClientConfig) (*Client, error) {
@@ -103,7 +105,7 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 	if err != nil {
 		return nil, fmt.Errorf("load pinned Platform contract: %w", err)
 	}
-	return &Client{wire: generated, transport: transport, timeout: cfg.Timeout, contract: contract}, nil
+	return &Client{origin: cfg.URL, httpClient: httpClient, wire: generated, transport: transport, timeout: cfg.Timeout, contract: contract}, nil
 }
 
 func (c *Client) Close() { c.transport.CloseIdleConnections() }

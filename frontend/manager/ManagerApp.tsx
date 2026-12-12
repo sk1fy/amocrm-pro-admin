@@ -15,6 +15,7 @@ import { useManagerLocation } from './installationsLocation'
 import { fetchManager, loginManager, logoutManager } from './session'
 import { useManagerActivity } from './useManagerActivity'
 import { setPortraitFilterOwner } from './portraitFilterStorage'
+import { PartnersPage } from './PartnersPage'
 import { StaffPage } from './StaffPage'
 import { AcceptInvitationPage } from './AcceptInvitationPage'
 import { Workspace, workspaceSection } from './Workspace'
@@ -86,18 +87,33 @@ function AuthenticatedManagerApp() {
     const feed = section === 'feed'
     const selected = getAccountLocation(location.search)
     const canRead = manager.grants.includes('clients.read')
+    const canManagePartners =
+      manager.grants.includes('identity.manage') && manager.grants.includes('clients.renew')
     const canConfigureDeals = manager.grants.includes('catalog.manage')
     return (
       <Workspace
         {...location}
         name={manager.name}
         canReadMarket={canRead}
+        canManagePartners={canManagePartners}
         onLogout={() => logout.mutate()}
         logoutPending={logout.isPending}
         logoutFailed={logout.isError}
       >
         <AccountCommands key={scope}>
-          {section === 'staff' ? (
+          {section === 'partners' ? (
+            canManagePartners ? (
+              <PartnersPage
+                key={scope}
+                {...location}
+                scope={scope}
+                onExpired={expire}
+                onForbidden={checkGrants}
+              />
+            ) : (
+              <p role="alert">Нет доступа к партнёрам.</p>
+            )
+          ) : section === 'staff' ? (
             <StaffPage
               key={scope}
               {...location}

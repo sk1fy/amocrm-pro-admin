@@ -1,0 +1,213 @@
+package managerplatform
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+)
+
+var ErrPurchaseRejected = errors.New("purchase definitively rejected")
+
+type PartnerRequest struct {
+	Active    bool       `json:"active,omitempty"`
+	PartnerID uuid.UUID  `json:"partner_id"`
+	Phones    []string   `json:"phones"`
+	Pro       bool       `json:"pro"`
+	Action    string     `json:"action"`
+	EpisodeID *uuid.UUID `json:"episode_id,omitempty"`
+	OrderID   *uuid.UUID `json:"order_id,omitempty"`
+	Price     int        `json:"price_rub,omitempty"`
+	Approved  bool       `json:"approved,omitempty"`
+}
+
+type PartnerProduct struct {
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	Tier           string `json:"tier"`
+	Category       string `json:"category,omitempty"`
+	Description    string `json:"description,omitempty"`
+	Price          *int   `json:"price_rub,omitempty"`
+	TrialDays      *int   `json:"trial_days,omitempty"`
+	InstallURL     string `json:"install_url,omitempty"`
+	InstructionURL string `json:"instruction_url,omitempty"`
+}
+
+type PartnerInstallation struct {
+	EpisodeID        uuid.UUID `json:"episode_id"`
+	ProductID        string    `json:"product_id"`
+	AccountID        string    `json:"account_id"`
+	InstalledAt      string    `json:"installed_at"`
+	PaidUntil        string    `json:"paid_until,omitempty"`
+	Status           string    `json:"status,omitempty"`
+	Price            *int      `json:"price_rub,omitempty"`
+	Renewal          bool      `json:"renewal"`
+	TrialAvailable   bool      `json:"trial_available"`
+	ApprovalRequired bool      `json:"approval_required"`
+}
+
+type PartnerAdmin struct {
+	Name  string `json:"name"`
+	Email string `json:"email,omitempty"`
+	Phone string `json:"phone,omitempty"`
+}
+
+type PartnerAccount struct {
+	SubscriptionAvailable bool           `json:"subscription_available,omitempty"`
+	ID                    string         `json:"id"`
+	Domain                string         `json:"domain"`
+	Name                  string         `json:"name,omitempty"`
+	Tariff                string         `json:"tariff,omitempty"`
+	AmoUntil              string         `json:"amo_until,omitempty"`
+	Users                 *int           `json:"users,omitempty"`
+	Admins                []PartnerAdmin `json:"admins,omitempty"`
+	Widgets               []string       `json:"widgets,omitempty"`
+	Reason                string         `json:"subscription_reason,omitempty"`
+}
+
+type PartnerScope struct {
+	ObservedAt    string                `json:"observed_at"`
+	Products      []PartnerProduct      `json:"products"`
+	Installations []PartnerInstallation `json:"installations"`
+	Accounts      []PartnerAccount      `json:"accounts"`
+}
+
+func (c *Client) PartnerCall(ctx context.Context, input PartnerRequest, key uuid.UUID) (PartnerScope, error) {
+	var result PartnerScope
+	path := "scope"
+	if input.Action != "read" {
+		path = "action"
+	}
+	if path == "action" {
+		var ack struct {
+			OK bool `json:"ok"`
+		}
+		err := c.partnerPost(ctx, path, input, key, &ack)
+		if err != nil {
+			return result, err
+		}
+		if !ack.OK {
+			return result, ErrUnavailable
+		}
+		return result, nil
+	}
+	if err := c.partnerPost(ctx, path, input, key, &result); err != nil {
+		return result, err
+	}
+	if result.ObservedAt == "" || result.Products == nil || result.Accounts == nil || result.Installations == nil {
+		return PartnerScope{}, ErrUnavailable
+	}
+	if !input.Pro {
+		for i, a := range result.Accounts {
+			result.Accounts[i] = PartnerAccount{ID: a.ID, Domain: a.Domain, Name: a.Name}
+		}
+	}
+	return result, nil
+}
+
+func (c *Client) partnerPost(ctx context.Context, path string, input any, key uuid.UUID, dest any) error {
+	if c == nil {
+		return ErrUnavailable
+	}
+	raw, err := json.Marshal(input)
+	if err != nil {
+		return ErrInvalid
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimSuffix(c.origin, "/")+"/internal/platform/v1/managers/partner/"+path, bytes.NewReader(raw))
+	if err != nil {
+		return ErrUnavailable
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Request-ID", uuid.NewString())
+	if key != uuid.Nil {
+		req.Header.Set("Idempotency-Key", key.String())
+	}
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return ErrUnavailable
+	}
+	defer func() { _ = resp.Body.Close() }()
+	switch resp.StatusCode {
+	case http.StatusOK:
+	case http.StatusUnprocessableEntity:
+		// Only this specific persisted outcome allows the ledger to release a hold.
+		if in, ok := input.(PartnerRequest); ok && in.Action == "purchase" {
+			var result struct {
+				Error struct {
+					Code string `json:"code"`
+				} `json:"error"`
+			}
+			if jsonMedia(resp) && json.NewDecoder(resp.Body).Decode(&result) == nil && result.Error.Code == "purchase_rejected" {
+				return ErrPurchaseRejected
+			}
+			return ErrUnavailable
+		}
+		return ErrConflict
+	case http.StatusForbidden:
+		if path == "promos" {
+			return ErrForbidden
+		}
+		return ErrConflict
+	case http.StatusBadRequest, http.StatusConflict:
+		return ErrConflict
+	default:
+		return ErrUnavailable
+	}
+	if !jsonMedia(resp) {
+		return ErrUnavailable
+	}
+
+	if json.NewDecoder(resp.Body).Decode(dest) != nil {
+		return ErrUnavailable
+	}
+	return nil
+}
+
+type PromoInput struct {
+	PartnerName string     `json:"partner_name,omitempty"`
+	Key         uuid.UUID  `json:"-"`
+	Phones      []string   `json:"phones"`
+	PartnerID   uuid.UUID  `json:"partner_id"`
+	Action      string     `json:"action"`
+	Code        string     `json:"code,omitempty"`
+	Enabled     *bool      `json:"enabled,omitempty"`
+	Revision    time.Time  `json:"revision"`
+	Until       *time.Time `json:"pro_until,omitempty"`
+}
+
+type Promo struct {
+	Code      string    `json:"code"`
+	Enabled   bool      `json:"enabled"`
+	CreatedAt time.Time `json:"created_at"`
+	Accounts  int       `json:"accounts"`
+	Clients   int       `json:"clients"`
+}
+
+type Referral struct {
+	Name      string    `json:"name"`
+	Phone     string    `json:"phone"`
+	CreatedAt time.Time `json:"created_at"`
+	AccountID string    `json:"account_id"`
+	Domain    string    `json:"domain"`
+	Widget    string    `json:"widget"`
+	Code      string    `json:"code"`
+}
+
+type PromoResult struct {
+	Promos  []Promo    `json:"promos"`
+	Clients []Referral `json:"clients"`
+}
+
+func (c *Client) Promos(ctx context.Context, in PromoInput) (PromoResult, error) {
+	var out PromoResult
+	err := c.partnerPost(ctx, "promos", in, in.Key, &out)
+	if err == nil && (out.Promos == nil || out.Clients == nil) {
+		err = ErrUnavailable
+	}
+	return out, err
+}

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite --mode core",
     "build": "npm run build:core",
+    "dev:partners": "vite --mode partners --port 5175",
+    "build:partners": "tsc -b && vite build --mode partners",
     "dev:managers": "vite --mode managers",
     "build:managers": "tsc -b && vite build --mode managers",
     "preview": "vite preview --mode core",
