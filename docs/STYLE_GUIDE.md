@@ -257,6 +257,7 @@ integration-test`; Activity-части — `make activity-ci`. Host Go там н
 | `make integration-test` | миграции up/down и `*_integration_test.go` с PostgreSQL в изолированном compose-проекте |
 | `make e2e` | Playwright против собранного стека с fixture-адаптером |
 | `make vulncheck` | govulncheck по официальной базе Go в Docker |
+| `make release-config-check` | Compose и nginx для двух и трёх доменов |
 | `make check` | всё выше, документация и проверки скриптов |
 
 Правила:
