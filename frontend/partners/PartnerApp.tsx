@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import {
   QueryClient,
   QueryClientProvider,
@@ -7,10 +7,12 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import type { Practice } from './practice'
+import { useSessionActivity } from '../src/app/useSessionActivity'
 import { LoginForm, LoginScreen } from '../src/components/LoginScreen'
 import { BrandLogo } from '../src/components/BrandLogo'
 import {
   read,
+  recordPartnerActivity,
   submit,
   pendingOrder,
   SessionExpired,
@@ -24,6 +26,10 @@ import { Widgets, Accounts, Catalog } from './Widgets'
 import { ProOffer } from './ProOffer'
 import { Clients, Promos, Notifications, Operations, Purchase } from './Wallet'
 import s from './Portal.module.css'
+
+function isSessionExpired(error: unknown) {
+  return error instanceof SessionExpired
+}
 
 function Header({ partner, logout }: { partner: Partner; logout: () => void }) {
   return (
@@ -126,8 +132,20 @@ function Portal() {
       },
     })
   }
-  const expired = [me.error, wallet.error, scope.error, action.error].some(
-    (error) => error instanceof SessionExpired,
+  const expired = [me.error, wallet.error, scope.error, action.error].some(isSessionExpired)
+  const expire = useCallback(() => {
+    setItem(undefined)
+    setMessage('')
+    client.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
+    void client.resetQueries({ queryKey: ['me'] })
+  }, [client])
+  useSessionActivity(
+    identity?.tracks_activity === true &&
+      !expired &&
+      !(action.isPending && action.variables.path === 'logout'),
+    recordPartnerActivity,
+    isSessionExpired,
+    expire,
   )
   const alert = action.error ? (
     <div className={s.error} role="alert">
@@ -149,10 +167,14 @@ function Portal() {
         {expired ? (
           <LoginForm
             identifier="phone"
+            allowRememberDevice
             error={action.error?.message ?? null}
             pending={action.isPending}
-            onLogin={(phone, password) =>
-              run({ path: 'login', body: { phone: phone.trim(), password } })
+            onLogin={(phone, password, rememberDevice) =>
+              run({
+                path: 'login',
+                body: { phone: phone.trim(), password, remember_device: rememberDevice },
+              })
             }
             help={
               <>

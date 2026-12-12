@@ -12,8 +12,9 @@ import { MarketPage } from './MarketPage'
 import { WidgetsPage } from './WidgetsPage'
 import { InstallationsHeading, InstallationsPage } from './InstallationsPage'
 import { useManagerLocation } from './installationsLocation'
-import { fetchManager, loginManager, logoutManager } from './session'
-import { useManagerActivity } from './useManagerActivity'
+import { fetchManager, loginManager, logoutManager, recordManagerActivity } from './session'
+import { isUnauthorized } from '../src/api/client'
+import { useSessionActivity } from '../src/app/useSessionActivity'
 import { setPortraitFilterOwner } from './portraitFilterStorage'
 import { PartnersPage } from './PartnersPage'
 import { StaffPage } from './StaffPage'
@@ -59,7 +60,12 @@ function AuthenticatedManagerApp() {
     onSuccess: expire,
   })
 
-  useManagerActivity(session.data?.tracksActivity === true && !logout.isPending, expire)
+  useSessionActivity(
+    session.data?.tracksActivity === true && !logout.isPending,
+    recordManagerActivity,
+    isUnauthorized,
+    expire,
+  )
 
   async function submit(email: string, password: string, rememberDevice: boolean) {
     setLogin({ kind: 'pending' })

@@ -20,7 +20,12 @@ const (
 )
 
 func (m managerSessionMode) idleTTL() time.Duration {
-	if m == managerRemembered {
+	return ActivityIdleTTL(m == managerRemembered)
+}
+
+// ActivityIdleTTL is shared by the manager and partner sign-in forms.
+func ActivityIdleTTL(rememberDevice bool) time.Duration {
+	if rememberDevice {
 		return 30 * time.Hour
 	}
 	return 8 * time.Hour

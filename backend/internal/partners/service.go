@@ -45,6 +45,7 @@ const (
 )
 
 type Partner struct {
+	TracksActivity  bool        `json:"-"`
 	CabinetType     CabinetType `json:"cabinet_type"`
 	ID              uuid.UUID   `json:"id"`
 	Name            string      `json:"name"`
@@ -84,17 +85,19 @@ type Input struct {
 	Version  *int64   `json:"version,omitempty"`
 }
 
-const partnerSelect = `SELECT p.id,p.name,p.contact,p.email,p.inn,p.accounting_email,
+const partnerColumns = `SELECT p.id,p.name,p.contact,p.email,p.inn,p.accounting_email,
     ARRAY(SELECT phone FROM partner_phones WHERE partner_id=p.id ORDER BY position),
     p.enabled, COALESCE(GREATEST(p.trial_until,p.paid_pro_until)>now(),false),
     p.trial_used,p.trial_until,p.paid_pro_until,p.last_login_at,p.created_at,
-    p.profile_version,p.credential_at,p.credential_by,p.legal,p.is_demo FROM partners p `
+    p.profile_version,p.credential_at,p.credential_by,p.legal,p.is_demo`
+
+const partnerSelect = partnerColumns + `,false FROM partners p `
 
 func (s *Service) scanPartner(row pgx.Row) (Partner, error) {
 	var demo bool
 	p := Partner{LegalLookup: s.legal != nil}
 	err := row.Scan(&p.ID, &p.Name, &p.Contact, &p.Email, &p.INN, &p.AccountingEmail, &p.Phones, &p.Enabled, &p.Pro, &p.TrialUsed, &p.TrialUntil, &p.PaidProUntil, &p.LastLoginAt, &p.CreatedAt,
-		&p.Version, &p.CredentialAt, &p.CredentialBy, &p.Legal, &demo)
+		&p.Version, &p.CredentialAt, &p.CredentialBy, &p.Legal, &demo, &p.TracksActivity)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Partner{}, ErrNotFound
 	}

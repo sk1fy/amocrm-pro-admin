@@ -1,5 +1,8 @@
 // Run after the partners build with: node partners/screens.mjs
 import { strict as assert } from 'node:assert'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 import { chromium } from 'playwright'
 
@@ -78,6 +81,94 @@ const me = {
   trial_available: false,
   inn: '0000000000',
 }
+function serveAsset(route, pathname) {
+  if (pathname !== '/' && !/^\/assets\/[a-zA-Z0-9_.-]+$/.test(pathname)) return route.abort()
+  return route.fulfill({
+    path: fileURLToPath(
+      new URL('../dist-partners' + (pathname === '/' ? '/index.html' : pathname), import.meta.url),
+    ),
+  })
+}
+
+// Exercise real cookie persistence with a fresh browser profile and a fixture API.
+async function checkSession(remember) {
+  const dir = await mkdtemp(join(tmpdir(), 'partner-session-'))
+  let context
+  let activities = 0
+  let logins = 0
+  const start = async () => {
+    context = await chromium.launchPersistentContext(dir)
+    const page = context.pages()[0]
+    await page.route('**/*', async (route) => {
+      const request = route.request()
+      const { origin, pathname } = new URL(request.url())
+      if (origin !== 'https://fixture.example.invalid') return route.abort()
+      if (!pathname.startsWith('/api/')) return serveAsset(route, pathname)
+      const cookie = 'partner_session=fixture'
+      if (pathname === '/api/v1/partners/login') {
+        assert.equal(request.postDataJSON().remember_device, remember)
+        logins++
+        return route.fulfill({
+          json: { ok: true },
+          headers: {
+            'set-cookie':
+              cookie +
+              '; Secure; HttpOnly; Path=/; SameSite=Strict' +
+              (remember ? '; Max-Age=108000' : ''),
+          },
+        })
+      }
+      if (!(await request.headerValue('cookie'))?.includes(cookie))
+        return route.fulfill({ status: 401 })
+      if (pathname === '/api/v1/partners/me') {
+        return route.fulfill({ json: { ...me, cabinet_type: 'test', tracks_activity: true } })
+      }
+      assert.equal(pathname, '/api/v1/partners/activity')
+      assert.equal(request.method(), 'POST')
+      assert.equal(await request.headerValue('x-requested-with'), 'admin-ui')
+      assert.ok(await request.headerValue('idempotency-key'))
+      activities++
+      return route.fulfill({ json: { ok: true } })
+    })
+    await page.goto('https://fixture.example.invalid/')
+    return page
+  }
+  try {
+    let page = await start()
+    await page.getByLabel('Телефон').fill('70000000000')
+    await page.getByLabel('Пароль', { exact: true }).fill('fixture')
+    const checkbox = page.getByRole('checkbox', { name: 'Запомнить устройство' })
+    assert.equal(await checkbox.isChecked(), false)
+    if (remember) await checkbox.press('Space')
+    await page.getByRole('button', { name: 'Войти', exact: true }).click()
+    await page.getByText('demo-stroy').waitFor()
+    await context.close()
+    page = await start()
+    if (remember) {
+      await page.getByText('demo-stroy').waitFor()
+      await page.evaluate(() =>
+        globalThis.document.dispatchEvent(new globalThis.KeyboardEvent('keydown', { key: 'Tab' })),
+      )
+      assert.equal(activities, 0)
+      const activity = page.waitForResponse((response) =>
+        response.url().endsWith('/partners/activity'),
+      )
+      await page.keyboard.press('Tab')
+      assert.equal((await activity).status(), 200)
+      await page.keyboard.press('Tab')
+      await page.waitForLoadState('networkidle')
+      assert.equal(activities, 1)
+    } else {
+      await page.getByLabel('Телефон').waitFor()
+    }
+    assert.equal(logins, 1)
+  } finally {
+    await context?.close()
+    await rm(dir, { recursive: true, force: true })
+  }
+}
+await checkSession(false)
+await checkSession(true)
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ locale: 'ru-RU' })
@@ -96,15 +187,7 @@ try {
       }
       return route.fulfill({ json: payload })
     }
-    if (pathname !== '/' && !/^\/assets\/[a-zA-Z0-9_.-]+$/.test(pathname)) return route.abort()
-    return route.fulfill({
-      path: fileURLToPath(
-        new URL(
-          '../dist-partners' + (pathname === '/' ? '/index.html' : pathname),
-          import.meta.url,
-        ),
-      ),
-    })
+    return serveAsset(route, pathname)
   })
   const profile = '**/api/v1/partners/me'
   await page.route(profile, (route) => route.fulfill({ status: 401 }))

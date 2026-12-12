@@ -132,6 +132,35 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	call(portal, routes.PartnerLogin, nil, login, uuid.NewString(), 403, noHeader)
 	call(portal, routes.PartnerLogin, nil, strings.Replace(login, "80000000001", "70000000002", 1), uuid.NewString(), 401)
 	session := cookie(call(portal, routes.PartnerLogin, nil, login, uuid.NewString(), 200), partners.CookieName)
+	if session.MaxAge != 12*3600 || !strings.Contains(call(portal, routes.PartnerMe, session, "", "", 200).Body.String(), `"tracks_activity":false`) {
+		t.Fatal("legacy partner session changed")
+	}
+	loginWith := func(choice string) string {
+		return strings.TrimSuffix(login, "}") + `,"remember_device":` + choice + "}"
+	}
+	for _, invalid := range []string{"null", `"true"`, "1"} {
+		call(portal, routes.PartnerLogin, nil, loginWith(invalid), uuid.NewString(), 400)
+	}
+	for choice, age := range map[string]int{"true": 30 * 3600, "false": 0} {
+		c := cookie(call(portal, routes.PartnerLogin, nil, loginWith(choice), uuid.NewString(), 200), partners.CookieName)
+		if c.MaxAge != age || !strings.Contains(call(portal, routes.PartnerMe, c, "", "", 200).Body.String(), `"tracks_activity":true`) {
+			t.Fatal("partner login mode")
+		}
+		call(portal, routes.PartnerActivity, c, "", "", 400)
+		call(portal, routes.PartnerActivity, c, "", uuid.NewString(), 403, crossOrigin)
+		call(portal, routes.PartnerActivity, c, "", uuid.NewString(), 403, noHeader)
+		call(managers, routes.PartnerActivity, c, "", uuid.NewString(), 404)
+		renewed := call(portal, routes.PartnerActivity, c, "", uuid.NewString(), 200)
+		if age == 0 {
+			if len(renewed.Result().Cookies()) != 0 {
+				t.Fatal("browser cookie became persistent")
+			}
+		} else if updated := cookie(renewed, partners.CookieName); updated.Value != c.Value || updated.MaxAge < age-3 || updated.MaxAge > age {
+			t.Fatal("invalid remembered cookie")
+		}
+		call(portal, routes.PartnerLogout, c, "{}", uuid.NewString(), 200)
+		call(portal, routes.PartnerActivity, c, "", uuid.NewString(), 401)
+	}
 	call(portal, routes.ManagerPartnerDirectory, manager, "", "", 404)
 	call(portal, routes.ManagerPartnerOverview, session, "", "", 404)
 	call(managers, routes.PartnerMe, session, "", "", 404)
@@ -277,8 +306,9 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	for _, route := range []routes.Route{routes.ManagerPartnerTrial, routes.ManagerPartnerWallet, routes.ManagerPartnerBonus, routes.ManagerPartnerReview, routes.ManagerPartnerPayment, routes.ManagerPartnerReminder, routes.ManagerPartnerLegal} {
 		call(managers, route, manager, "{}", uuid.NewString(), 403)
 	}
-	demoLogin := `{"phone":"` + partner.Phones[0] + `","password":"` + password + `"}`
+	demoLogin := `{"remember_device":true,"phone":"` + partner.Phones[0] + `","password":"` + password + `"}`
 	demoCookie := cookie(call(portal, routes.PartnerLogin, nil, demoLogin, uuid.NewString(), 200), partners.CookieName)
+	call(portal, routes.PartnerActivity, demoCookie, "", uuid.NewString(), 200)
 	rec := call(portal, routes.PartnerMe, demoCookie, "", "", 200)
 	if !strings.Contains(rec.Body.String(), `"cabinet_type":"test"`) || !strings.Contains(rec.Body.String(), `"trial_available":false`) {
 		t.Fatal("unexpected test profile")

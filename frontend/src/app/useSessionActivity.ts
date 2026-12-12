@@ -1,12 +1,15 @@
 import { useEffect } from 'react'
-import { isUnauthorized } from '../src/api/client'
-import { recordManagerActivity } from './session'
 
 const activityEvents = ['pointerdown', 'keydown', 'wheel', 'touchmove'] as const
 const activityIntervalMs = 60_000
 const activityTimeoutMs = 10_000
 
-export function useManagerActivity(enabled: boolean, expire: () => void) {
+export function useSessionActivity(
+  enabled: boolean,
+  record: (signal: AbortSignal) => Promise<void>,
+  isUnauthorized: (error: unknown) => boolean,
+  expire: () => void,
+) {
   useEffect(() => {
     if (!enabled) return
 
@@ -19,7 +22,7 @@ export function useManagerActivity(enabled: boolean, expire: () => void) {
       nextActivityAt = now + activityIntervalMs
 
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(activityTimeoutMs)])
-      void recordManagerActivity(signal).catch((error: unknown) => {
+      void record(signal).catch((error: unknown) => {
         if (!signal.aborted && isUnauthorized(error)) expire()
       })
     }
@@ -33,5 +36,5 @@ export function useManagerActivity(enabled: boolean, expire: () => void) {
         document.removeEventListener(type, onActivity, true)
       }
     }
-  }, [enabled, expire])
+  }, [enabled, record, isUnauthorized, expire])
 }
