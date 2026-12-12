@@ -383,8 +383,8 @@ export function Purchase({
   run,
 }: { item: Checkout; close: () => void } & Props) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [bonus, setBonus] = useState(0)
-  const max = Math.min(item.price, wallet.balance)
+  const max = Math.min(item.price, Math.max(0, wallet.balance))
+  const [bonus, setBonus] = useState(item.episode ? 0 : max)
   useEffect(() => {
     const el = dialog.current
     el?.showModal()
@@ -407,25 +407,6 @@ export function Purchase({
         }}
       >
         <h2 id="purchase-title">{item.title}</h2>
-        {!item.episode && (
-          <>
-            <p>
-              PRO открывает промокоды, данные лицензии, сведения об администраторах и виджетах в
-              аккаунтах.
-            </p>
-            {partner.trial_available && !partner.pro && (
-              <button
-                type="button"
-                onClick={() => {
-                  run({ path: 'pro-trial', body: {} }, 'Пробный PRO подключён.')
-                  close()
-                }}
-              >
-                Попробовать 14 дней
-              </button>
-            )}
-          </>
-        )}
         <div>
           Цена за год <b>{money(item.price)}</b>
         </div>

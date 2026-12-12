@@ -20,6 +20,7 @@ import (
 )
 
 type Command struct {
+	Until           *time.Time `json:"paid_until,omitempty"`
 	Actor, Key      uuid.UUID  `json:"-"`
 	ActorName, Kind string     `json:"-"`
 	Episode         *uuid.UUID `json:"episode_id,omitempty"`
@@ -136,7 +137,11 @@ func (s *Service) Execute(ctx context.Context, p partners.Partner, c Command) er
 
 func lockPartner(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 	var locked uuid.UUID
-	return tx.QueryRow(ctx, `SELECT id FROM partners WHERE id=$1 FOR UPDATE`, id).Scan(&locked)
+	err := tx.QueryRow(ctx, `SELECT id FROM partners WHERE id=$1 AND archived_at IS NULL FOR UPDATE`, id).Scan(&locked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return partners.ErrNotFound
+	}
+	return err
 }
 
 func changed(tag pgconn.CommandTag, err error) error {
@@ -163,8 +168,17 @@ func apply(ctx context.Context, tx pgx.Tx, p partners.Partner, c Command, q quot
 		if c.Approved == nil || c.Episode == nil {
 			return nil, partners.ErrInvalid
 		}
-		return nil, changed(tx.Exec(ctx, `UPDATE partner_approvals SET status=CASE WHEN $3 THEN 'approved' ELSE 'rejected' END
-  WHERE partner_id=$1 AND episode_id=$2 AND status='pending'`, p.ID, c.Episode, *c.Approved))
+		return nil, changed(tx.Exec(ctx, `UPDATE partner_approvals SET status=CASE WHEN $3 THEN 'approved' ELSE 'rejected' END,reviewed_by=$4
+  WHERE partner_id=$1 AND episode_id=$2 AND status='pending'`, p.ID, c.Episode, *c.Approved, c.ActorName))
+	case "reminder":
+		if c.Episode == nil || c.Until == nil {
+			return nil, partners.ErrInvalid
+		}
+		return nil, changed(tx.Exec(ctx, `INSERT INTO partner_reminders(partner_id,episode_id,paid_until,actor_id,actor_name)
+ SELECT p.id,$2,$3,$4,$5 FROM partners p JOIN partner_widget_snapshots s ON s.partner_id=p.id AND s.revision=p.plan_revision
+ WHERE p.id=$1 AND s.observed_at>now()-interval '30 minutes' AND EXISTS (
+ SELECT FROM jsonb_array_elements(s.widgets) AS w WHERE w->>'tier' IN ('TOP','PRO') AND (w->>'episode_id')::uuid=$2
+ AND (w->>'paid_until')::timestamptz=$3)`, p.ID, c.Episode, c.Until, c.Actor, c.ActorName))
 	case "order":
 		return reserve(ctx, tx, p.ID, c, q)
 	case "cancel":

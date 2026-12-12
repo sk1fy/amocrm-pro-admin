@@ -97,6 +97,9 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 			t.Fatal(err)
 		}
 		call(managers, routes.ManagerPartnerDirectory, manager, "", "", 403)
+		for _, r := range []routes.Route{routes.ManagerPartnerOverview, routes.ManagerPartnerPending, routes.ManagerPartnerReminder, routes.ManagerPartnerArchive, routes.ManagerPartnerLegal} {
+			call(managers, r, manager, "{}", uuid.NewString(), 403)
+		}
 		call(managers, routes.ManagerPartnerCreate, manager, "{}", uuid.NewString(), 403)
 		if _, err := pool.Exec(ctx, `INSERT INTO manager_grants(employee_id,grant_code) VALUES ($1,$2)`, actor.ID, grant); err != nil {
 			t.Fatal(err)
@@ -114,6 +117,10 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 		t.Fatal("incorrect partner creation")
 	}
 	call(managers, routes.ManagerPartnerCreate, manager, input, key, 200)
+	call(managers, routes.ManagerPartnerOverview, manager, "", "", 200)
+	call(managers, routes.ManagerPartnerPending, manager, "", "", 200)
+	call(managers, routes.ManagerPartnerReminder, manager, "{}", uuid.NewString(), 400)
+	call(managers, routes.ManagerPartnerLegal, manager, "{}", uuid.NewString(), 503)
 	var directory partners.Page
 	decodeBody(t, call(managers, routes.ManagerPartnerDirectory, manager, "", "", 200, func(req *http.Request) { req.URL.RawQuery = "search=70000000002&limit=25" }), &directory)
 	if len(directory.Items) != 1 || directory.Items[0].ID != partner.ID {
@@ -126,6 +133,7 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	call(portal, routes.PartnerLogin, nil, strings.Replace(login, "80000000001", "70000000002", 1), uuid.NewString(), 401)
 	session := cookie(call(portal, routes.PartnerLogin, nil, login, uuid.NewString(), 200), partners.CookieName)
 	call(portal, routes.ManagerPartnerDirectory, manager, "", "", 404)
+	call(portal, routes.ManagerPartnerOverview, session, "", "", 404)
 	call(managers, routes.PartnerMe, session, "", "", 404)
 	call(portal, routes.PartnerMe, &http.Cookie{Name: partners.CookieName, Value: manager.Value}, "", "", 401)
 	call(managers, routes.ManagerPartnerDirectory, &http.Cookie{Name: auth.ManagerCookieName, Value: session.Value}, "", "", 401)
@@ -146,7 +154,11 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	call(portal, routes.PartnerProTrial, session, "{}", key, 200)
 	call(portal, routes.PartnerProTrial, session, "{}", key, 200)
 	call(portal, routes.PartnerProTrial, session, "{}", uuid.NewString(), 409)
-	decodeBody(t, call(managers, routes.ManagerPartnerDetail, manager, "", "", 200), &partner)
+	detail := call(managers, routes.ManagerPartnerDetail, manager, "", "", 200)
+	if !strings.Contains(detail.Body.String(), portal) {
+		t.Fatal("partner origin not from configured environment")
+	}
+	decodeBody(t, detail, &partner)
 	if partner.LastLoginAt == nil || partner.TrialUntil == nil || !partner.Pro {
 		t.Fatal("missing login or trial")
 	}
@@ -242,4 +254,10 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	}
 	call(portal, routes.PartnerMe, session, "", "", 401)
 	call(managers, routes.ManagerPartnerDirectory, manager, "", "", 200)
+	archiveKey := uuid.NewString()
+	for range 2 {
+		call(managers, routes.ManagerPartnerArchive, manager, "{}", archiveKey, 200)
+	}
+	call(managers, routes.ManagerPartnerWallet, manager, "", "", 404)
+	call(managers, routes.ManagerPartnerDetail, manager, "", "", 404)
 }

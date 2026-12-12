@@ -1,442 +1,713 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, useRef, useEffect } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isApiError } from '../src/api/client'
+import { Pagination } from '../src/components/Pagination'
+import { paginateArray } from '../src/components/useArrayPagination'
 import { createRequestKey } from '../src/features/operations/intents'
-import { formatTime } from '../src/lib/format'
-import { ReadFailure, useAccountAccessError, type AccountAccess } from './AccountsPage'
+import { formatRelativeTime, formatTime } from '../src/lib/format'
+import { ReadFailure, useAccountAccessError } from './AccountsPage'
 import { ManagerLink } from './accountsLocation'
 import { formatActivationPhone, isUUID } from './installationsApi'
+import { PartnerDetail } from './PartnerDetail'
+import { address, type Props } from './partnerLocation'
 import {
-  getPartner,
-  getWallet,
-  listPartners,
+  partnerOverview,
   submitPartner,
+  reviewLabels,
   type Command,
+  type Overview,
   type Partner,
+  type PartnerWidget,
 } from './partnersApi'
-import { PartnerPayments } from './PartnerPayments'
-import layout from './Accounts.module.css'
-import common from './StaffPage.module.css'
-import styles from './PartnersPage.module.css'
+import s from './PartnersPage.module.css'
 
-type Props = AccountAccess & { search: string; navigate: (search: string) => void }
+const date = (v: string) => new Date(v).toLocaleDateString('ru-RU')
+const money = (n: number) => n.toLocaleString('ru-RU') + ' ₽'
+const phone = (p: Partner) => formatActivationPhone('+' + p.phones[0])
+const calendar = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+const left = (v: string, now: Date) => (calendar(new Date(v)) - calendar(now)) / 86400000
+const plural = new Intl.PluralRules('ru')
+function count(n: number, one: string, two: string, many: string) {
+  const form = plural.select(n)
+  return n + ' ' + (form === 'one' ? one : form === 'few' ? two : many)
+}
+const days = (n: number) => count(n, 'день', 'дня', 'дней')
+function proEnd(p: Partner) {
+  return [p.paid_pro_until, p.trial_until]
+    .filter((v): v is string => !!v)
+    .sort((a, b) => Date.parse(b) - Date.parse(a))[0]
+}
+function Pro({ p, now }: { p: Partner; now: Date }) {
+  const end = proEnd(p)
+  if (!p.enabled) return <span className={s.pill}>Вход отключён</span>
+  if (!p.pro || !end)
+    return (
+      <>
+        <span className={s.pill}>нет</span>
+        <small>{end ? 'закончился ' + date(end) : 'не подключали'}</small>
+      </>
+    )
+  const trial = end === p.trial_until
+  const n = left(end, now)
+  return (
+    <>
+      <span className={s.pill} data-tone={trial ? 'blue' : n <= 30 ? 'warning' : 'ok'}>
+        {trial ? 'тест' : 'PRO'} до {date(end).slice(0, 5)}
+      </span>
+      <small>{n <= 0 ? 'заканчивается сегодня' : 'осталось ' + days(n)}</small>
+    </>
+  )
+}
+function PartnerLink({ p, props }: { p: Partner; props: Props }) {
+  return (
+    <ManagerLink search={address(props.search, { id: p.id })} navigate={props.navigate}>
+      {p.name}
+    </ManagerLink>
+  )
+}
+function Product({ item }: { item: PartnerWidget }) {
+  return (
+    <>
+      <span className={s.tier} data-tier={item.tier}>
+        {item.tier || 'Тариф неизвестен'}
+      </span>{' '}
+      {item.widget || 'Виджет вне каталога'}
+    </>
+  )
+}
+const modes = [
+  ['', 'как в справочнике'],
+  ['money', 'больше принёс денег'],
+  ['pay', 'недавно платил'],
+  ['payOld', 'давно не платил'],
+  ['inst', 'свежие установки'],
+  ['instOld', 'давно не ставили'],
+  ['pro', 'PRO скоро закончится'],
+  ['login', 'недавно заходили'],
+  ['loginOld', 'давно не заходили'],
+]
+function rank(row: Overview, mode: string) {
+  if (mode === 'money') return -row.revenue
+  const value =
+    mode === 'pro'
+      ? row.partner.pro
+        ? proEnd(row.partner)
+        : null
+      : mode.startsWith('pay')
+        ? row.last_payment
+        : mode.startsWith('inst')
+          ? row.installations?.[0]?.installed_at
+          : row.partner.last_login_at
+  if (!value) return Number.MAX_SAFE_INTEGER
+  return Date.parse(value) * (mode === 'pro' || mode.endsWith('Old') ? 1 : -1)
+}
 
-function address(search: string, changes: Record<string, string>) {
-  const params = new URLSearchParams(search)
-  params.set('section', 'partners')
-  for (const [name, value] of Object.entries(changes)) {
-    if (value) params.set('partner_' + name, value)
-    else params.delete('partner_' + name)
-  }
-  return params.toString()
+function Directory({ items, props, now }: { items: Overview[]; props: Props; now: Date }) {
+  const params = new URLSearchParams(props.search)
+  const q = params.get('partner_search') ?? ''
+  const sort = params.get('partner_sort') ?? ''
+  const filter = (changes: Record<string, string>) =>
+    props.navigate(address(props.search, { page: '', cursor: '', ...changes }))
+  const term = q.trim().toLowerCase()
+  const digits = /^[+()\d\s-]+$/.test(term)
+    ? term.replace(/\D/g, '').replace(/^8(?=\d{10}$)/, '7')
+    : ''
+  const rows = items.filter(
+    ({ partner: p }) =>
+      [p.name, p.contact, p.inn, p.email, ...p.phones].some((v) =>
+        v.toLowerCase().includes(term),
+      ) ||
+      (digits && p.phones.some((v) => v.includes(digits))),
+  )
+  if (sort && modes.some(([value]) => sort === value))
+    rows.sort((a, b) => rank(a, sort) - rank(b, sort))
+  const page = paginateArray(rows, 'partner', params, props.navigate)
+  return (
+    <>
+      <div className={s.tools}>
+        <span>
+          {term ? 'Нашли' : 'Всего'} {count(rows.length, 'партнёр', 'партнёра', 'партнёров')}
+        </span>
+        <label>
+          Сортировка{' '}
+          <select value={sort} onChange={(e) => filter({ sort: e.target.value })}>
+            {modes.map(([k, label]) => (
+              <option value={k} key={k}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <input
+          type="search"
+          aria-label="Поиск партнёра"
+          placeholder="Название, имя, телефон, почта или ИНН"
+          value={q}
+          onChange={(e) => filter({ search: e.target.value })}
+        />
+      </div>
+      <div className={s.card}>
+        <div className={s.scroll}>
+          <table className={s.directory}>
+            <thead>
+              <tr>
+                {[
+                  'Партнёр',
+                  'Принёс денег',
+                  'Последний платёж',
+                  'Бонус TOP',
+                  'Последняя установка',
+                  'Вход в кабинет',
+                  'PRO до',
+                  'Клиентов',
+                ].map((title) => (
+                  <th key={title} scope="col">
+                    {title}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {page.rows.map((r) => {
+                const p = r.partner
+                const recent = r.installations?.[0]
+                return (
+                  <tr key={p.id}>
+                    <td>
+                      <b>
+                        <PartnerLink p={p} props={props} />
+                      </b>
+                      <small>
+                        {p.contact} · {phone(p)}
+                        {p.phones.length > 1 ? ' (+' + (p.phones.length - 1) + ')' : ''} · ИНН{' '}
+                        {p.inn}
+                      </small>
+                    </td>
+                    <td>
+                      <b>{money(r.revenue)}</b>
+                      {r.payments > 0 && (
+                        <small>{count(r.payments, 'платёж', 'платежа', 'платежей')}</small>
+                      )}
+                    </td>
+                    <td>
+                      {r.last_payment && r.last_amount != null ? (
+                        <>
+                          {date(r.last_payment)}
+                          <small>
+                            {money(r.last_amount)} · {formatRelativeTime(r.last_payment, now)}
+                          </small>
+                        </>
+                      ) : (
+                        <span className={s.muted}>не платил</span>
+                      )}
+                    </td>
+                    <td>
+                      {r.top_until ? (
+                        <>
+                          <span className={s.pill} data-tone="ok">
+                            может дарить
+                          </span>
+                          <small>до {date(r.top_until)}</small>
+                        </>
+                      ) : (
+                        <>
+                          <span className={s.pill}>нет</span>
+                          <small>
+                            {r.last_widget_payment
+                              ? 'оплата виджета ' + date(r.last_widget_payment)
+                              : 'оплат виджетов не было'}
+                          </small>
+                        </>
+                      )}
+                    </td>
+                    <td
+                      title={r.observed_at ? 'Данные на ' + formatTime(r.observed_at) : undefined}
+                    >
+                      {recent ? (
+                        <>
+                          {date(recent.installed_at)}
+                          <small>
+                            {recent.widget || 'Виджет'} ·{' '}
+                            {formatRelativeTime(recent.installed_at, now)}
+                          </small>
+                        </>
+                      ) : (
+                        <span className={s.muted}>
+                          {r.installations ? 'не ставил' : 'нет данных'}
+                        </span>
+                      )}
+                    </td>
+                    <td>
+                      {p.last_login_at ? (
+                        <>
+                          {date(p.last_login_at)}
+                          <small className={left(p.last_login_at, now) < -60 ? s.warn : undefined}>
+                            {formatRelativeTime(p.last_login_at, now)}
+                          </small>
+                        </>
+                      ) : (
+                        <span className={s.muted}>не заходил</span>
+                      )}
+                    </td>
+                    <td>
+                      <Pro p={p} now={now} />
+                    </td>
+                    <td>
+                      {r.installations
+                        ? new Set(r.installations.map((w) => w.account_id)).size
+                        : '—'}
+                    </td>
+                  </tr>
+                )
+              })}
+              {!rows.length && (
+                <tr>
+                  <td colSpan={8}>{term ? 'Партнёры не найдены.' : 'Список пуст.'}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <Pagination {...page.pagination} label="Страницы справочника партнёров" />
+      </div>
+    </>
+  )
+}
+
+type Decision = {
+  id: string
+  command: Extract<Command, { action: 'review' | 'reminder' }>
+  key: string
+}
+type Controls = { props: Props; now: Date; submit: (d: Decision) => void; busy: boolean }
+function Requests({ items, props, now, submit, busy }: Controls & { items: Overview[] }) {
+  const all = items
+    .flatMap((row) =>
+      row.requests.map((r) => ({
+        p: row.partner,
+        r,
+        w: row.installations?.find((w) => w.episode_id === r.episode_id),
+      })),
+    )
+    .sort((a, b) => Date.parse(b.r.created_at) - Date.parse(a.r.created_at))
+  const pending = all.filter((x) => x.r.status === 'pending')
+  const resolved = all.length - pending.length
+  const show = new URLSearchParams(props.search).get('partner_resolved') === '1'
+  const rows = show ? [...pending, ...all.filter((x) => x.r.status !== 'pending')] : pending
+  const page = paginateArray(
+    rows,
+    'partner_requests',
+    new URLSearchParams(props.search),
+    props.navigate,
+  )
+  return (
+    <section className={s.card}>
+      <div className={s.cap}>
+        <h2>Запросы на оплату через партнёра</h2>
+        <span className={s.badge} data-hot={!!pending.length}>
+          {pending.length}
+        </span>
+        <span>
+          Клиент раньше платил напрямую. Оплата со скидкой через партнёра доступна только после
+          вашего разрешения.
+        </span>
+      </div>
+      <div className={s.scroll}>
+        <table aria-label="Запросы на оплату">
+          <thead>
+            <tr>
+              {['Запрос', 'Партнёр', 'Аккаунт', 'Виджет', 'Как клиент платил раньше', ''].map(
+                (v) => (
+                  <th key={v}>{v}</th>
+                ),
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {page.rows.map(({ p, r, w }) => (
+              <tr
+                key={p.id + r.episode_id}
+                className={r.status === 'pending' ? undefined : s.resolved}
+              >
+                <td>
+                  {date(r.created_at)}
+                  <small>{formatRelativeTime(r.created_at, now)}</small>
+                </td>
+                <td>
+                  <PartnerLink p={p} props={props} />
+                  <small>{p.contact}</small>
+                </td>
+                <td>
+                  {w?.domain || r.title.split(' · ID ')[1] || '—'}
+                  {w && (
+                    <small>
+                      {w.account} · ID {w.account_id}
+                    </small>
+                  )}
+                </td>
+                <td>{w ? <Product item={w} /> : r.title.split(' · ID ')[0]}</td>
+                <td>
+                  Напрямую<small>Сумма и дата не переданы</small>
+                </td>
+                <td>
+                  {r.status === 'pending' ? (
+                    <div className={s.actions}>
+                      {[true, false].map((approved) => {
+                        const label = approved ? 'Разрешить' : 'Отказать'
+                        return (
+                          <button
+                            key={label}
+                            data-variant={approved ? 'primary' : undefined}
+                            disabled={busy}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  label +
+                                    ' оплату через «' +
+                                    p.name +
+                                    '» по запросу «' +
+                                    r.title +
+                                    '»?',
+                                )
+                              )
+                                submit({
+                                  id: p.id,
+                                  key: createRequestKey(),
+                                  command: {
+                                    action: 'review',
+                                    data: { episode_id: r.episode_id, approved },
+                                  },
+                                })
+                            }}
+                          >
+                            {label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <small>
+                      {[reviewLabels[r.status], r.reviewed_by, r.reviewed_at && date(r.reviewed_at)]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {!rows.length && (
+              <tr>
+                <td colSpan={6}>Новых запросов нет</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <Pagination {...page.pagination} label="Страницы запросов" />
+      {resolved > 0 && (
+        <button
+          className={s.link}
+          onClick={() =>
+            props.navigate(address(props.search, { resolved: show ? '' : '1', requests_page: '' }))
+          }
+        >
+          {show ? 'Скрыть решённые' : 'Решённые: ' + resolved}
+        </button>
+      )}
+    </section>
+  )
+}
+
+const periods = [
+  ['expired', 'Истекли'],
+  ['7', '≤ 7 дней'],
+  ['30', '≤ 30 дней'],
+  ['90', '≤ 90 дней'],
+  ['all', 'Все'],
+]
+function expiring(items: Overview[], now: Date) {
+  return items
+    .flatMap((row) =>
+      (row.installations ?? []).flatMap((w) =>
+        w.paid_until && w.tier !== 'FREE'
+          ? [
+              {
+                w,
+                p: row.partner,
+                until: w.paid_until,
+                n: left(w.paid_until, now),
+                expired: Date.parse(w.paid_until) <= now.getTime(),
+              },
+            ]
+          : [],
+      ),
+    )
+    .sort((a, b) => Date.parse(a.until) - Date.parse(b.until))
+}
+function Widgets({
+  entries,
+  props,
+  now,
+  busy,
+  submit,
+}: Controls & { entries: ReturnType<typeof expiring> }) {
+  const params = new URLSearchParams(props.search)
+  const q = params.get('partner_widget_q') ?? ''
+  const filter = params.get('partner_period') ?? '30'
+  const selected = periods.some(([k]) => k === filter) ? filter : '30'
+  const matches = (v: string, { n, expired }: (typeof entries)[number]) =>
+    v === 'all' || (v === 'expired' ? expired : n <= Number(v))
+  const update = (changes: Record<string, string>) =>
+    props.navigate(address(props.search, { widgets_page: '', ...changes }))
+  const rows = entries.filter(
+    (entry) =>
+      matches(selected, entry) &&
+      [
+        entry.p.name,
+        entry.p.contact,
+        entry.w.account_id,
+        entry.w.domain,
+        entry.w.account,
+        entry.w.widget,
+      ]
+        .join(' ')
+        .toLowerCase()
+        .includes(q.trim().toLowerCase()),
+  )
+  const page = paginateArray(rows, 'partner_widgets', params, props.navigate)
+  return (
+    <>
+      <div className={s.tools}>
+        {periods.map(([k, label]) => (
+          <button key={k} aria-pressed={k === selected} onClick={() => update({ period: k })}>
+            {label} <span>{entries.filter((entry) => matches(k, entry)).length}</span>
+          </button>
+        ))}
+        <input
+          type="search"
+          placeholder="Партнёр, аккаунт, ID или виджет"
+          aria-label="Поиск по виджетам партнёров"
+          value={q}
+          onChange={(e) => update({ widget_q: e.target.value })}
+        />
+      </div>
+      <section className={s.card}>
+        <div className={s.cap}>
+          <h2>
+            {selected === 'expired'
+              ? 'Истекли — у клиента не оплачено'
+              : selected === 'all'
+                ? 'Все виджеты партнёров со сроком оплаты'
+                : 'Заканчиваются в ближайшие ' + selected + ' дней (и уже истекшие)'}
+          </h2>
+          <span className={s.badge}>{rows.length}</span>
+          <span>Сначала ближайшие сроки. Отметьте, когда напомнили партнёру сами.</span>
+        </div>
+        <div className={s.scroll}>
+          <table>
+            <thead>
+              <tr>
+                {[
+                  'Оплачен до ↑',
+                  'Партнёр',
+                  'Аккаунт клиента',
+                  'Виджет',
+                  'Чем покрыт',
+                  'Напоминание',
+                  '',
+                ].map((v) => (
+                  <th key={v}>{v}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {page.rows.map(({ p, w, until, n, expired }) => (
+                <tr key={w.episode_id}>
+                  <td>
+                    <b>{date(until)}</b>
+                    <small className={n <= 7 ? s.bad : n <= 30 ? s.warn : undefined}>
+                      {n < 0
+                        ? 'истёк ' + days(-n) + ' назад'
+                        : n === 0
+                          ? expired
+                            ? 'истёк сегодня'
+                            : 'заканчивается сегодня'
+                          : 'через ' + days(n)}
+                    </small>
+                  </td>
+                  <td>
+                    <PartnerLink p={p} props={props} />
+                    <small>
+                      {p.contact} · {phone(p)}
+                    </small>
+                  </td>
+                  <td>
+                    <b>{w.domain || w.account_id}</b>
+                    <small>
+                      {w.account} · ID {w.account_id}
+                    </small>
+                  </td>
+                  <td>
+                    <Product item={w} />
+                  </td>
+                  <td>
+                    <span
+                      className={s.pill}
+                      data-tone={
+                        expired || w.status === 'Нет доступа'
+                          ? 'red'
+                          : w.status === 'Тест'
+                            ? 'blue'
+                            : w.status === 'Требуется авторизация'
+                              ? 'warning'
+                              : w.status
+                                ? 'ok'
+                                : undefined
+                      }
+                    >
+                      {expired ? 'Срок истёк' : w.status || '—'}
+                    </span>
+                  </td>
+                  <td>
+                    <small>
+                      {w.reminded_at
+                        ? w.reminded_by + ' · ' + formatRelativeTime(w.reminded_at, now)
+                        : 'ещё не напоминали'}
+                    </small>
+                  </td>
+                  <td>
+                    <button
+                      disabled={busy || !['TOP', 'PRO'].includes(w.tier)}
+                      title={
+                        !w.tier ? 'Для напоминания нужен подтверждённый платный тариф' : undefined
+                      }
+                      onClick={() =>
+                        submit({
+                          id: p.id,
+                          key: createRequestKey(),
+                          command: {
+                            action: 'reminder',
+                            data: { episode_id: w.episode_id, paid_until: until },
+                          },
+                        })
+                      }
+                    >
+                      {w.reminded_at ? 'Напомнил ещё раз' : 'Напомнил'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+              {!rows.length && (
+                <tr>
+                  <td colSpan={7}>По выбранным условиям виджетов нет.</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <Pagination {...page.pagination} label="Страницы виджетов партнёров" />
+      </section>
+    </>
+  )
 }
 
 export function PartnersPage(props: Props) {
-  const id = new URLSearchParams(props.search).get('partner_id')
-  return (
-    <div className={common.workspace}>
-      {!id ? (
-        <Directory {...props} />
-      ) : id === 'new' || isUUID(id) ? (
-        <Detail key={id} {...props} id={id} />
-      ) : (
-        <p role="alert">Неверный идентификатор партнёра.</p>
-      )}
-    </div>
-  )
-}
-
-function Directory({ search, navigate, scope, onExpired, onForbidden }: Props) {
+  const { search, scope, navigate, onExpired, onForbidden } = props
   const params = new URLSearchParams(search)
-  const q = params.get('partner_search') ?? ''
-  const cursor = params.get('partner_cursor') ?? ''
-  const result = useQuery({
-    queryKey: ['partners', scope, 'list', q, cursor],
-    queryFn: ({ signal }) => listPartners(q, cursor, signal),
+  const id = params.get('partner_id')
+  const widgets = params.get('partner_tab') === 'widgets'
+  const query = useQuery({
+    queryKey: ['partners', scope, 'overview'],
+    queryFn: ({ signal }) => partnerOverview(signal),
+    refetchInterval: 60000,
   })
-  useAccountAccessError(result.error, onExpired, onForbidden)
-  return (
-    <section className={layout.workspace}>
-      <header className={common.heading}>
-        <h1>Партнёры</h1>
-        <button data-variant="primary" onClick={() => navigate(address(search, { id: 'new' }))}>
-          Добавить партнёра
-        </button>
-      </header>
-      <form
-        key={q}
-        className={common.search}
-        onSubmit={(e) => {
-          e.preventDefault()
-          navigate(
-            address(search, {
-              search: String(new FormData(e.currentTarget).get('term')).trim(),
-              cursor: '',
-            }),
-          )
-        }}
-      >
-        <input
-          type="search"
-          name="term"
-          aria-label="Поиск партнёра"
-          placeholder="Название, контакт, телефон, ИНН, почта"
-          defaultValue={q}
-        />
-        <button>Найти</button>
-        {q && (
-          <button
-            type="button"
-            onClick={() => navigate(address(search, { search: '', cursor: '' }))}
-          >
-            Сбросить
-          </button>
-        )}
-      </form>
-      {result.isPending ? (
-        <p role="status">Загружаем партнёров…</p>
-      ) : result.isError ? (
-        <ReadFailure error={result.error} retry={() => void result.refetch()} />
-      ) : (
-        <div className={common.directory}>
-          {!result.data.items.length ? (
-            <p className={common.panelMessage}>{q ? 'Партнёры не найдены.' : 'Список пуст.'}</p>
-          ) : (
-            <div className={common.tableScroll}>
-              <table className={common.table}>
-                <thead>
-                  <tr>
-                    {['Партнёр', 'Контакт', 'Телефоны', 'Кабинет', 'Последний вход'].map(
-                      (label) => (
-                        <th key={label} scope="col">
-                          {label}
-                        </th>
-                      ),
-                    )}
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.data.items.map((p) => (
-                    <tr key={p.id}>
-                      <th scope="row">
-                        <ManagerLink search={address(search, { id: p.id })} navigate={navigate}>
-                          {p.name}
-                        </ManagerLink>
-                        <span className={common.employeeContact}>ИНН {p.inn}</span>
-                      </th>
-                      <td>
-                        {p.contact}
-                        <span className={common.employeeContact}>{p.email}</span>
-                      </td>
-                      <td>
-                        {p.phones.map((number) => (
-                          <div key={number}>{formatActivationPhone('+' + number)}</div>
-                        ))}
-                      </td>
-                      <td>{!p.enabled ? 'Вход отключён' : p.pro ? 'PRO' : 'Базовый'}</td>
-                      <td>
-                        <span
-                          className={
-                            p.last_login_at &&
-                            result.dataUpdatedAt - Date.parse(p.last_login_at) > 60 * 86400000
-                              ? styles.inactive
-                              : undefined
-                          }
-                        >
-                          {p.last_login_at ? formatTime(p.last_login_at) : 'Не входил'}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {(cursor || result.data.next_cursor) && (
-            <div className={common.pager}>
-              {cursor && (
-                <button onClick={() => navigate(address(search, { cursor: '' }))}>В начало</button>
-              )}
-              {result.data.next_cursor && (
-                <button
-                  onClick={() => navigate(address(search, { cursor: result.data.next_cursor }))}
-                >
-                  Далее
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-    </section>
-  )
-}
-
-type Submit = (command: Command, done?: () => void) => void
-
-function Detail({ search, navigate, scope, onExpired, onForbidden, id }: Props & { id: string }) {
   const client = useQueryClient()
-  const creating = id === 'new'
-  const active = useRef(false)
-  useEffect(() => {
-    active.current = true
-    return () => {
-      active.current = false
-    }
-  }, [])
-  const profile = useQuery({
-    queryKey: ['partners', scope, id],
-    queryFn: ({ signal }) => getPartner(id, signal),
-    enabled: !creating,
+  const command = useMutation({
+    mutationFn: ({ id, command, key }: Decision) => submitPartner(id, command, key),
+    onSettled: () => client.invalidateQueries({ queryKey: ['partners', scope] }),
   })
-  const wallet = useQuery({
-    queryKey: ['partners', scope, id, 'wallet'],
-    queryFn: ({ signal }) => getWallet(id, signal),
-    enabled: !creating,
-  })
-  const [pending, setPending] = useState(false)
-  const [message, setMessage] = useState('')
-  const [error, setError] = useState<unknown>(null)
-  const [retry, setRetry] = useState<null | (() => void)>(null)
-  useAccountAccessError(profile.error, onExpired, onForbidden)
-  useAccountAccessError(wallet.error, onExpired, onForbidden)
-  useAccountAccessError(error, onExpired, onForbidden)
-  const submit: Submit = (command, done) => {
-    const key = createRequestKey()
-    const run = async () => {
-      setPending(true)
-      setMessage('')
-      setError(null)
-      setRetry(null)
-      try {
-        const updated = await submitPartner(id, command, key)
-        if (updated) client.setQueryData(['partners', scope, updated.id], updated)
-        await client.invalidateQueries({ queryKey: ['partners', scope] })
-        if (!active.current) return
-        done?.()
-        if (creating && updated) navigate(address(search, { id: updated.id }))
-        else setMessage('Изменения сохранены.')
-      } catch (err) {
-        if (command.action === 'payment')
-          await client.invalidateQueries({ queryKey: ['partners', scope, id] })
-        if (!isApiError(err) || err.status >= 500) setRetry(() => () => void run())
-        setError(err)
-      } finally {
-        setPending(false)
-      }
-    }
-    void run()
-  }
-  const back = address(search, { id: '' })
+  useAccountAccessError(query.error, onExpired, onForbidden)
+  useAccountAccessError(command.error, onExpired, onForbidden)
+  const now = new Date(query.dataUpdatedAt)
+  const items = query.data ?? []
+  const entries = expiring(items, now)
+  const soon = entries.filter((x) => x.n <= 30).length
+  const missing = items.filter((row) => !row.installations).length
+  const change = (tab: string) => navigate(address(search, { tab }))
+  const uncertain = command.error && (!isApiError(command.error) || command.error.status >= 500)
+  const controls = { props, now, busy: command.isPending || !!uncertain, submit: command.mutate }
   return (
-    <section className={layout.workspace}>
-      <header className={common.heading}>
-        <div>
-          <ManagerLink search={back} navigate={navigate}>
-            ← Партнёры
-          </ManagerLink>
-          <h1>{creating ? 'Новый партнёр' : (profile.data?.name ?? 'Карточка партнёра')}</h1>
-        </div>
-        {!creating && (
-          <button
-            disabled={pending}
-            onClick={() => {
-              setRetry(null)
-              setError(null)
-              setMessage('')
-              void client.invalidateQueries({ queryKey: ['partners', scope, id] })
-            }}
-          >
-            Обновить
+    <>
+      <section className={s.page}>
+        <div className={s.heading}>
+          <div>
+            <h1>Партнёры</h1>
+            <p>
+              Справочник партнёров. По номеру телефона при установке определяем партнёра и
+              закрепляем за ним новых клиентов. Здесь же можно разрешить оплату через партнёра.
+            </p>
+            <p>
+              Как узнаём продление amoCRM через партнёра? К лицензии на 6, 8, 10 или 18 месяцев
+              добавляются 0, 1, 2 или 6 подарочных месяцев. Партнёр добавляет ещё месяц. Напрямую
+              получается 6, 9, 12 или 24 месяца, через партнёра — 7, 10, 13 или 25.
+            </p>
+          </div>
+          <button data-variant="primary" onClick={() => navigate(address(search, { id: 'new' }))}>
+            + Добавить партнёра
           </button>
-        )}
-      </header>
-      {pending ? (
-        <p role="status" className={common.feedbackStatus}>
-          Сохраняем…
-        </p>
-      ) : error ? (
-        <div role="alert" className={common.feedbackAlert}>
-          {isApiError(error) && error.status < 500
-            ? error.message
-            : 'Результат неизвестен. Проверьте состояние или повторите запрос с тем же ключом.'}
-          {retry && <button onClick={() => retry?.()}>Повторить запрос</button>}
         </div>
-      ) : message ? (
-        <p role="status" className={common.commandResult}>
-          {message}
-        </p>
-      ) : null}
-      <fieldset className={styles.controls} disabled={pending || !!retry}>
-        {creating ? (
-          <Profile submit={submit} />
-        ) : profile.isPending ? (
-          <p role="status">Загружаем карточку…</p>
-        ) : profile.isError ? (
-          <ReadFailure error={profile.error} retry={() => void profile.refetch()} />
+        {query.isPending ? (
+          <p role="status">Загружаем партнёров…</p>
+        ) : query.isError ? (
+          <ReadFailure error={query.error} retry={() => void query.refetch()} />
         ) : (
           <>
-            <Profile partner={profile.data} submit={submit} />
-            <Trial partner={profile.data} submit={submit} />
-            {wallet.isPending ? (
-              <p role="status">Загружаем оплаты…</p>
-            ) : wallet.isError ? (
-              <ReadFailure error={wallet.error} retry={() => void wallet.refetch()} />
+            <div className={s.tabs}>
+              <button aria-pressed={!widgets} onClick={() => change('')}>
+                Список партнёров <span className={s.badge}>{items.length}</span>
+              </button>
+              <button aria-pressed={widgets} onClick={() => change('widgets')}>
+                Виджеты партнёров{' '}
+                <span className={s.badge} data-hot={soon > 0}>
+                  {missing && !soon ? '—' : soon}
+                </span>
+              </button>
+            </div>
+            {missing > 0 && (
+              <div role="status" className={s.warn}>
+                Ожидаем данные об установках для {missing} из {items.length} партнёров. Счётчики
+                виджетов могут быть неполными.{' '}
+                <button onClick={() => void query.refetch()}>Обновить</button>
+              </div>
+            )}
+            {command.error && (
+              <div role="alert" className={s.bad}>
+                {uncertain
+                  ? 'Результат неизвестен. Проверьте данные или повторите запрос.'
+                  : command.error.message}{' '}
+                {uncertain && command.variables && (
+                  <button onClick={() => command.mutate(command.variables)}>
+                    Повторить запрос
+                  </button>
+                )}
+              </div>
+            )}
+            {widgets ? (
+              <Widgets {...controls} entries={entries} />
             ) : (
-              <PartnerPayments wallet={wallet.data} name={profile.data.name} submit={submit} />
+              <>
+                <Requests {...controls} items={items} />
+                <Directory {...{ items, props, now }} />
+              </>
             )}
           </>
         )}
-      </fieldset>
-    </section>
-  )
-}
-
-function Profile({ partner: p, submit }: { partner?: Partner; submit: Submit }) {
-  return (
-    <form
-      className={common.surface}
-      key={JSON.stringify([p?.name, p?.contact, p?.email, p?.inn, p?.phones, p?.enabled])}
-      onSubmit={(e) => {
-        e.preventDefault()
-        const form = e.currentTarget
-        const values = new FormData(form)
-        const field = (key: string) => String(values.get(key) ?? '').trim()
-        const password = String(values.get('password') ?? '')
-        const phones = values
-          .getAll('phone')
-          .map((v) => String(v).trim())
-          .filter(Boolean)
-        const enabled = values.has('enabled')
-        if (
-          p &&
-          (password || (!enabled && p.enabled) || phones[0] !== p.phones[0]) &&
-          !window.confirm('Завершить все сеансы партнёра «' + p.name + '» и сохранить изменения?')
-        )
-          return
-        submit(
-          {
-            action: 'save',
-            data: {
-              name: field('name'),
-              contact: field('contact'),
-              email: field('email'),
-              inn: field('inn'),
-              phones,
-              enabled,
-              ...(password ? { password } : {}),
-            },
-          },
-          () => {
-            const field = form.elements.namedItem('password')
-            if (field instanceof HTMLInputElement) field.value = ''
-          },
-        )
-      }}
-    >
-      <h2>Данные и доступ</h2>
-      <div className={common.inviteFields}>
-        <label>
-          Название
-          <input name="name" maxLength={200} defaultValue={p?.name} required />
-        </label>
-        <label>
-          ИНН
-          <input
-            name="inn"
-            inputMode="numeric"
-            pattern="[0-9]{10}([0-9]{2})?"
-            title="10 или 12 цифр"
-            defaultValue={p?.inn}
-            required
-          />
-        </label>
-        <label>
-          Контактное лицо
-          <input name="contact" maxLength={200} defaultValue={p?.contact} required />
-        </label>
-        <label>
-          Электронная почта
-          <input type="email" name="email" defaultValue={p?.email} required />
-        </label>
-        {[0, 1, 2, 3].map((i) => (
-          <label key={i}>
-            {i === 0 ? 'Телефон для входа' : 'Телефон ' + (i + 1)}
-            <input type="tel" name="phone" defaultValue={p?.phones[i]} required={i === 0} />
-          </label>
+      </section>
+      {id &&
+        (id === 'new' || isUUID(id) ? (
+          <PartnerDetail key={scope} {...props} id={id} />
+        ) : (
+          <p role="alert">Неверный идентификатор партнёра.</p>
         ))}
-        <label>
-          {p ? 'Новый пароль' : 'Пароль'}
-          <input
-            name="password"
-            type="password"
-            required={!p}
-            minLength={12}
-            maxLength={256}
-            autoComplete="new-password"
-            placeholder={p ? 'Оставьте пустым, чтобы сохранить пароль' : 'От 12 символов'}
-          />
-        </label>
-        {p && (
-          <span>
-            Почта для документов
-            <br />
-            {p.accounting_email || '—'}
-          </span>
-        )}
-      </div>
-      <div className={common.staffActions}>
-        <label className={common.access}>
-          <input
-            type="checkbox"
-            name="enabled"
-            defaultChecked={p?.enabled ?? true}
-            className={common.switch}
-          />
-          Вход разрешён
-        </label>
-        <button data-variant="primary">{p ? 'Сохранить данные' : 'Создать партнёра'}</button>
-      </div>
-    </form>
-  )
-}
-
-function Trial({ partner: p, submit }: { partner: Partner; submit: Submit }) {
-  return (
-    <section className={common.surface}>
-      <h2>Кабинет {p.pro ? 'PRO' : 'базовый'}</h2>
-      <p>
-        Оплачено до {formatTime(p.paid_pro_until)} · Пробный период до {formatTime(p.trial_until)}
-      </p>
-      <form
-        className={common.staffActions}
-        onSubmit={(e) => {
-          e.preventDefault()
-          const days = Number(new FormData(e.currentTarget).get('days'))
-          if (window.confirm('Добавить ' + days + ' дн. пробного PRO для «' + p.name + '»?'))
-            submit({ action: 'trial', data: { days } })
-        }}
-      >
-        <label>
-          Дней PRO <input name="days" type="number" required min={1} max={90} defaultValue={14} />
-        </label>
-        <button>Добавить дни PRO</button>
-        {p.trial_until && (
-          <button
-            type="button"
-            onClick={() => {
-              if (
-                window.confirm(
-                  'Отключить пробный PRO для «' + p.name + '»? Оплаченный срок сохранится.',
-                )
-              )
-                submit({ action: 'trial', data: { days: 0 } })
-            }}
-          >
-            Отключить пробный PRO
-          </button>
-        )}
-      </form>
-    </section>
+    </>
   )
 }

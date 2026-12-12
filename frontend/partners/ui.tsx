@@ -66,37 +66,43 @@ export function Heading({ title, children }: { title: string; children: ReactNod
     </div>
   )
 }
-export function Metric({
-  title,
-  icon,
-  children,
-}: {
-  title: string
-  icon: 'balance' | 'timer' | 'user'
-  children: ReactNode
-}) {
+type Icon = 'balance' | 'timer' | 'user'
+export function MetricIcon({ icon }: { icon: Icon }) {
   const paths = {
     balance: 'M3 10h18 M5 5h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V7q0-2 2-2',
     timer: 'M20 5v5h-5 M20 10a8 8 0 1 0-1 7 M12 8v5l3 2',
     user: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M4 20q2-10 16 0',
   }
   return (
+    <span className={s.icon}>
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d={paths[icon]} />
+      </svg>
+    </span>
+  )
+}
+export function Metric({
+  title,
+  icon,
+  children,
+}: {
+  title: string
+  icon: Icon
+  children: ReactNode
+}) {
+  return (
     <div className={s.metric}>
-      <span className={s.icon}>
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d={paths[icon]} />
-        </svg>
-      </span>
+      <MetricIcon icon={icon} />
       <div>
         <div className={s.label}>{title}</div>
         <strong>{children}</strong>

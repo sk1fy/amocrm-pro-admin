@@ -1,3 +1,5 @@
+import { useQuery } from '@tanstack/react-query'
+import { pendingPartners } from './partnersApi'
 import { useRef, useState, type ReactNode } from 'react'
 import { BrandLogo } from '../src/components/BrandLogo'
 import shell from '../src/components/ManagerWorkspace.module.css'
@@ -30,16 +32,16 @@ const sections = [
     icon: 'M4 9h16l-2-5H6l-2 5Zm1 0v11h14V9M9 20v-6h6v6',
   },
   {
+    key: 'partners',
+    title: 'Партнёры',
+    hint: 'Справочник, запросы на оплату',
+    icon: 'M3 20V7l9-4 9 4v13H3Zm6 0v-6h6v6M7 9h1m4 0h1m4 0h1',
+  },
+  {
     key: 'feed',
     title: 'Лента событий',
     hint: 'События по всем доступным аккаунтам',
     icon: 'M4 6h16M4 12h16M4 18h10',
-  },
-  {
-    key: 'partners',
-    title: 'Партнёры',
-    hint: 'Доступ, бонусы и оплаты',
-    icon: 'M3 20V7l9-4 9 4v13H3Zm6 0v-6h6v6M7 9h1m4 0h1m4 0h1',
   },
   {
     key: 'staff',
@@ -64,6 +66,7 @@ export function Workspace({
   name,
   canReadMarket,
   canManagePartners,
+  scope,
   onLogout,
   logoutPending,
   logoutFailed,
@@ -74,11 +77,18 @@ export function Workspace({
   name: string
   canReadMarket: boolean
   canManagePartners: boolean
+  scope: string
   onLogout: () => void
   logoutPending: boolean
   logoutFailed: boolean
   children: ReactNode
 }) {
+  const pending = useQuery({
+    queryKey: ['partners', scope, 'pending'],
+    enabled: canManagePartners,
+    queryFn: ({ signal }) => pendingPartners(signal),
+    refetchInterval: 60000,
+  })
   const section = workspaceSection(search)
   const [menuOpen, setMenuOpen] = useState(() => window.innerWidth >= 1100)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -157,6 +167,9 @@ export function Workspace({
                   <path d={icon} strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
                 <span className={shell.menuLabel}>
+                  {key === 'partners' && pending.isSuccess && pending.data > 0 && (
+                    <span className={styles.partnerBadge}>{pending.data} запр.</span>
+                  )}
                   {title}
                   <small>{hint}</small>
                 </span>

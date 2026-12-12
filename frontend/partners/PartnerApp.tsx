@@ -19,6 +19,7 @@ import {
 } from './api'
 import { Link, date, money, sections, useLocation, type Section } from './ui'
 import { Widgets, Accounts, Catalog } from './Widgets'
+import { ProOffer } from './ProOffer'
 import { Clients, Promos, Notifications, Operations, Purchase } from './Wallet'
 import s from './Portal.module.css'
 
@@ -183,7 +184,6 @@ function Portal() {
     }
     setItem({ ...checkout, owner: partner.id })
   }
-  const openPro = () => buy({ title: 'PRO-кабинет на год', price: 20000 })
   return (
     <>
       <Header partner={partner} logout={() => run({ path: 'logout', body: {} })} />
@@ -269,19 +269,7 @@ function Portal() {
               {proOrder ? (
                 <Link to="operations">Заказ PRO в обработке</Link>
               ) : (
-                <>
-                  <button
-                    className={s.help}
-                    disabled={!funds}
-                    aria-label="Условия PRO"
-                    onClick={openPro}
-                  >
-                    ?
-                  </button>
-                  <button className={s.primary} disabled={!funds} onClick={openPro}>
-                    {partner.pro ? 'Продлить' : 'Подключить'} PRO — 20 000 ₽/год
-                  </button>
-                </>
+                <ProOffer partner={partner} wallet={funds} run={run} buy={buy} />
               )}
             </div>
           )}
@@ -314,7 +302,7 @@ function Portal() {
           {scopeNeeded && data && (
             <small>Данные платформы на {new Date(data.observed_at).toLocaleString('ru-RU')}</small>
           )}
-          {item?.owner === partner.id && funds && (
+          {item?.owner === partner.id && funds && (item.episode || !proOrder) && (
             <Purchase
               item={item}
               partner={partner}

@@ -69,7 +69,10 @@ func (s *Service) apply(ctx context.Context, key string, c command, password str
 				return ErrConflict
 			}
 		}
-		p, err = scanPartner(tx.QueryRow(ctx, partnerSelect+"WHERE p.id=$1", id))
+		if c.Kind == "archive" {
+			return nil
+		}
+		p, err = s.scanPartner(tx.QueryRow(ctx, partnerSelect+"WHERE p.id=$1 AND p.archived_at IS NULL", id))
 		return err
 	})
 	if err != nil {
@@ -89,6 +92,9 @@ func (s *Service) Save(ctx context.Context, actorID, id uuid.UUID, input Input, 
 	if err != nil {
 		return Partner{}, err
 	}
+	if in.Version != nil && (id == uuid.Nil || *in.Version < 1 || *in.Version > 9007199254740991) {
+		return Partner{}, ErrInvalid
+	}
 	password := in.Password
 	in.Password = ""
 	var hash string
@@ -104,24 +110,37 @@ func (s *Service) Save(ctx context.Context, actorID, id uuid.UUID, input Input, 
 	}
 	return s.apply(ctx, key, c, password, func(tx pgx.Tx) (uuid.UUID, error) {
 		if id == uuid.Nil {
-			err := tx.QueryRow(ctx, `INSERT INTO partners(name,contact,email,inn,enabled,password_hash)
-                VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, in.Name, in.Contact, in.Email, in.INN, in.Enabled, hash).Scan(&id)
+			err := tx.QueryRow(ctx, `INSERT INTO partners(name,contact,email,inn,enabled,password_hash,credential_at,credential_by)
+                VALUES ($1,$2,$3,$4,$5,$6,clock_timestamp(),coalesce((SELECT name FROM employees WHERE id=$7),'')) RETURNING id`, in.Name, in.Contact, in.Email, in.INN, in.Enabled, hash, actorID).Scan(&id)
 			if err != nil {
 				return uuid.Nil, err
 			}
 		} else {
 			var oldLogin string
-			if _, err := tx.Exec(ctx, `SELECT id FROM partners WHERE id=$1 FOR UPDATE`, id); err != nil {
-				return uuid.Nil, err
-			}
-			err := tx.QueryRow(ctx, `SELECT phone FROM partner_phones WHERE partner_id=$1 AND position=1`, id).Scan(&oldLogin)
+			var version int64
+			err := tx.QueryRow(ctx, `SELECT profile_version FROM partners WHERE id=$1 AND archived_at IS NULL FOR UPDATE`, id).Scan(&version)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return uuid.Nil, ErrNotFound
 			}
 			if err != nil {
 				return uuid.Nil, err
 			}
-			_, err = tx.Exec(ctx, `UPDATE partners SET name=$2,contact=$3,email=$4,inn=$5,enabled=$6,password_hash=COALESCE(NULLIF($7,''),password_hash) WHERE id=$1`, id, in.Name, in.Contact, in.Email, in.INN, in.Enabled, hash)
+			if in.Version != nil && *in.Version != version {
+				return uuid.Nil, ErrConflict
+			}
+			err = tx.QueryRow(ctx, `SELECT phone FROM partner_phones WHERE partner_id=$1 AND position=1`, id).Scan(&oldLogin)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return uuid.Nil, ErrNotFound
+			}
+			if err != nil {
+				return uuid.Nil, err
+			}
+			_, err = tx.Exec(ctx, `UPDATE partners SET name=$2,contact=$3,email=$4,inn=$5,enabled=$6,
+                profile_version=profile_version+1,legal=CASE WHEN inn=$5 THEN legal END,
+                password_hash=COALESCE(NULLIF($7,''),password_hash),
+                credential_at=CASE WHEN $7='' THEN credential_at ELSE clock_timestamp() END,
+                credential_by=CASE WHEN $7='' THEN credential_by ELSE coalesce((SELECT name FROM employees WHERE id=$8),'') END
+                WHERE id=$1`, id, in.Name, in.Contact, in.Email, in.INN, in.Enabled, hash, actorID)
 			if err != nil {
 				return uuid.Nil, err
 			}
@@ -159,7 +178,7 @@ func (s *Service) Trial(ctx context.Context, actorID, id uuid.UUID, days int, ke
 	return s.apply(ctx, key, c, "", func(tx pgx.Tx) (uuid.UUID, error) {
 		tag, err := tx.Exec(ctx, `UPDATE partners SET trial_used=trial_used OR $2::int>0,
             trial_until=CASE WHEN $2=0 THEN NULL ELSE GREATEST(trial_until,now()) + make_interval(days=>$2) END
-            WHERE id=$1 AND (NOT $3 OR (enabled AND NOT trial_used AND GREATEST(trial_until,paid_pro_until,now())=now()))`, id, days, actorID == uuid.Nil)
+            WHERE id=$1 AND archived_at IS NULL AND (NOT $3 OR (enabled AND NOT trial_used AND GREATEST(trial_until,paid_pro_until,now())=now()))`, id, days, actorID == uuid.Nil)
 		if err != nil {
 			return uuid.Nil, err
 		}
@@ -191,4 +210,46 @@ func (s *Service) AccountingEmail(ctx context.Context, id uuid.UUID, email, key 
 		}
 		return id, nil
 	})
+}
+
+// Archive reserves the INN and phones. Reassigning either automatically could
+// expose client installations to a different partner. Disabling the account
+// also queues a plan sync to withdraw any active promo codes.
+func (s *Service) Archive(ctx context.Context, actorID, id uuid.UUID, key string) error {
+	if id == uuid.Nil {
+		return ErrInvalid
+	}
+	ctx, cancel := context.WithTimeout(ctx, s.timeout)
+	defer cancel()
+	c := command{Actor: actorID, Target: id, Kind: "archive"}
+	_, err := s.apply(ctx, key, c, "", func(tx pgx.Tx) (uuid.UUID, error) {
+		// Serialize with the billing service. Query open items AFTER obtaining
+		// the lock to see transactions which committed while we were waiting.
+		var locked uuid.UUID
+		err := tx.QueryRow(ctx, `SELECT id FROM partners WHERE id=$1 AND archived_at IS NULL FOR UPDATE`, id).Scan(&locked)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return uuid.Nil, ErrNotFound
+		}
+		if err != nil {
+			return uuid.Nil, err
+		}
+		// The wallet also treats a pending order past its deadline as
+		// expired. Settle that transition under the same owner lock.
+		if _, err := tx.Exec(ctx, `UPDATE partner_orders SET status='expired'
+          WHERE partner_id=$1 AND status='pending' AND expires_at<=now()`, id); err != nil {
+			return uuid.Nil, err
+		}
+		tag, err := tx.Exec(ctx, `UPDATE partners SET archived_at=clock_timestamp(),enabled=false WHERE id=$1
+			AND NOT EXISTS (SELECT FROM partner_approvals WHERE partner_id=$1 AND status='pending')
+			AND NOT EXISTS (SELECT FROM partner_orders WHERE partner_id=$1 AND status IN ('pending','processing'))`, id)
+		if err != nil {
+			return uuid.Nil, err
+		}
+		if tag.RowsAffected() != 1 {
+			return uuid.Nil, ErrConflict
+		}
+		_, err = tx.Exec(ctx, `DELETE FROM partner_sessions WHERE partner_id=$1`, id)
+		return id, err
+	})
+	return err
 }

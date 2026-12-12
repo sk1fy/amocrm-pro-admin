@@ -672,3 +672,13 @@ payment изменяют условия. См. [OpenAPI](../../backend/api/opena
 Ответ 409 с кодом purchase_rejected подтверждает окончательный отказ.
 Поля issued_at, expires_at и rejected_at могут быть пустыми. При повторе
 promo в Platform передаётся исходный ключ команды.
+
+### Управление партнёрами
+
+Под `/api/v1/managers/partners` доступны GET overview (курсор id, до
+100 записей), GET pending (число нерешённых запросов) и POST для
+`{id}/reminder`, `{id}/legal`, `{id}/archive`. Для каждой операции нужны
+оба разрешения identity.manage и clients.renew. Запись требует заголовки
+Origin, X-Requested-With и Idempotency-Key. Клиент передаёт полученную
+версию профиля при редактировании. Новая выдача пароля передаёт его только
+в теле запроса. Подробности полей — в [OpenAPI](../../backend/api/openapi.yaml).
