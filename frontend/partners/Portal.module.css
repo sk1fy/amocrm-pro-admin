@@ -144,14 +144,12 @@
   gap: 16px;
   padding: 18px 24px 64px;
 }
-.main h1,
-.login h1 {
+.main h1 {
   font-size: 21px;
   line-height: 1.25;
   margin: 0;
 }
-.main p,
-.login p {
+.main p {
   margin: 4px 0 0;
   max-width: 610px;
   color: var(--color-muted);
@@ -164,8 +162,7 @@
 }
 .panel,
 .card,
-.bar,
-.login {
+.bar {
   border: 1px solid var(--color-border);
   background: white;
   border-radius: 6px;
@@ -174,8 +171,7 @@
 .panel {
   overflow: hidden;
 }
-.card,
-.login {
+.card {
   padding: 16px 20px;
   display: flex;
   flex-direction: column;
@@ -272,7 +268,6 @@
 .app select,
 .button,
 .main button,
-.login button,
 .dialog button {
   border-radius: 5px;
   border: 1px solid var(--color-border);
@@ -529,19 +524,10 @@
   width: 16px;
   height: 16px;
 }
-.center {
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  min-height: calc(100vh - 50px);
-}
-.login,
 .dialog {
   width: min(100%, 420px);
   padding: 28px;
   gap: 16px;
-}
-.dialog {
   border: none;
   border-radius: 8px;
   color: var(--color-text);
@@ -550,16 +536,10 @@
 .dialog::backdrop {
   background: #13293a66;
 }
-.login label,
-.dialog label,
-.login button {
+.dialog label {
   display: grid;
   width: 100%;
   gap: 5px;
-}
-.login input,
-.login button {
-  padding: 10px;
 }
 .dialog form {
   display: grid;

@@ -105,13 +105,23 @@ function api({
 it('isolates login, refreshes partner data and clears the session on logout', async () => {
   const request = api({ logged: false })
   render(<PartnerApp />)
-  fireEvent.change(await screen.findByLabelText('Телефон'), { target: { value: '70000000000' } })
+  const phone = await screen.findByLabelText('Телефон')
+  expect(phone).toHaveAttribute('type', 'tel')
+  expect(screen.getByText('Вход для партнёров')).toBeVisible()
+  expect(screen.getByRole('link', { name: '+7 (921) 437-78-86' })).toHaveAttribute(
+    'href',
+    'tel:+79214377886',
+  )
+  expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  fireEvent.change(phone, { target: { value: ' 70000000000 ' } })
   fireEvent.change(screen.getByLabelText('Пароль'), { target: { value: 'example' } })
   fireEvent.click(screen.getByText('Войти'))
   expect(await screen.findByText('Проверка')).toBeInTheDocument()
   expect(request).toHaveBeenCalledWith(
     '/api/v1/partners/login',
     expect.objectContaining({
+      body: JSON.stringify({ phone: '70000000000', password: 'example' }),
       headers: expect.objectContaining({
         'X-Requested-With': 'admin-ui',
         'Idempotency-Key': expect.any(String),
@@ -121,6 +131,24 @@ it('isolates login, refreshes partner data and clears the session on logout', as
   fireEvent.click(screen.getByText('Выйти'))
   await screen.findByText('Войти')
   expect(screen.queryByText('Проверка')).not.toBeInTheDocument()
+})
+it('shows the partner login error in the shared form and lets the user retry', async () => {
+  const request = api({ logged: false })
+  render(<PartnerApp />)
+  const phone = await screen.findByLabelText('Телефон')
+  const password = screen.getByLabelText('Пароль')
+  fireEvent.change(phone, { target: { value: '70000000000' } })
+  fireEvent.change(password, { target: { value: 'example' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Показать пароль' }))
+  expect(password).toHaveAttribute('type', 'text')
+  fireEvent.click(screen.getByRole('button', { name: 'Скрыть пароль' }))
+  expect(password).toHaveAttribute('type', 'password')
+  request.mockResolvedValueOnce(new Response(null, { status: 401 }))
+  fireEvent.click(screen.getByRole('button', { name: 'Войти' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Проверьте телефон и пароль.')
+  expect(phone).toHaveValue('70000000000')
+  fireEvent.click(screen.getByRole('button', { name: 'Войти' }))
+  expect(await screen.findByText('Проверка')).toBeInTheDocument()
 })
 it('filters by URL, locks sensitive data and leaves notification controls inert', async () => {
   const request = api()
