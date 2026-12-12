@@ -31,7 +31,7 @@ function generatePassword() {
   return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))))
 }
 
-type Fields = Extract<Command, { action: 'save' }>['data']
+type Fields = Exclude<Extract<Command, { action: 'save' }>['data'], { demo: true }>
 function change(p: Partner, fields: Partial<Fields>): Command {
   const { name, contact, email, phones, inn, enabled, version } = p
   return {
@@ -98,7 +98,7 @@ function PartnerDialog({
   const wallet = useQuery({
     queryKey: ['partners', scope, id, 'wallet'],
     queryFn: ({ signal }) => getWallet(id, signal),
-    enabled: !creating,
+    enabled: profile.isSuccess && profile.data.cabinet_type !== 'test',
   })
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -258,21 +258,37 @@ function PartnerDialog({
           p && (
             <fieldset className={s.controls} disabled={disabled}>
               <Access key={p.version} p={p} submit={submit} />
-              <Company p={p} submit={submit} />
-              <Pro p={p} wallet={funds} submit={submit} />
-              <Phones p={p} submit={submit} />
-              {wallet.isPending ? (
-                <p role="status">Загружаем оплаты…</p>
-              ) : wallet.isError ? (
-                <ReadFailure error={wallet.error} retry={() => void wallet.refetch()} />
+              {p.cabinet_type === 'test' ? (
+                <Section
+                  icon="widgets"
+                  title="Тестовый кабинет"
+                  hint="Учебные компании, установки и бонусы доступны только в кабинете партнёра."
+                >
+                  <p>
+                    Изменения сбрасываются при перезагрузке. У этого кабинета нет доступа к реальным
+                    клиентам, оплатам и промокодам. Для работы с клиентами создайте отдельного
+                    партнёра.
+                  </p>
+                </Section>
               ) : (
-                <Bonus wallet={wallet.data} name={p.name} submit={submit} />
-              )}
-              <Installations p={p} />
-              {funds && (
                 <>
-                  <Operations wallet={funds} />
-                  <PartnerPayments wallet={funds} name={p.name} submit={submit} />
+                  <Company p={p} submit={submit} />
+                  <Pro p={p} wallet={funds} submit={submit} />
+                  <Phones p={p} submit={submit} />
+                  {wallet.isPending ? (
+                    <p role="status">Загружаем оплаты…</p>
+                  ) : wallet.isError ? (
+                    <ReadFailure error={wallet.error} retry={() => void wallet.refetch()} />
+                  ) : (
+                    <Bonus wallet={wallet.data} name={p.name} submit={submit} />
+                  )}
+                  <Installations p={p} />
+                  {funds && (
+                    <>
+                      <Operations wallet={funds} />
+                      <PartnerPayments wallet={funds} name={p.name} submit={submit} />
+                    </>
+                  )}
                 </>
               )}
             </fieldset>
@@ -297,6 +313,7 @@ function CreatePartner({
   children: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [demo, setDemo] = useState(false)
   useLayoutEffect(() => {
     const node = dialog.current
     if (!node) return
@@ -337,6 +354,18 @@ function CreatePartner({
             if (disabled) return
             const data = new FormData(e.currentTarget)
             const field = (key: string) => String(data.get(key) ?? '').trim()
+            if (demo) {
+              submit({
+                action: 'save',
+                data: {
+                  name: field('name'),
+                  demo: true,
+                  enabled: true,
+                  password: generatePassword(),
+                },
+              })
+              return
+            }
             submit({
               action: 'save',
               data: {
@@ -353,35 +382,55 @@ function CreatePartner({
         >
           <fieldset className={s.fields} disabled={disabled}>
             <label className={s.wide}>
+              Тип кабинета
+              <select
+                value={demo ? 'test' : 'simple'}
+                onChange={(e) => setDemo(e.target.value === 'test')}
+              >
+                <option value="simple">Простой</option>
+                <option value="test">Тестовый</option>
+              </select>
+            </label>
+            <label className={s.wide}>
               Название
               <input name="name" placeholder="Компания партнёра" maxLength={200} required />
             </label>
-            <label className={s.wide}>
-              Контакт
-              <input name="contact" placeholder="Имя" maxLength={200} required />
-            </label>
-            <label>
-              Телефон — логин
-              <input type="tel" name="phone" placeholder="+7…" maxLength={64} required />
-            </label>
-            <label>
-              Почта
-              <input type="email" name="email" maxLength={254} placeholder="…@…" required />
-            </label>
-            <label className={s.wide}>
-              ИНН
-              <input
-                name="inn"
-                inputMode="numeric"
-                pattern="[0-9]{10}([0-9]{2})?"
-                placeholder="10 цифр — организация, 12 — ИП"
-                maxLength={12}
-                required
-              />
-            </label>
-            <small className={s.wide}>
-              Проверьте ИНН и принадлежность номера. Партнёр получит доступ к связанным установкам.
-            </small>
+            {demo ? (
+              <small className={s.wide}>
+                Сгенерируем тестовый номер и пароль. Данные и оплаты вымышлены, изменения действуют
+                до перезагрузки страницы.
+              </small>
+            ) : (
+              <>
+                <label className={s.wide}>
+                  Контакт
+                  <input name="contact" placeholder="Имя" maxLength={200} required />
+                </label>
+                <label>
+                  Телефон — логин
+                  <input type="tel" name="phone" placeholder="+7…" maxLength={64} required />
+                </label>
+                <label>
+                  Почта
+                  <input type="email" name="email" maxLength={254} placeholder="…@…" required />
+                </label>
+                <label className={s.wide}>
+                  ИНН
+                  <input
+                    name="inn"
+                    inputMode="numeric"
+                    pattern="[0-9]{10}([0-9]{2})?"
+                    placeholder="10 цифр — организация, 12 — ИП"
+                    maxLength={12}
+                    required
+                  />
+                </label>
+                <small className={s.wide}>
+                  Проверьте ИНН и принадлежность номера. Партнёр получит доступ к связанным
+                  установкам.
+                </small>
+              </>
+            )}
           </fieldset>
         </form>
       </div>
@@ -442,9 +491,11 @@ function Access({ p, submit }: Editor) {
       icon="login"
       title="Вход в кабинет"
       hint={
-        p.enabled
-          ? 'Логин — первый номер телефона партнёра. Если пароль утерян, выдайте новый.'
-          : 'Вход отключён. Разрешить вход можно в настройках партнёра.'
+        p.cabinet_type === 'test'
+          ? 'Тестовый кабинет. Тестовый номер используется только для входа.'
+          : p.enabled
+            ? 'Логин — первый номер телефона партнёра. Если пароль утерян, выдайте новый.'
+            : 'Вход отключён. Разрешить вход можно в настройках партнёра.'
       }
     >
       <dl className={s.list}>
@@ -534,11 +585,25 @@ function Access({ p, submit }: Editor) {
           </label>
           <label>
             Телефон — логин
-            <input name="phone" type="tel" required defaultValue={p.phones[0]} maxLength={64} />
+            <input
+              name="phone"
+              type="tel"
+              required
+              defaultValue={p.phones[0]}
+              maxLength={64}
+              readOnly={p.cabinet_type === 'test'}
+            />
           </label>
           <label>
             Почта
-            <input name="email" type="email" required defaultValue={p.email} maxLength={254} />
+            <input
+              name="email"
+              type="email"
+              required
+              defaultValue={p.email}
+              maxLength={254}
+              readOnly={p.cabinet_type === 'test'}
+            />
           </label>
           <label>
             Новый пароль
@@ -662,8 +727,10 @@ function Company({ p, submit }: Editor) {
 }
 
 function Pro({ p, submit, wallet }: Editor & { wallet?: Wallet }) {
-  const trial =
-    p.trial_until && (!p.paid_pro_until || Date.parse(p.trial_until) > Date.parse(p.paid_pro_until))
+  const trial = p.pro
+    ? p.cabinet_type === 'trial_pro'
+    : p.trial_until &&
+      (!p.paid_pro_until || Date.parse(p.trial_until) > Date.parse(p.paid_pro_until))
   const end = trial ? p.trial_until : p.paid_pro_until
   const title = !end
     ? 'Простой кабинет'

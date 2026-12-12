@@ -74,6 +74,8 @@ func writePartnerResponse(w http.ResponseWriter, r *http.Request, data any, err 
 		}
 		httpx.WriteJSON(w, http.StatusOK, data)
 		return
+	case errors.Is(err, partners.ErrDemo):
+		safe = httpx.Forbidden("Действие недоступно в тестовом кабинете.")
 	case errors.Is(err, partners.ErrInvalid):
 		safe = httpx.InvalidArgument("Проверьте заполненные поля.")
 	case errors.Is(err, partners.ErrUnauthenticated):
@@ -114,15 +116,16 @@ func profile(p partners.Partner) any {
 		until = p.TrialUntil
 	}
 	return struct {
-		ID              uuid.UUID  `json:"id"`
-		Name            string     `json:"name"`
-		Phones          []string   `json:"phones"`
-		INN             string     `json:"inn"`
-		AccountingEmail string     `json:"accounting_email"`
-		Pro             bool       `json:"pro"`
-		Until           *time.Time `json:"pro_until"`
-		Trial           bool       `json:"trial_available"`
-	}{p.ID, p.Name, p.Phones, p.INN, p.AccountingEmail, p.Pro, until, !p.Pro && !p.TrialUsed}
+		CabinetType     partners.CabinetType `json:"cabinet_type"`
+		ID              uuid.UUID            `json:"id"`
+		Name            string               `json:"name"`
+		Phones          []string             `json:"phones"`
+		INN             string               `json:"inn"`
+		AccountingEmail string               `json:"accounting_email"`
+		Pro             bool                 `json:"pro"`
+		Until           *time.Time           `json:"pro_until"`
+		Trial           bool                 `json:"trial_available"`
+	}{p.CabinetType, p.ID, p.Name, p.Phones, p.INN, p.AccountingEmail, p.Pro, until, p.CabinetType == partners.Simple && !p.TrialUsed}
 }
 
 func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route routes.Route) (any, error) {
@@ -159,6 +162,9 @@ func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route rou
 	p, err := h.directory.Lookup(ctx, cookie.Value)
 	if err != nil {
 		return nil, err
+	}
+	if p.CabinetType == partners.Demo && route != routes.PartnerMe {
+		return nil, partners.ErrDemo
 	}
 	switch route {
 	case routes.PartnerMe:
@@ -270,12 +276,18 @@ func (h partnerHandler) manager(r *http.Request, route routes.Route, actor auth.
 			return nil, partners.ErrInvalid
 		}
 	}
-	switch route {
-	case routes.ManagerPartnerDetail:
-		p, err := h.directory.Get(ctx, id)
+	var p partners.Partner
+	if route != routes.ManagerPartnerCreate && route != routes.ManagerPartnerUpdate && route != routes.ManagerPartnerArchive {
+		p, err = h.directory.Get(ctx, id)
 		if err != nil {
 			return nil, err
 		}
+		if p.CabinetType == partners.Demo && route != routes.ManagerPartnerDetail {
+			return nil, partners.ErrDemo
+		}
+	}
+	switch route {
+	case routes.ManagerPartnerDetail:
 		report, err := h.billing.Overview(ctx, partners.Page{Items: []partners.Partner{p}})
 		if err != nil {
 			return nil, err
@@ -298,9 +310,6 @@ func (h partnerHandler) manager(r *http.Request, route routes.Route, actor auth.
 		}
 		return h.directory.RefreshLegal(ctx, actor.EmployeeID, id, key.String())
 	case routes.ManagerPartnerWallet:
-		if _, err := h.directory.Get(ctx, id); err != nil {
-			return nil, err
-		}
 		wallet, err := h.billing.Wallet(ctx, id, true)
 		wallet.Clients = []managerplatform.Referral{}
 		return wallet, err
@@ -322,10 +331,6 @@ func (h partnerHandler) manager(r *http.Request, route routes.Route, actor auth.
 			return nil, partners.ErrInvalid
 		}
 		return h.directory.Trial(ctx, actor.EmployeeID, id, *in.Days, key.String())
-	}
-	p, err := h.directory.Get(ctx, id)
-	if err != nil {
-		return nil, err
 	}
 	cmd := partnerbilling.Command{Actor: actor.EmployeeID, ActorName: actor.Account.Name, Key: key}
 	switch route {

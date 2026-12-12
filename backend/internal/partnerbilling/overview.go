@@ -81,7 +81,7 @@ func (s *Service) observeNext(ctx context.Context) error {
 	err := s.pool.QueryRow(dbctx, `WITH candidate AS (
  SELECT p.id,p.plan_revision
  FROM partners p LEFT JOIN partner_widget_snapshots w ON w.partner_id=p.id
- WHERE p.archived_at IS NULL AND p.plan_synced_at IS NOT NULL AND NOT p.phones_pending
+ WHERE NOT p.is_demo AND p.archived_at IS NULL AND p.plan_synced_at IS NOT NULL AND NOT p.phones_pending
  AND (w.revision IS DISTINCT FROM p.plan_revision OR w.retry_at<=now())
  ORDER BY w.retry_at NULLS FIRST,p.id LIMIT 1 FOR UPDATE OF p SKIP LOCKED
  ), claimed AS (
@@ -122,7 +122,7 @@ func (s *Service) observeNext(ctx context.Context) error {
  SET observed_at=$3,widgets=$4,retry_at=now()+CASE WHEN $3::timestamptz IS NULL THEN interval '1 minute' ELSE interval '5 minutes' END
  WHERE partner_id=$1 AND revision=$2 AND retry_at=$5
  AND ($3::timestamptz IS NULL OR observed_at IS NULL OR observed_at<=$3)
- AND EXISTS(SELECT FROM partners WHERE id=$1 AND plan_revision=$2 AND archived_at IS NULL)`,
+ AND EXISTS(SELECT FROM partners WHERE id=$1 AND plan_revision=$2 AND archived_at IS NULL AND NOT is_demo)`,
 		in.PartnerID, revision, observed, data, lease)
 	return errors.Join(err, fetchErr)
 }
@@ -148,7 +148,7 @@ func (s *Service) Pending(ctx context.Context) (map[string]int, error) {
 	ctx, stop := context.WithTimeout(ctx, s.timeout)
 	defer stop()
 	var n int
-	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM partner_approvals WHERE status='pending'`).Scan(&n)
+	err := s.pool.QueryRow(ctx, `SELECT count(*) FROM partner_approvals a JOIN partners p ON p.id=a.partner_id WHERE a.status='pending' AND NOT p.is_demo AND p.archived_at IS NULL`).Scan(&n)
 	return map[string]int{"pending": n}, err
 }
 
@@ -170,12 +170,12 @@ func (s *Service) Overview(ctx context.Context, page partners.Page) (Overview, e
  s.observed_at, CASE WHEN s.observed_at IS NOT NULL THEN coalesce(inst.rows,'[]') END,
  coalesce(req.rows,'[]')
  FROM partners p
- LEFT JOIN partner_widget_snapshots s ON s.partner_id=p.id AND s.revision=p.plan_revision
+ LEFT JOIN partner_widget_snapshots s ON NOT p.is_demo AND s.partner_id=p.id AND s.revision=p.plan_revision
  AND s.observed_at>now()-interval '30 minutes'
  LEFT JOIN LATERAL (SELECT sum(price-bonus) AS total,count(*) AS n,max(paid_at) AS last_at,
  (array_agg(price-bonus ORDER BY paid_at DESC,id))[1] AS amount,
  max(paid_at) FILTER(WHERE episode_id IS NOT NULL) AS widget_at
- FROM partner_orders WHERE partner_id=p.id AND status='paid' AND price>bonus) pay ON true
+ FROM partner_orders WHERE NOT p.is_demo AND partner_id=p.id AND status='paid' AND price>bonus) pay ON true
  LEFT JOIN LATERAL (SELECT jsonb_agg(i.value||jsonb_build_object('reminded_at',r.created_at,'reminded_by',r.actor_name)
  ORDER BY i.ord) AS rows FROM jsonb_array_elements(s.widgets) WITH ORDINALITY i(value,ord)
  LEFT JOIN LATERAL (SELECT created_at,actor_name FROM partner_reminders WHERE partner_id=p.id
@@ -183,7 +183,7 @@ func (s *Service) Overview(ctx context.Context, page partners.Page) (Overview, e
  ORDER BY created_at DESC LIMIT 1) r ON true) inst ON true
  LEFT JOIN LATERAL (SELECT jsonb_agg(jsonb_build_object('episode_id',episode_id,'created_at',created_at,
  'title',title,'status',status,'reviewed_at',CASE WHEN status!='pending' THEN updated_at END,'reviewed_by',reviewed_by)
- ORDER BY created_at DESC) AS rows FROM partner_approvals WHERE partner_id=p.id) req ON true
+ ORDER BY created_at DESC) AS rows FROM partner_approvals WHERE NOT p.is_demo AND partner_id=p.id) req ON true
  WHERE p.id=ANY($1) AND p.archived_at IS NULL ORDER BY p.id`, ids)
 	if err != nil {
 		return out, err

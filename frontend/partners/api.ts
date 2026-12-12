@@ -1,4 +1,5 @@
 export type Partner = {
+  cabinet_type?: 'simple' | 'test' | 'trial_pro' | 'pro'
   id: string
   name: string
   phones: string[]

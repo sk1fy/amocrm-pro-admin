@@ -149,3 +149,71 @@ func TestManagerOverview(t *testing.T) {
 		t.Fatal("outage returned previous widgets")
 	}
 }
+
+func TestDemoNeverEntersPlatformQueues(t *testing.T) {
+	pool := testkit.Postgres(t)
+	testkit.Reset(t, pool)
+	ctx := t.Context()
+	directory := partners.NewService(pool, time.Second*5, time.Hour, time.Hour, true)
+	actor := uuid.New()
+	pass := uuid.NewString()
+	p, err := directory.Save(ctx, actor, uuid.Nil, partners.Input{Demo: true, Name: "Practice", Enabled: true, Password: pass}, uuid.NewString())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stub := &platformStub{}
+	service := New(pool, 5*time.Second, stub)
+	if err := service.ready(ctx, p.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := service.Promo(ctx, p.ID, "sync", "", nil, uuid.Nil); err == nil {
+		t.Fatal("test number must not be synced")
+	}
+	if _, err := service.Scope(ctx, p); !errors.Is(err, partners.ErrDemo) {
+		t.Fatalf("scope %v", err)
+	}
+	if _, err := service.Wallet(ctx, p.ID, true); err == nil {
+		t.Fatal("live wallet for demo")
+	}
+	if err := service.Execute(ctx, p, Command{Actor: actor, Key: uuid.New(), Kind: "bonus", Amount: 100, Detail: "test"}); !errors.Is(err, partners.ErrDemo) {
+		t.Fatalf("real credit %v", err)
+	}
+	if err := service.observeNext(ctx); err != nil {
+		t.Fatal(err)
+	}
+	order := uuid.New()
+	if _, err := pool.Exec(ctx, `INSERT INTO partner_orders(id,partner_id,episode_id,title,price,bonus,method,status) VALUES ($1,$2,$3,'guard',5000,0,'card','processing')`, order, p.ID, uuid.New()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO partner_approvals(partner_id,episode_id,title) VALUES ($1,$2,'ignored')`, p.ID, uuid.New()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO partner_orders(partner_id,episode_id,title,price,bonus,method,status,paid_at) VALUES ($1,$2,'ignored',5000,0,'card','paid',now())`, p.ID, uuid.New()); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := service.Pending(ctx); err != nil || n["pending"] != 0 {
+		t.Fatalf("demo leaked into pending: %v", err)
+	}
+	result, err := service.Overview(ctx, partners.Page{Items: []partners.Partner{p}})
+	if err != nil || len(result.Items) != 1 || result.Items[0].Revenue != 0 || string(result.Items[0].Requests) != "[]" {
+		t.Fatalf("demo leaked into overview: %v", err)
+	}
+	if err := service.fulfill(ctx, p, order); !errors.Is(err, partners.ErrDemo) {
+		t.Fatalf("demo order executed: %v", err)
+	}
+	if err := service.recoverOrder(ctx, directory, 0); err != nil {
+		t.Fatalf("selected demo in recovery: %v", err)
+	}
+	if len(stub.synced) > 0 || stub.calls > 0 {
+		t.Fatal("sent a demo plan or order")
+	}
+	update := partners.Input{Name: p.Name, Contact: p.Contact, Email: p.Email, INN: p.INN, Phones: p.Phones, Enabled: true, Password: uuid.NewString()}
+	updated, err := directory.Save(ctx, actor, p.ID, update, uuid.NewString())
+	if err != nil || updated.CabinetType != partners.Demo {
+		t.Fatalf("lost demo on credential change: %v", err)
+	}
+	var pending bool
+	if err := pool.QueryRow(ctx, "SELECT phones_pending FROM partners WHERE id=$1", p.ID).Scan(&pending); err != nil || pending {
+		t.Fatalf("queued demo phone %v", err)
+	}
+}

@@ -15,8 +15,10 @@ const items = Array.from({ length: 15 }, (_, i) => {
     inn: '9900000017',
     enabled: true,
     accounting_email: '',
-    trial_until: null,
-    paid_pro_until: i % 2 ? '2027-01-10T10:00:00Z' : '2026-10-27T10:00:00Z',
+    cabinet_type: i === 4 ? 'test' : i === 5 ? 'trial_pro' : i % 2 ? 'pro' : 'simple',
+    trial_until: i === 5 ? '2026-11-15T10:00:00Z' : null,
+    paid_pro_until:
+      i === 4 || i === 5 ? null : i % 2 ? '2027-01-10T10:00:00Z' : '2026-10-27T10:00:00Z',
     pro: i % 2 === 1,
     last_login_at: i < 8 ? now : null,
     version: 1,
@@ -149,6 +151,10 @@ try {
   await page.getByRole('button', { name: 'Разрешить', exact: true }).waitFor()
   await page.evaluate(() => globalThis.document.fonts.ready)
   await shot('directory')
+  await page.getByLabel('Тип кабинета').selectOption('test')
+  await page.getByText('Учебные данные', { exact: false }).waitFor()
+  assert.equal(await page.locator('main table').last().locator('tbody tr').count(), 1)
+  await page.getByLabel('Тип кабинета').selectOption('')
   const dialog = page.getByRole('dialog')
   await page.getByRole('button', { name: /Добавить партнёра/ }).click()
   await shot('create', dialog)

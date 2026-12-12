@@ -6,6 +6,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
+import type { Practice } from './practice'
 import { BrandLogo } from '../src/components/BrandLogo'
 import {
   read,
@@ -55,21 +56,41 @@ function Portal() {
   }, [])
   const [message, setMessage] = useState('')
   const me = useQuery({ queryKey: ['me'], queryFn: ({ signal }) => read('me', signal) })
-  const partner = me.isError ? undefined : me.data
+  const identity = me.isError ? undefined : me.data
+  const demo = identity?.cabinet_type === 'test'
+  const practiceKey = ['practice', identity?.id]
+  const practice = useQuery({
+    queryKey: practiceKey,
+    enabled: demo,
+    staleTime: Infinity,
+    queryFn: async () => {
+      if (!identity || identity.cabinet_type !== 'test') throw new Error('Нет тестовой сессии.')
+      return (await import('./practice')).examples(identity)
+    },
+  })
+  const partner = demo ? practice.data?.partner : identity
   const scope = useQuery({
     queryKey: ['scope', partner?.id, partner?.pro],
     queryFn: ({ signal }) => read('scope', signal),
-    enabled: !!partner,
+    enabled: !!partner && !demo,
   })
   const wallet = useQuery({
     queryKey: ['wallet', partner?.id],
     queryFn: ({ signal }) => read('wallet', signal),
-    enabled: !!partner,
+    enabled: !!partner && !demo,
   })
   const action = useMutation({
-    mutationFn: (command: Action) => submit(command, partner?.id),
+    mutationFn: async (command: Action) => {
+      if (command.path === 'login' || command.path === 'logout') return submit(command)
+      if (!partner) throw new SessionExpired('Войдите снова.')
+      if (!demo) return submit(command, partner.id)
+      const { simulate } = await import('./practice')
+      client.setQueryData<Practice>(practiceKey, (old) =>
+        old ? simulate(old, command) : undefined,
+      )
+    },
     onError: async (_, command) => {
-      if (command.path === 'order') await client.invalidateQueries()
+      if (!demo && command.path === 'order') await client.invalidateQueries()
     },
     gcTime: 0,
     onSuccess: async (_, command) => {
@@ -84,7 +105,7 @@ function Portal() {
         await client.resetQueries({ queryKey: ['me'] })
         return
       }
-      await client.invalidateQueries()
+      if (!demo) await client.invalidateQueries()
     },
   })
   const run: Run = (command: Action, success = '') => {
@@ -92,7 +113,13 @@ function Portal() {
     setMessage('')
     action.mutate(command, {
       onSuccess: () => {
-        setMessage(success)
+        setMessage(
+          demo && command.path !== 'logout'
+            ? command.path === 'order'
+              ? 'Тестовая оплата выполнена. Деньги не списаны.'
+              : 'В примере · ' + success
+            : success,
+        )
         document.documentElement.scrollTop = 0
       },
       onError: () => {
@@ -150,6 +177,11 @@ function Portal() {
                 <a href="tel:+79214377886">+7 (921) 437-78-86</a>.
               </small>
             </form>
+          ) : demo && practice.isError ? (
+            <div role="alert">
+              Не удалось загрузить примеры.{' '}
+              <button onClick={() => void practice.refetch()}>Повторить</button>
+            </div>
           ) : me.isError ? (
             <div role="alert">
               {me.error.message} <button onClick={() => void me.refetch()}>Повторить</button>
@@ -160,9 +192,9 @@ function Portal() {
         </main>
       </>
     )
-  const unresolved = pendingOrder(partner.id)
-  const data = scope.isError ? undefined : scope.data
-  const funds = wallet.isError ? undefined : wallet.data
+  const unresolved = demo ? undefined : pendingOrder(partner.id)
+  const data = demo ? practice.data?.scope : scope.isError ? undefined : scope.data
+  const funds = demo ? practice.data?.wallet : wallet.isError ? undefined : wallet.data
   const counters: Partial<Record<Section, number>> = {
     widgets: data?.installations.length,
     accounts: data?.accounts.length,
@@ -236,6 +268,17 @@ function Portal() {
           )}
         </aside>
         <main className={s.main}>
+          {demo && (
+            <section className={s.practice}>
+              <div>
+                <b>Тестовый кабинет</b>
+                <span>
+                  Клиенты и оплаты вымышлены. Изменения действуют до перезагрузки страницы.
+                </span>
+              </div>
+              <button onClick={() => window.location.reload()}>Сбросить примеры</button>
+            </section>
+          )}
           {alert}
           {unresolved && !action.isPending && (
             <section className={s.error} role="alert">
@@ -259,7 +302,15 @@ function Portal() {
           )}
           {showPro && (
             <div className={s.bar}>
-              <span className={s.badge}>{partner.pro ? 'PRO-КАБИНЕТ' : 'ПРОСТОЙ КАБИНЕТ'}</span>
+              <span className={s.badge}>
+                {demo
+                  ? 'ТЕСТОВЫЙ'
+                  : partner.cabinet_type === 'trial_pro'
+                    ? 'ТЕСТОВЫЙ PRO'
+                    : partner.pro
+                      ? 'PRO-КАБИНЕТ'
+                      : 'ПРОСТОЙ КАБИНЕТ'}
+              </span>
               {partner.pro
                 ? 'PRO действует до ' + date(partner.pro_until)
                 : partner.pro_until
@@ -281,7 +332,7 @@ function Portal() {
               <button onClick={() => void client.invalidateQueries()}>Повторить</button>
             </div>
           )}
-          {((scopeNeeded && scope.isPending) || (walletNeeded && wallet.isPending)) && (
+          {!demo && ((scopeNeeded && scope.isPending) || (walletNeeded && wallet.isPending)) && (
             <div role="status">Загружаем данные…</div>
           )}
           {section === 'widgets' && data && (
@@ -299,7 +350,7 @@ function Portal() {
           {section === 'operations' && funds && (
             <Operations wallet={funds} partner={partner} run={run} />
           )}
-          {scopeNeeded && data && (
+          {!demo && scopeNeeded && data && (
             <small>Данные платформы на {new Date(data.observed_at).toLocaleString('ru-RU')}</small>
           )}
           {item?.owner === partner.id && funds && (item.episode || !proOrder) && (

@@ -62,11 +62,24 @@ function portalOrigin(value: unknown) {
     return ''
   return url.origin
 }
+export const cabinetLabels = {
+  simple: 'Простой',
+  test: 'Тестовый',
+  trial_pro: 'Тестовый PRO',
+  pro: 'PRO',
+}
+export type CabinetType = keyof typeof cabinetLabels
 function parsePartner(value: unknown) {
   const p = record(value)
   const phones = list(p.phones).map(text)
   if (!phones.length || phones.length > 4) invalid()
+  const cabinet_type = status(
+    p.cabinet_type ??
+      (p.pro ? (p.trial_until && !p.paid_pro_until ? 'trial_pro' : 'pro') : 'simple'),
+    cabinetLabels,
+  )
   return {
+    cabinet_type,
     id: uuid(p.id),
     credential_at: optionalDate(p.credential_at ?? null),
     credential_by: text(p.credential_by ?? ''),
@@ -216,6 +229,7 @@ export type Command =
         version?: number
       }
     }
+  | { action: 'save'; data: { demo: true; name: string; enabled: true; password: string } }
   | { action: 'archive' | 'legal'; data: Record<string, never> }
   | { action: 'reminder'; data: { episode_id: string; paid_until: string } }
   | { action: 'trial'; data: { days: number } }

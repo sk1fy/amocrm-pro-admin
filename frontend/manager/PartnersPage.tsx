@@ -10,6 +10,7 @@ import { formatActivationPhone, isUUID } from './installationsApi'
 import { PartnerDetail } from './PartnerDetail'
 import { address, type Props } from './partnerLocation'
 import {
+  cabinetLabels,
   partnerOverview,
   submitPartner,
   reviewLabels,
@@ -38,22 +39,35 @@ function proEnd(p: Partner) {
 }
 function Pro({ p, now }: { p: Partner; now: Date }) {
   const end = proEnd(p)
-  if (!p.enabled) return <span className={s.pill}>Вход отключён</span>
-  if (!p.pro || !end)
-    return (
-      <>
-        <span className={s.pill}>нет</span>
-        <small>{end ? 'закончился ' + date(end) : 'не подключали'}</small>
-      </>
-    )
-  const trial = end === p.trial_until
-  const n = left(end, now)
+  const label = cabinetLabels[p.cabinet_type]
+  const n = end ? left(end, now) : null
   return (
     <>
-      <span className={s.pill} data-tone={trial ? 'blue' : n <= 30 ? 'warning' : 'ok'}>
-        {trial ? 'тест' : 'PRO'} до {date(end).slice(0, 5)}
+      <span
+        className={s.pill}
+        data-tone={
+          p.cabinet_type === 'test' || p.cabinet_type === 'trial_pro'
+            ? 'blue'
+            : p.pro
+              ? n !== null && n <= 30
+                ? 'warning'
+                : 'ok'
+              : undefined
+        }
+      >
+        {label}
       </span>
-      <small>{n <= 0 ? 'заканчивается сегодня' : 'осталось ' + days(n)}</small>
+      {!p.enabled && <small className={s.bad}>Вход отключён</small>}
+      {end && (
+        <small>
+          {p.pro
+            ? 'до ' +
+              date(end) +
+              ' · ' +
+              (n !== null && n > 0 ? 'осталось ' + days(n) : 'заканчивается сегодня')
+            : 'PRO закончился ' + date(end)}
+        </small>
+      )}
     </>
   )
 }
@@ -107,17 +121,20 @@ function Directory({ items, props, now }: { items: Overview[]; props: Props; now
   const sort = params.get('partner_sort') ?? ''
   const filter = (changes: Record<string, string>) =>
     props.navigate(address(props.search, { page: '', cursor: '', ...changes }))
+  const type = params.get('partner_type') ?? ''
   const term = q.trim().toLowerCase()
   const digits = /^[+()\d\s-]+$/.test(term)
     ? term.replace(/\D/g, '').replace(/^8(?=\d{10}$)/, '7')
     : ''
-  const rows = items.filter(
-    ({ partner: p }) =>
-      [p.name, p.contact, p.inn, p.email, ...p.phones].some((v) =>
-        v.toLowerCase().includes(term),
-      ) ||
-      (digits && p.phones.some((v) => v.includes(digits))),
-  )
+  const rows = items
+    .filter((row) => !Object.hasOwn(cabinetLabels, type) || row.partner.cabinet_type === type)
+    .filter(
+      ({ partner: p }) =>
+        [p.name, p.contact, p.inn, p.email, ...p.phones].some((v) =>
+          v.toLowerCase().includes(term),
+        ) ||
+        (digits && p.phones.some((v) => v.includes(digits))),
+    )
   if (sort && modes.some(([value]) => sort === value))
     rows.sort((a, b) => rank(a, sort) - rank(b, sort))
   const page = paginateArray(rows, 'partner', params, props.navigate)
@@ -127,6 +144,17 @@ function Directory({ items, props, now }: { items: Overview[]; props: Props; now
         <span>
           {term ? 'Нашли' : 'Всего'} {count(rows.length, 'партнёр', 'партнёра', 'партнёров')}
         </span>
+        <label>
+          Тип кабинета{' '}
+          <select value={type} onChange={(e) => filter({ type: e.target.value })}>
+            <option value="">Все</option>
+            {Object.entries(cabinetLabels).map(([key, title]) => (
+              <option value={key} key={key}>
+                {title}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           Сортировка{' '}
           <select value={sort} onChange={(e) => filter({ sort: e.target.value })}>
@@ -157,7 +185,7 @@ function Directory({ items, props, now }: { items: Overview[]; props: Props; now
                   'Бонус TOP',
                   'Последняя установка',
                   'Вход в кабинет',
-                  'PRO до',
+                  'Тип кабинета',
                   'Клиентов',
                 ].map((title) => (
                   <th key={title} scope="col">
@@ -178,64 +206,74 @@ function Directory({ items, props, now }: { items: Overview[]; props: Props; now
                       </b>
                       <small>
                         {p.contact} · {phone(p)}
-                        {p.phones.length > 1 ? ' (+' + (p.phones.length - 1) + ')' : ''} · ИНН{' '}
-                        {p.inn}
+                        {p.phones.length > 1 ? ' (+' + (p.phones.length - 1) + ')' : ''}{' '}
+                        {p.cabinet_type !== 'test' && ' · ИНН ' + p.inn}
                       </small>
                     </td>
-                    <td>
-                      <b>{money(r.revenue)}</b>
-                      {r.payments > 0 && (
-                        <small>{count(r.payments, 'платёж', 'платежа', 'платежей')}</small>
-                      )}
-                    </td>
-                    <td>
-                      {r.last_payment && r.last_amount != null ? (
-                        <>
-                          {date(r.last_payment)}
-                          <small>
-                            {money(r.last_amount)} · {formatRelativeTime(r.last_payment, now)}
-                          </small>
-                        </>
-                      ) : (
-                        <span className={s.muted}>не платил</span>
-                      )}
-                    </td>
-                    <td>
-                      {r.top_until ? (
-                        <>
-                          <span className={s.pill} data-tone="ok">
-                            может дарить
-                          </span>
-                          <small>до {date(r.top_until)}</small>
-                        </>
-                      ) : (
-                        <>
-                          <span className={s.pill}>нет</span>
-                          <small>
-                            {r.last_widget_payment
-                              ? 'оплата виджета ' + date(r.last_widget_payment)
-                              : 'оплат виджетов не было'}
-                          </small>
-                        </>
-                      )}
-                    </td>
-                    <td
-                      title={r.observed_at ? 'Данные на ' + formatTime(r.observed_at) : undefined}
-                    >
-                      {recent ? (
-                        <>
-                          {date(recent.installed_at)}
-                          <small>
-                            {recent.widget || 'Виджет'} ·{' '}
-                            {formatRelativeTime(recent.installed_at, now)}
-                          </small>
-                        </>
-                      ) : (
-                        <span className={s.muted}>
-                          {r.installations ? 'не ставил' : 'нет данных'}
-                        </span>
-                      )}
-                    </td>
+                    {p.cabinet_type === 'test' ? (
+                      <td colSpan={4} className={s.demo}>
+                        Учебные данные · без реальных оплат и установок
+                      </td>
+                    ) : (
+                      <>
+                        <td>
+                          <b>{money(r.revenue)}</b>
+                          {r.payments > 0 && (
+                            <small>{count(r.payments, 'платёж', 'платежа', 'платежей')}</small>
+                          )}
+                        </td>
+                        <td>
+                          {r.last_payment && r.last_amount != null ? (
+                            <>
+                              {date(r.last_payment)}
+                              <small>
+                                {money(r.last_amount)} · {formatRelativeTime(r.last_payment, now)}
+                              </small>
+                            </>
+                          ) : (
+                            <span className={s.muted}>не платил</span>
+                          )}
+                        </td>
+                        <td>
+                          {r.top_until ? (
+                            <>
+                              <span className={s.pill} data-tone="ok">
+                                может дарить
+                              </span>
+                              <small>до {date(r.top_until)}</small>
+                            </>
+                          ) : (
+                            <>
+                              <span className={s.pill}>нет</span>
+                              <small>
+                                {r.last_widget_payment
+                                  ? 'оплата виджета ' + date(r.last_widget_payment)
+                                  : 'оплат виджетов не было'}
+                              </small>
+                            </>
+                          )}
+                        </td>
+                        <td
+                          title={
+                            r.observed_at ? 'Данные на ' + formatTime(r.observed_at) : undefined
+                          }
+                        >
+                          {recent ? (
+                            <>
+                              {date(recent.installed_at)}
+                              <small>
+                                {recent.widget || 'Виджет'} ·{' '}
+                                {formatRelativeTime(recent.installed_at, now)}
+                              </small>
+                            </>
+                          ) : (
+                            <span className={s.muted}>
+                              {r.installations ? 'не ставил' : 'нет данных'}
+                            </span>
+                          )}
+                        </td>
+                      </>
+                    )}
                     <td>
                       {p.last_login_at ? (
                         <>
@@ -629,9 +667,12 @@ export function PartnersPage(props: Props) {
   useAccountAccessError(command.error, onExpired, onForbidden)
   const now = new Date(query.dataUpdatedAt)
   const items = query.data ?? []
-  const entries = expiring(items, now)
+  const real = items.filter((row) => row.partner.cabinet_type !== 'test')
+  const entries = expiring(real, now)
   const soon = entries.filter((x) => x.n <= 30).length
-  const missing = items.filter((row) => !row.installations).length
+  const missing = items.filter(
+    (row) => row.partner.cabinet_type !== 'test' && !row.installations,
+  ).length
   const change = (tab: string) => navigate(address(search, { tab }))
   const uncertain = command.error && (!isApiError(command.error) || command.error.status >= 500)
   const controls = { props, now, busy: command.isPending || !!uncertain, submit: command.mutate }
@@ -674,7 +715,7 @@ export function PartnersPage(props: Props) {
             </div>
             {missing > 0 && (
               <div role="status" className={s.warn}>
-                Ожидаем данные об установках для {missing} из {items.length} партнёров. Счётчики
+                Ожидаем данные об установках для {missing} из {real.length} партнёров. Счётчики
                 виджетов могут быть неполными.{' '}
                 <button onClick={() => void query.refetch()}>Обновить</button>
               </div>
@@ -695,7 +736,7 @@ export function PartnersPage(props: Props) {
               <Widgets {...controls} entries={entries} />
             ) : (
               <>
-                <Requests {...controls} items={items} />
+                <Requests {...controls} items={real} />
                 <Directory {...{ items, props, now }} />
               </>
             )}
