@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import type { Practice } from './practice'
+import { LoginForm, LoginScreen } from '../src/components/LoginScreen'
 import { BrandLogo } from '../src/components/BrandLogo'
 import {
   read,
@@ -24,7 +25,7 @@ import { ProOffer } from './ProOffer'
 import { Clients, Promos, Notifications, Operations, Purchase } from './Wallet'
 import s from './Portal.module.css'
 
-function Header({ partner, logout }: { partner?: Partner; logout?: () => void }) {
+function Header({ partner, logout }: { partner: Partner; logout: () => void }) {
   return (
     <header className={s.header}>
       <b>
@@ -32,12 +33,10 @@ function Header({ partner, logout }: { partner?: Partner; logout?: () => void })
         Ракурс
       </b>
       <strong>Сервер виджетов</strong>
-      {partner && (
-        <div className={s.me}>
-          Вы вошли как <b>{partner.name} · партнёр</b>
-          <button onClick={logout}>Выйти</button>
-        </div>
-      )}
+      <div className={s.me}>
+        Вы вошли как <b>{partner.name} · партнёр</b>
+        <button onClick={logout}>Выйти</button>
+      </div>
     </header>
   )
 }
@@ -141,56 +140,40 @@ function Portal() {
   ) : null
   if (expired || !partner)
     return (
-      <>
-        <Header />
-        <main className={s.center}>
-          {expired ? (
-            <form
-              className={s.login}
-              onSubmit={(e) => {
-                e.preventDefault()
-                const data = new FormData(e.currentTarget)
-                run({
-                  path: 'login',
-                  body: {
-                    phone: String(data.get('phone')).trim(),
-                    password: String(data.get('password')),
-                  },
-                })
-              }}
-            >
-              <h1>Кабинет партнёра</h1>
-              {alert}
-              <label>
-                Телефон
-                <input type="tel" autoComplete="username" name="phone" required />
-              </label>
-              <label>
-                Пароль
-                <input type="password" autoComplete="current-password" name="password" required />
-              </label>
-              <button className={s.primary} disabled={action.isPending}>
-                Войти
-              </button>
-              <small>
+      <LoginScreen
+        product="Рабочее пространство"
+        heading="Кабинет партнёра"
+        caption="Для партнёров Ракурс"
+        footer="Вход для партнёров"
+      >
+        {expired ? (
+          <LoginForm
+            identifier="phone"
+            error={action.error?.message ?? null}
+            pending={action.isPending}
+            onLogin={(phone, password) =>
+              run({ path: 'login', body: { phone: phone.trim(), password } })
+            }
+            help={
+              <>
                 Для восстановления доступа обратитесь в партнёрский отдел по телефону{' '}
                 <a href="tel:+79214377886">+7 (921) 437-78-86</a>.
-              </small>
-            </form>
-          ) : demo && practice.isError ? (
-            <div role="alert">
-              Не удалось загрузить примеры.{' '}
-              <button onClick={() => void practice.refetch()}>Повторить</button>
-            </div>
-          ) : me.isError ? (
-            <div role="alert">
-              {me.error.message} <button onClick={() => void me.refetch()}>Повторить</button>
-            </div>
-          ) : (
-            <div role="status">Загружаем кабинет…</div>
-          )}
-        </main>
-      </>
+              </>
+            }
+          />
+        ) : demo && practice.isError ? (
+          <div role="alert">
+            Не удалось загрузить примеры.{' '}
+            <button onClick={() => void practice.refetch()}>Повторить</button>
+          </div>
+        ) : me.isError ? (
+          <div role="alert">
+            {me.error.message} <button onClick={() => void me.refetch()}>Повторить</button>
+          </div>
+        ) : (
+          <div role="status">Загружаем кабинет…</div>
+        )}
+      </LoginScreen>
     )
   const unresolved = demo ? undefined : pendingOrder(partner.id)
   const data = demo ? practice.data?.scope : scope.isError ? undefined : scope.data
@@ -217,7 +200,7 @@ function Portal() {
     setItem({ ...checkout, owner: partner.id })
   }
   return (
-    <>
+    <div className={s.app}>
       <Header partner={partner} logout={() => run({ path: 'logout', body: {} })} />
       <div key={partner.id} className={s.layout} data-compact={compact} inert={action.isPending}>
         <aside className={s.side}>
@@ -364,7 +347,7 @@ function Portal() {
           )}
         </main>
       </div>
-    </>
+    </div>
   )
 }
 export function PartnerApp() {
@@ -376,9 +359,7 @@ export function PartnerApp() {
   )
   return (
     <QueryClientProvider client={client}>
-      <div className={s.app}>
-        <Portal />
-      </div>
+      <Portal />
     </QueryClientProvider>
   )
 }

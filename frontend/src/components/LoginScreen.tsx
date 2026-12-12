@@ -5,10 +5,18 @@ import styles from './LoginScreen.module.css'
 type LoginScreenProps = {
   product: string
   heading: string
+  caption?: string
+  footer?: string
   children: ReactNode
 }
 
-export function LoginScreen({ product, heading, children }: LoginScreenProps) {
+export function LoginScreen({
+  product,
+  heading,
+  caption = 'Для команды Ракурс',
+  footer = 'Вход для сотрудников',
+  children,
+}: LoginScreenProps) {
   return (
     <main className={styles.page}>
       <section className={styles.poster} aria-label={`Ракурс — ${product.toLowerCase()}`}>
@@ -41,7 +49,7 @@ export function LoginScreen({ product, heading, children }: LoginScreenProps) {
         </span>
       </section>
       <section className={styles.entry} aria-labelledby="login-heading">
-        <div className={styles.entryCaption}>Для команды Ракурс</div>
+        <div className={styles.entryCaption}>{caption}</div>
         <div className={styles.formWrap}>
           <div className={styles.welcomeMark} aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
@@ -52,7 +60,7 @@ export function LoginScreen({ product, heading, children }: LoginScreenProps) {
           <p className={styles.intro}>Войдите, чтобы продолжить работу.</p>
           {children}
         </div>
-        <div className={styles.entryFoot}>Вход для сотрудников</div>
+        <div className={styles.entryFoot}>{footer}</div>
       </section>
     </main>
   )
@@ -63,7 +71,9 @@ type LoginFormProps = {
   pending: boolean
   clearPasswordOnSubmit?: boolean
   allowRememberDevice?: boolean
-  onLogin: (email: string, password: string, rememberDevice: boolean) => Promise<void>
+  identifier?: 'email' | 'phone'
+  help?: ReactNode
+  onLogin: (identifier: string, password: string, rememberDevice: boolean) => Promise<void> | void
 }
 
 export function LoginForm({
@@ -71,6 +81,8 @@ export function LoginForm({
   pending,
   clearPasswordOnSubmit = false,
   allowRememberDevice = false,
+  identifier = 'email',
+  help = 'Нет доступа? Обратитесь к администратору вашей команды.',
   onLogin,
 }: LoginFormProps) {
   const [showPassword, setShowPassword] = useState(false)
@@ -83,16 +95,16 @@ export function LoginForm({
 
     const form = event.currentTarget
     const fields = new FormData(form)
-    const email = fields.get('email')
+    const login = fields.get(identifier)
     const password = fields.get('password')
-    if (typeof email !== 'string' || typeof password !== 'string') return
+    if (typeof login !== 'string' || typeof password !== 'string') return
 
     if (clearPasswordOnSubmit) {
       const passwordInput = form.querySelector<HTMLInputElement>('[name="password"]')
       if (passwordInput) passwordInput.value = ''
       setShowPassword(false)
     }
-    await onLogin(email, password, allowRememberDevice && fields.has('remember_device'))
+    await onLogin(login, password, allowRememberDevice && fields.has('remember_device'))
   }
 
   return (
@@ -109,14 +121,14 @@ export function LoginForm({
           </p>
         ) : null}
         <label className={styles.field}>
-          <span>Email</span>
+          <span>{identifier === 'phone' ? 'Телефон' : 'Email'}</span>
           <input
-            name="email"
-            type="email"
+            name={identifier}
+            type={identifier === 'phone' ? 'tel' : 'email'}
             autoComplete="username"
             autoCapitalize="none"
             spellCheck={false}
-            placeholder="Ваш email"
+            placeholder={identifier === 'phone' ? 'Ваш телефон' : 'Ваш email'}
             required
           />
         </label>
@@ -188,7 +200,7 @@ export function LoginForm({
           {pending ? 'Выполняется вход…' : ''}
         </div>
       </form>
-      <p className={styles.help}>Нет доступа? Обратитесь к администратору вашей команды.</p>
+      <p className={styles.help}>{help}</p>
     </>
   )
 }

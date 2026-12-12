@@ -106,6 +106,24 @@ try {
       ),
     })
   })
+  const profile = '**/api/v1/partners/me'
+  await page.route(profile, (route) => route.fulfill({ status: 401 }))
+  await page.goto('https://fixture.example.invalid/')
+  await page.getByLabel('Телефон').waitFor()
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const form = page.getByTestId('login-form')
+    assert.ok(await form.getByRole('button', { name: 'Войти' }).isVisible())
+    assert.equal(
+      await page.locator('body').evaluate((body) => body.scrollWidth <= globalThis.innerWidth),
+      true,
+    )
+    await page.screenshot({ fullPage: true, path: 'test-results/partners/' + width + '-login.png' })
+  }
+  await page.unroute(profile)
   await page.goto('https://fixture.example.invalid/')
   await page.locator('table tbody tr').first().waitFor()
   for (const width of [2000, 390]) {
