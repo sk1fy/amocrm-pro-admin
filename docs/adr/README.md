@@ -38,6 +38,7 @@
 
 - [0029. Единственный TLS ingress и точные образы выпуска](0029-release-ingress-and-identities.md).
 
+- [0030. Компании и workflow через manager BFF](0030-company-workflow-manager-bff.md).
 - [0031. Общая настройка сделок в разделе «Установки»](0031-shared-installation-deal-settings.md).
 
 - [0032. Подписи аккаунта и виджета в ленте](0032-manager-feed-presentation.md).
@@ -46,6 +47,9 @@
 
 - [0034. Право на чтение каталога виджетов](0034-manager-catalog-read.md).
 
+- [0035. Настройка ответственных за установки](0035-installation-deal-owners.md).
+- [0036. Управление подпиской в карточке клиента](0036-account-subscription.md).
+- [0037. Отзыв об отдельном виджете](0037-widget-feedback.md).
 - [0040. Предупреждение о лимите подписки](0040-subscription-seat-warning.md).
 - [0041. Тариф amoCRM в кабинете менеджеров](0041-amocrm-account-license.md).
 - [0042. Отчёт по звонкам через Platform](0042-manager-call-report.md).

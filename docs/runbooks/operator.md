@@ -39,7 +39,14 @@ dc --profile tools run --rm admin-cli employee revoke-sessions \
 
 ## 2. Подготовка хоста
 
-Подготовьте два DNS имени и TLS certificate с обоими SAN. Единственный
+Сначала выберите состав выпуска. Базовый сценарий ниже охватывает
+Core Admin и Managers. Для [кабинета партнёра](partner-portal.md)
+добавьте третий домен в DNS и сертификат, соберите `partners-frontend`.
+После определения FILES ниже и до первого вызова dc выполните
+`FILES="$FILES -f deploy/docker-compose.partners.yml"`. Используйте
+этот набор файлов также для проверки манифеста и обновления.
+
+Для базового сценария подготовьте два DNS имени и TLS certificate с обоими SAN. Единственный
 TLS ingress из выпуска принимает оба origin. Перед ним нет другого
 proxy или балансировщика. Он публикуется только на loopback. Для доступа
 снаружи требуется отдельно разрешённая сетевая конфигурация хоста.
@@ -142,24 +149,28 @@ Host без порта и с `:443` допустимы только для ст�
 Сохраните JSON manifest с `schemaVersion=1`, `adminRevision` полной
 Git revision и `minimumCompatibleAdminRevision="495cead"`.
 В `migrationHead` укажите шестизначный номер последней миграции
-из `backend/migrations` в checkout релизной ревизии. Для выпуска
-amoМаркета это `000017`. Запускайте verifier из того же checkout.
+из `backend/migrations` в checkout релизной ревизии.
+Запускайте verifier из того же checkout.
 Объект `origins` содержит точные значения
 `ADMIN_PUBLIC_ORIGIN` и `MANAGERS_PUBLIC_ORIGIN`. Объект `images` содержит
 ровно ключи `admin-api`, `admin-cli`, `migrate`, `core-frontend`,
 `managers-frontend`, `ingress`, `admin-postgres`. Каждое значение содержит
 `reference` из env и `imageId` из Docker inspect. Labels фиксируют
-назначение и revision всех Admin images. PostgreSQL проверяется по ID.
+назначение и revision всех Admin images.
+При подключении партнёров дополните `origins` ключом
+`PARTNERS_PUBLIC_ORIGIN` и `images` ключом `partners-frontend`.
+Поле `minimumCompatibleAdminRevision` фиксировано форматом манифеста.
+Перед откатом проверьте совместимость по разделу 7. PostgreSQL проверяется по ID.
 
-```sh
-umask 077
-dc --profile tools config --format json > /tmp/admin-release.json
-python3 deploy/scripts/verify-release.py \
-  /etc/amocrm-admin/release.json /tmp/admin-release.json
-rm /tmp/admin-release.json
+Передайте конфигурацию напрямую проверяющему скрипту. Она содержит
+секреты, поэтому не сохраняйте вывод Compose в файл или журнал.
+
+```bash
+set -o pipefail
+dc --profile tools config --format json |
+  python3 deploy/scripts/verify-release.py /etc/amocrm-admin/release.json /dev/stdin
 ```
 
-Resolved Compose содержит секреты. Не сохраняйте его в отчёт или Git.
 Verifier сверяет локальные image metadata и выбор компонентов. Он не
 подтверждает происхождение бинаря или поведение. У Admin API нет
 `--version`. После проверки нужны сценарии acceptance из плана A08.
@@ -210,18 +221,23 @@ dc --profile tools run --rm admin-cli employee grant-pipeline-report-delete \
 dc run --rm migrate up
 ```
 
-Минимальная совместимая версия Admin API для отката имеет revision
-`495cead`, A07. Сохраните схему 000011, identities, grants, receipts и
-history. Не выполняйте `000011 down`. Pre-A07 binary игнорирует
-`technical_access=false` и запрещён после появления manager-only identity.
+Для отката интерфейса сохраните текущий API. При наличии тестовых
+партнёров запрещено запускать API без изоляции тестовых записей,
+даже если третий домен временно отключён. Изоляция появилась в
+`061a748` с миграцией `000029`. Её down-миграция запрещена при
+наличии тестовых партнёров. См. [условия кабинета](partner-portal.md).
 
-Для отката UI оставьте текущий API. Для отката API остановите приём
-новых manager команд, дождитесь завершения текущих intent сверок либо
-остановите текущий процесс. Запустите A07 с полной сохранённой схемой
-миграций и совместимым intent protocol. Локальная проверка
-current → A07 → current с сохранением данных остаётся обязательной
-приёмкой A08. Пока она не принята, безопасная альтернатива сохраняет
-текущий API и закрывает manager ingress операторским правилом доступа.
+A07 (`495cead`) задаёт историческую границу для manager-only identity.
+Более ранние версии игнорируют `technical_access=false`. Не выполняйте
+`000011 down`. Проверка манифеста сама по себе не подтверждает
+совместимость A07 с текущими данными и схемой.
+
+Перед откатом API проверьте на изолированной копии цикл перехода
+на выбранную версию и обратно с сохранением данных, прав, сессий
+и незавершённых команд. Без подтверждения совместимости сохраните
+текущий API и ограничьте доступ к затронутому кабинету на входе.
+Перед сменой версии остановите приём новых команд и дождитесь
+завершения текущих сверок.
 
 Не удаляйте identities и историю и не меняйте `technical_access` для
 облегчения отката. После возврата текущего API проверьте восстановление
