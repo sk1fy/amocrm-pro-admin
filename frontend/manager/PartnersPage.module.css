@@ -280,3 +280,8 @@
     padding: 12px;
   }
 }
+.directory td.demo {
+  text-align: left;
+  font-size: 14px;
+  color: var(--color-muted);
+}

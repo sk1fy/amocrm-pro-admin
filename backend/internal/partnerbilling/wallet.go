@@ -38,6 +38,9 @@ func scopeRequest(p partners.Partner, action string) managerplatform.PartnerRequ
 }
 
 func (s *Service) Scope(ctx context.Context, p partners.Partner) (managerplatform.PartnerScope, error) {
+	if p.CabinetType == partners.Demo {
+		return managerplatform.PartnerScope{}, partners.ErrDemo
+	}
 	if err := s.ready(ctx, p.ID); err != nil {
 		return managerplatform.PartnerScope{}, err
 	}
@@ -53,6 +56,9 @@ func (s *Service) Scope(ctx context.Context, p partners.Partner) (managerplatfor
 }
 
 func (s *Service) Trial(ctx context.Context, p partners.Partner, episode, key uuid.UUID) error {
+	if p.CabinetType == partners.Demo {
+		return partners.ErrDemo
+	}
 	if episode == uuid.Nil {
 		return partners.ErrInvalid
 	}
@@ -81,7 +87,7 @@ const walletSQL = `SELECT jsonb_build_object(
  'operations',coalesce((SELECT jsonb_agg(jsonb_build_object('title',CASE WHEN order_id IS NULL THEN 'Начисление бонусов' ELSE 'Скидка бонусами' END,
  'amount',amount,'detail',detail,'actor',actor,'created_at',created_at) ORDER BY created_at DESC)
  FROM partner_bonuses WHERE partner_id=$1),'[]')
- ) FROM partners WHERE id=$1`
+ ) FROM partners WHERE id=$1 AND NOT is_demo`
 
 type Wallet struct {
 	managerplatform.PromoResult
@@ -119,7 +125,7 @@ func (s *Service) Promo(ctx context.Context, id uuid.UUID, action, code string, 
 	var pending bool
 	err := s.pool.QueryRow(dbctx, `SELECT name,plan_revision,CASE WHEN enabled THEN greatest(trial_until,paid_pro_until) END,
   ARRAY(SELECT '+'||phone FROM partner_phones WHERE partner_id=$1 ORDER BY phone),plan_synced_at IS NULL
-  FROM partners WHERE id=$1`, id).Scan(&in.PartnerName, &in.Revision, &in.Until, &in.Phones, &pending)
+  FROM partners WHERE id=$1 AND NOT is_demo`, id).Scan(&in.PartnerName, &in.Revision, &in.Until, &in.Phones, &pending)
 	cancel()
 	if err != nil {
 		return managerplatform.PromoResult{}, err
@@ -156,7 +162,7 @@ func (s *Service) ready(ctx context.Context, id uuid.UUID) error {
 		defer cancel()
 		var ids []uuid.UUID
 		err := s.pool.QueryRow(dbctx, `SELECT ARRAY(SELECT id FROM partners
-   WHERE phones_pending OR (id=$1 AND plan_synced_at IS NULL)
+   WHERE NOT is_demo AND (phones_pending OR (id=$1 AND plan_synced_at IS NULL))
    ORDER BY plan_revision LIMIT 8)`, id).Scan(&ids)
 		return ids, err
 	}
@@ -187,7 +193,7 @@ func (s *Service) Reconcile(ctx context.Context, log *slog.Logger, directory *pa
 		case <-ticker.C:
 			dbctx, cancel := context.WithTimeout(ctx, s.timeout)
 			var ids []uuid.UUID
-			err := s.pool.QueryRow(dbctx, `SELECT ARRAY(SELECT id FROM partners WHERE plan_synced_at IS NULL ORDER BY plan_revision LIMIT 100)`).Scan(&ids)
+			err := s.pool.QueryRow(dbctx, `SELECT ARRAY(SELECT id FROM partners WHERE NOT is_demo AND plan_synced_at IS NULL ORDER BY plan_revision LIMIT 100)`).Scan(&ids)
 			cancel()
 			if err != nil {
 				log.Warn("partner plan queue unavailable")
@@ -218,6 +224,9 @@ func (s *Service) active(ctx context.Context, id uuid.UUID) (bool, error) {
 }
 
 func (s *Service) Subscription(ctx context.Context, p partners.Partner, episode, key uuid.UUID) error {
+	if p.CabinetType == partners.Demo {
+		return partners.ErrDemo
+	}
 	if !p.Pro || episode == uuid.Nil {
 		return partners.ErrInvalid
 	}

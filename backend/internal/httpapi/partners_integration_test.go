@@ -113,7 +113,7 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	call(managers, routes.ManagerPartnerCreate, manager, input, key, 403, crossOrigin)
 	call(managers, routes.ManagerPartnerCreate, manager, input, "", 400)
 	decodeBody(t, call(managers, routes.ManagerPartnerCreate, manager, input, key, 200), &partner)
-	if partner.ID == uuid.Nil || !partner.Enabled || partner.LastLoginAt != nil || len(partner.Phones) != 2 || partner.Phones[0] != "70000000001" {
+	if partner.CabinetType != partners.Simple || partner.ID == uuid.Nil || !partner.Enabled || partner.LastLoginAt != nil || len(partner.Phones) != 2 || partner.Phones[0] != "70000000001" {
 		t.Fatal("incorrect partner creation")
 	}
 	call(managers, routes.ManagerPartnerCreate, manager, input, key, 200)
@@ -159,7 +159,7 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 		t.Fatal("partner origin not from configured environment")
 	}
 	decodeBody(t, detail, &partner)
-	if partner.LastLoginAt == nil || partner.TrialUntil == nil || !partner.Pro {
+	if partner.CabinetType != partners.TrialPro || partner.LastLoginAt == nil || partner.TrialUntil == nil || !partner.Pro {
 		t.Fatal("missing login or trial")
 	}
 	key = uuid.NewString()
@@ -194,6 +194,9 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 		t.Fatal("incorrect wallet after replay")
 	}
 
+	if !strings.Contains(call(portal, routes.PartnerMe, session, "", "", 200).Body.String(), `"cabinet_type":"pro"`) {
+		t.Fatal("paid cabinet missing")
+	}
 	// A mixed checkout reserves the discount only after the link has been issued.
 	paidUntil := *me.Until
 	mixed := `{"price_rub":20000,"method":"invoice","bonus":3000}`
@@ -260,4 +263,34 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	}
 	call(managers, routes.ManagerPartnerWallet, manager, "", "", 404)
 	call(managers, routes.ManagerPartnerDetail, manager, "", "", 404)
+
+	// A demo has an actual login but no commercial profile or Platform access.
+	createDemo := `{"name":"Practice","enabled":true,"demo":true,"password":"` + password + `"}`
+	demoKey := uuid.NewString()
+	decodeBody(t, call(managers, routes.ManagerPartnerCreate, manager, createDemo, demoKey, 200), &partner)
+	if partner.CabinetType != partners.Demo || len(partner.Phones) != 1 || !strings.HasPrefix(partner.Phones[0], "7000") {
+		t.Fatal("demo identity")
+	}
+	call(managers, routes.ManagerPartnerCreate, manager, createDemo, demoKey, 200)
+	call(managers, routes.ManagerPartnerUpdate, manager, input, uuid.NewString(), 403)
+	call(managers, routes.ManagerPartnerDetail, manager, "", "", 200)
+	for _, route := range []routes.Route{routes.ManagerPartnerTrial, routes.ManagerPartnerWallet, routes.ManagerPartnerBonus, routes.ManagerPartnerReview, routes.ManagerPartnerPayment, routes.ManagerPartnerReminder, routes.ManagerPartnerLegal} {
+		call(managers, route, manager, "{}", uuid.NewString(), 403)
+	}
+	demoLogin := `{"phone":"` + partner.Phones[0] + `","password":"` + password + `"}`
+	demoCookie := cookie(call(portal, routes.PartnerLogin, nil, demoLogin, uuid.NewString(), 200), partners.CookieName)
+	rec := call(portal, routes.PartnerMe, demoCookie, "", "", 200)
+	if !strings.Contains(rec.Body.String(), `"cabinet_type":"test"`) || !strings.Contains(rec.Body.String(), `"trial_available":false`) {
+		t.Fatal("unexpected test profile")
+	}
+	for _, route := range []routes.Route{routes.PartnerScope, routes.PartnerWallet, routes.PartnerOrder, routes.PartnerPromo, routes.PartnerTrial, routes.PartnerSubscription, routes.PartnerAccounting, routes.PartnerRequest, routes.PartnerCancel, routes.PartnerProTrial} {
+		call(portal, route, demoCookie, "{}", uuid.NewString(), 403)
+	}
+	var clean bool
+	err := pool.QueryRow(ctx, `SELECT NOT phones_pending AND plan_synced_at IS NULL AND NOT trial_used AND NOT EXISTS(SELECT FROM partner_orders WHERE partner_id=$1) AND NOT EXISTS(SELECT FROM partner_bonuses WHERE partner_id=$1) FROM partners WHERE id=$1`, partner.ID).Scan(&clean)
+	if err != nil || !clean {
+		t.Fatalf("demo not isolated: %v", err)
+	}
+	call(portal, routes.PartnerLogout, demoCookie, "{}", uuid.NewString(), 200)
+	call(managers, routes.ManagerPartnerArchive, manager, "{}", uuid.NewString(), 200)
 }

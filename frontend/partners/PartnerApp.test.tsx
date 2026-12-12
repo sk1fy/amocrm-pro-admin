@@ -314,3 +314,45 @@ it('keeps an open PRO invoice in place of a second checkout', async () => {
   expect(screen.getByRole('link', { name: 'Заказ PRO в обработке' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Подключить PRO/ })).not.toBeInTheDocument()
 })
+
+it('keeps demo orders, trial and promo changes entirely within the tab', async () => {
+  const calls: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      calls.push(url)
+      if (!url.endsWith('/me')) throw new Error('unexpected live API')
+      return Response.json({
+        id: 'practice',
+        cabinet_type: 'test',
+        name: 'Учебный',
+        pro: false,
+        trial_available: false,
+        phones: ['70000000001'],
+        inn: '0000000000',
+      })
+    }),
+  )
+  const view = render(<PartnerApp />)
+  await screen.findByText('demo-stroy')
+  expect(screen.getByText(/Клиенты и оплаты вымышлены/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Условия PRO' }))
+  fireEvent.click(screen.getByText('Попробовать 14 дней'))
+  await screen.findByRole('button', { name: /Продлить PRO/ })
+  fireEvent.click(screen.getByRole('link', { name: /^Промокоды/ }))
+  fireEvent.change(screen.getByLabelText('Новый промокод'), { target: { value: 'LOCAL' } })
+  fireEvent.click(screen.getByText('Создать'))
+  await screen.findByText('LOCAL')
+  fireEvent.click(screen.getByRole('link', { name: /^Мои виджеты/ }))
+  fireEvent.click(screen.getAllByRole('button', { name: 'Оплатить' })[0])
+  fireEvent.click(screen.getByText('Имитировать оплату'))
+  await screen.findByText('Тестовая оплата выполнена. Деньги не списаны.')
+  expect(sessionStorage.getItem('partners.order.practice')).toBeNull()
+  view.unmount()
+  history.replaceState(null, '/', '/?section=promos')
+  render(<PartnerApp />)
+  await screen.findByText('CRM-DEMO')
+  expect(screen.queryByText('LOCAL')).toBeNull()
+  expect(screen.getByLabelText('Новый промокод')).toBeDisabled()
+  expect(new Set(calls)).toEqual(new Set(['/api/v1/partners/me']))
+})

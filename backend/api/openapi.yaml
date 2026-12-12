@@ -79,6 +79,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerScope'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/wallet:
     get:
@@ -90,6 +91,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerWallet'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/subscription:
     post:
@@ -110,6 +112,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/trial:
     post:
@@ -130,6 +133,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/pro-trial:
     post:
@@ -145,6 +149,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/accounting:
     post:
@@ -165,6 +170,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/promo:
     post:
@@ -185,6 +191,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/request:
     post:
@@ -205,6 +212,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/order:
     post:
@@ -225,6 +233,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/cancel:
     post:
@@ -245,6 +254,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/managers/partners:
     get:
@@ -303,6 +313,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/managers/partners/{id}/archive:
     post:
@@ -347,6 +358,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerRecord'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/managers/partners/pending:
     get:
@@ -409,6 +421,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerRecord'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/managers/partners/{id}/trial:
     post:
@@ -431,6 +444,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerRecord'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/managers/partners/{id}/wallet:
     get:
@@ -445,6 +459,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerWallet'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/managers/partners/{id}/bonus:
     post:
@@ -467,6 +482,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/managers/partners/{id}/review:
     post:
@@ -489,6 +505,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/managers/partners/{id}/payment:
     post:
@@ -511,6 +528,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/managers/staff:
     get:
@@ -5603,11 +5621,16 @@ components:
       required: [ok]
       properties:
         ok: {type: boolean}
+    PartnerCabinetType:
+      type: string
+      enum: [simple, test, trial_pro, pro]
+      description: Test is an isolated simulation. Only trial_pro and pro grant real PRO access.
     PartnerProfile:
       type: object
       additionalProperties: false
-      required: [id, name, phones, pro, inn, trial_available, pro_until, accounting_email]
+      required: [cabinet_type, id, name, phones, pro, inn, trial_available, pro_until, accounting_email]
       properties:
+        cabinet_type: {$ref: '#/components/schemas/PartnerCabinetType'}
         id: {type: string, format: uuid}
         name: {type: string}
         phones: {type: array, minItems: 1, maxItems: 4, items: {type: string}}
@@ -5698,8 +5721,9 @@ components:
     PartnerRecord:
       type: object
       additionalProperties: false
-      required: [id, name, contact, email, inn, accounting_email, enabled, phones, pro, trial_used, trial_until, paid_pro_until, last_login_at, created_at]
+      required: [cabinet_type, id, name, contact, email, inn, accounting_email, enabled, phones, pro, trial_used, trial_until, paid_pro_until, last_login_at, created_at]
       properties:
+        cabinet_type: {$ref: '#/components/schemas/PartnerCabinetType'}
         version: {type: integer}
         credential_by: {type: string}
         credential_at: {type: string, format: date-time, nullable: true}
@@ -5888,8 +5912,22 @@ components:
     ManagerPartnerCreateInput:
       type: object
       additionalProperties: false
-      required: [name, contact, phones, email, inn, enabled, password]
+      required: [name, enabled, password]
+      oneOf:
+        - required: [contact, phones, email, inn]
+          properties:
+            demo: {type: boolean, enum: [false]}
+        - required: [demo]
+          properties:
+            demo: {type: boolean, enum: [true]}
+          not:
+            anyOf:
+              - required: [contact]
+              - required: [phones]
+              - required: [email]
+              - required: [inn]
       properties:
+        demo: {type: boolean, description: Generate a synthetic login and isolate all business data.}
         name: {type: string}
         contact: {type: string}
         phones: {type: array, minItems: 1, maxItems: 4, items: {type: string}}

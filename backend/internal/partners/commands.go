@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -85,9 +86,32 @@ func (s *Service) apply(ctx context.Context, key string, c command, password str
 	return p, nil
 }
 
+// Synthesize reserved identifiers from the command key so a retry uses
+// the same login without storing a plaintext credential in a receipt.
+func demoIdentity(actor uuid.UUID, key string, input Input) Input {
+	digest := sha256.Sum256([]byte(actor.String() + "/" + key))
+	input.Phones = []string{fmt.Sprintf("7000%07d", binary.BigEndian.Uint32(digest[:4])%10000000)}
+	input.Email = input.Phones[0] + "@example.invalid"
+	input.Contact = "Тестовая запись"
+	prefix := fmt.Sprintf("00%07d", 1+binary.BigEndian.Uint32(digest[4:8])%9999999)
+	for digit := '0'; digit <= '9'; digit++ {
+		input.INN = prefix + string(digit)
+		if validINN(input.INN) {
+			break
+		}
+	}
+	return input
+}
+
 func (s *Service) Save(ctx context.Context, actorID, id uuid.UUID, input Input, key string) (Partner, error) {
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
+	if input.Demo {
+		if id != uuid.Nil || len(input.Phones) > 0 || input.Email != "" || input.Contact != "" || input.INN != "" {
+			return Partner{}, ErrInvalid
+		}
+		input = demoIdentity(actorID, key, input)
+	}
 	in, err := input.normalized(id == uuid.Nil)
 	if err != nil {
 		return Partner{}, err
@@ -110,15 +134,17 @@ func (s *Service) Save(ctx context.Context, actorID, id uuid.UUID, input Input, 
 	}
 	return s.apply(ctx, key, c, password, func(tx pgx.Tx) (uuid.UUID, error) {
 		if id == uuid.Nil {
-			err := tx.QueryRow(ctx, `INSERT INTO partners(name,contact,email,inn,enabled,password_hash,credential_at,credential_by)
-                VALUES ($1,$2,$3,$4,$5,$6,clock_timestamp(),coalesce((SELECT name FROM employees WHERE id=$7),'')) RETURNING id`, in.Name, in.Contact, in.Email, in.INN, in.Enabled, hash, actorID).Scan(&id)
+			err := tx.QueryRow(ctx, `INSERT INTO partners(name,contact,email,inn,enabled,password_hash,credential_at,credential_by,is_demo)
+                VALUES ($1,$2,$3,$4,$5,$6,clock_timestamp(),coalesce((SELECT name FROM employees WHERE id=$7),''),$8) RETURNING id`, in.Name, in.Contact, in.Email, in.INN, in.Enabled, hash, actorID, in.Demo).Scan(&id)
 			if err != nil {
 				return uuid.Nil, err
 			}
 		} else {
 			var oldLogin string
 			var version int64
-			err := tx.QueryRow(ctx, `SELECT profile_version FROM partners WHERE id=$1 AND archived_at IS NULL FOR UPDATE`, id).Scan(&version)
+			var demo bool
+			var email, inn string
+			err := tx.QueryRow(ctx, `SELECT profile_version,is_demo,email,inn FROM partners WHERE id=$1 AND archived_at IS NULL FOR UPDATE`, id).Scan(&version, &demo, &email, &inn)
 			if errors.Is(err, pgx.ErrNoRows) {
 				return uuid.Nil, ErrNotFound
 			}
@@ -134,6 +160,9 @@ func (s *Service) Save(ctx context.Context, actorID, id uuid.UUID, input Input, 
 			}
 			if err != nil {
 				return uuid.Nil, err
+			}
+			if demo && (email != in.Email || inn != in.INN || len(in.Phones) != 1 || oldLogin != in.Phones[0]) {
+				return uuid.Nil, ErrDemo
 			}
 			_, err = tx.Exec(ctx, `UPDATE partners SET name=$2,contact=$3,email=$4,inn=$5,enabled=$6,
                 profile_version=profile_version+1,legal=CASE WHEN inn=$5 THEN legal END,
@@ -178,7 +207,7 @@ func (s *Service) Trial(ctx context.Context, actorID, id uuid.UUID, days int, ke
 	return s.apply(ctx, key, c, "", func(tx pgx.Tx) (uuid.UUID, error) {
 		tag, err := tx.Exec(ctx, `UPDATE partners SET trial_used=trial_used OR $2::int>0,
             trial_until=CASE WHEN $2=0 THEN NULL ELSE GREATEST(trial_until,now()) + make_interval(days=>$2) END
-            WHERE id=$1 AND archived_at IS NULL AND (NOT $3 OR (enabled AND NOT trial_used AND GREATEST(trial_until,paid_pro_until,now())=now()))`, id, days, actorID == uuid.Nil)
+            WHERE id=$1 AND archived_at IS NULL AND NOT is_demo AND (NOT $3 OR (enabled AND NOT trial_used AND GREATEST(trial_until,paid_pro_until,now())=now()))`, id, days, actorID == uuid.Nil)
 		if err != nil {
 			return uuid.Nil, err
 		}
@@ -201,7 +230,7 @@ func (s *Service) AccountingEmail(ctx context.Context, id uuid.UUID, email, key 
 	}
 	c := command{Actor: id, Target: id, Kind: "accounting_email", Email: email}
 	return s.apply(ctx, key, c, "", func(tx pgx.Tx) (uuid.UUID, error) {
-		tag, err := tx.Exec(ctx, `UPDATE partners SET accounting_email=$2 WHERE id=$1 AND enabled`, id, email)
+		tag, err := tx.Exec(ctx, `UPDATE partners SET accounting_email=$2 WHERE id=$1 AND enabled AND NOT is_demo`, id, email)
 		if err != nil {
 			return uuid.Nil, err
 		}

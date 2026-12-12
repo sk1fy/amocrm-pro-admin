@@ -87,6 +87,8 @@ try {
     const { origin, pathname } = new URL(route.request().url())
     if (origin !== 'https://fixture.example.invalid') return route.abort()
     if (pathname.startsWith('/api/')) {
+      if (me.cabinet_type === 'test' && pathname !== '/api/v1/partners/me')
+        errors.push('Live request in test mode ' + pathname)
       const payload = { me, scope, wallet }[pathname.split('/').pop()]
       if (!payload || route.request().method() !== 'GET') {
         errors.push(pathname)
@@ -191,6 +193,31 @@ try {
   await page.getByText('Пока нет виджетов, установленных с вашими номерами.').waitFor()
   assert.equal(await page.getByRole('dialog').count(), 0)
   assert.equal(await page.getByText('fixture-0').count(), 0)
+  me.id = 'practice'
+  me.cabinet_type = 'test'
+  me.trial_available = false
+  await page.setViewportSize({ width: 1600, height: 950 })
+  await page.reload()
+  await page.getByText('demo-stroy').waitFor()
+  assert.equal(await page.locator('tbody tr').count(), 7)
+  await page.screenshot({ path: 'test-results/partners/test-cabinet.png', fullPage: true })
+  await page.getByRole('button', { name: 'Оплатить', exact: true }).first().click()
+  await page.getByText('Имитировать оплату').click()
+  await page.getByText('Тестовая оплата выполнена. Деньги не списаны.').waitFor()
+  await page.getByRole('button', { name: 'Условия PRO' }).click()
+  await page.getByRole('button', { name: 'Попробовать 14 дней' }).click()
+  await page.getByRole('button', { name: /Продлить PRO/ }).waitFor()
+  await page.locator('nav a[href="?section=clients"]').click()
+  assert.equal(await page.locator('tbody tr').count(), 4)
+  await page.locator('nav a[href="?section=promos"]').click()
+  assert.equal(await page.locator('tbody tr').count(), 3)
+  await page.getByLabel('Новый промокод').fill('LOCAL')
+  await page.getByRole('button', { name: 'Создать' }).click()
+  await page.getByText('LOCAL', { exact: true }).waitFor()
+  await page.reload()
+  await page.getByText('CRM-DEMO').waitFor()
+  assert.equal(await page.getByText('LOCAL', { exact: true }).count(), 0)
+  assert.ok(await page.getByLabel('Новый промокод').isDisabled())
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

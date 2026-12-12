@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { resetApiSession } from '../src/api/client'
 import { ManagerApp } from './ManagerApp'
@@ -429,4 +429,43 @@ it('uses the configured portal in local builds and hides the link when disabled'
   )
   expect(await read('')).toBe('')
   expect(await read('javascript:alert(1)')).toBe('')
+})
+
+it('creates a test login without collecting a real INN, email or phone', async () => {
+  const fetcher = vi.fn(async (_path: RequestInfo | URL, init?: RequestInit) =>
+    Response.json(init?.method === 'POST' ? { ...partner, cabinet_type: 'test' } : overview),
+  )
+  vi.stubGlobal('fetch', fetcher)
+  page('section=partners&partner_id=new')
+  const dialog = within(screen.getByRole('dialog'))
+  fireEvent.change(dialog.getByLabelText('Тип кабинета'), { target: { value: 'test' } })
+  expect(dialog.queryByLabelText('Телефон — логин')).toBeNull()
+  expect(dialog.queryByLabelText('ИНН')).toBeNull()
+  fireEvent.change(dialog.getByLabelText('Название'), { target: { value: 'Практика' } })
+  fireEvent.click(dialog.getByText('Добавить партнёра'))
+  await waitFor(() => expect(fetcher.mock.calls.some(([, i]) => i?.method === 'POST')).toBe(true))
+  const post = fetcher.mock.calls.find(([, i]) => i?.method === 'POST')
+  expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+    name: 'Практика',
+    enabled: true,
+    demo: true,
+    password: expect.stringMatching(/^.{24}$/),
+  })
+})
+it('identifies the test profile separately and never reads a production wallet', async () => {
+  const demo = { ...partner, cabinet_type: 'test' }
+  const fetcher = vi.fn(async (path: string) =>
+    Response.json(
+      path.includes('/overview?')
+        ? { items: [{ ...summary, partner: demo, installations: null }], next_cursor: '' }
+        : demo,
+    ),
+  )
+  vi.stubGlobal('fetch', fetcher)
+  page('section=partners&partner_id=' + id)
+  await screen.findByText('Тестовый кабинет')
+  expect(screen.queryByText('Начислить')).toBeNull()
+  expect(screen.queryByText('Дать тестовый PRO')).toBeNull()
+  expect(screen.queryByText(/Ожидаем данные/)).toBeNull()
+  expect(fetcher.mock.calls.some(([url]) => url.endsWith('/wallet'))).toBe(false)
 })

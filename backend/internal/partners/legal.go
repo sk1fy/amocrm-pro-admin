@@ -64,6 +64,9 @@ func (s *Service) RefreshLegal(ctx context.Context, actorID, id uuid.UUID, key s
 		if err != nil {
 			return Partner{}, err
 		}
+		if profile.CabinetType == Demo {
+			return Partner{}, ErrDemo
+		}
 		legal, err = s.legal.find(ctx, profile.INN)
 		if err != nil {
 			return Partner{}, err

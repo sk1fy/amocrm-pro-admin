@@ -63,6 +63,9 @@ func (s *Service) quote(ctx context.Context, p partners.Partner, episode *uuid.U
 }
 
 func (s *Service) Execute(ctx context.Context, p partners.Partner, c Command) error {
+	if p.CabinetType == partners.Demo {
+		return partners.ErrDemo
+	}
 	body, err := json.Marshal(c)
 	if err != nil || c.Key == uuid.Nil || c.Actor == uuid.Nil {
 		return partners.ErrInvalid
@@ -137,7 +140,7 @@ func (s *Service) Execute(ctx context.Context, p partners.Partner, c Command) er
 
 func lockPartner(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
 	var locked uuid.UUID
-	err := tx.QueryRow(ctx, `SELECT id FROM partners WHERE id=$1 AND archived_at IS NULL FOR UPDATE`, id).Scan(&locked)
+	err := tx.QueryRow(ctx, `SELECT id FROM partners WHERE id=$1 AND archived_at IS NULL AND NOT is_demo FOR UPDATE`, id).Scan(&locked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return partners.ErrNotFound
 	}
@@ -277,12 +280,16 @@ func payment(ctx context.Context, tx pgx.Tx, partner uuid.UUID, c Command) (*uui
 // The order is a durable intent. On an uncertain outcome keep the hold;
 // a manager can repeat confirmation using the same Platform receipt.
 func (s *Service) fulfill(ctx context.Context, p partners.Partner, id uuid.UUID) error {
+	if p.CabinetType == partners.Demo {
+		return partners.ErrDemo
+	}
 	var episode *uuid.UUID
 	var price int
 	var approved bool
 	var status string
 	dbctx, cancel := context.WithTimeout(ctx, s.timeout)
 	err := s.pool.QueryRow(dbctx, `SELECT o.episode_id,o.price,o.status,coalesce(a.status='approved',false) FROM partner_orders o
+ JOIN partners owner ON owner.id=o.partner_id AND NOT owner.is_demo AND owner.archived_at IS NULL
  LEFT JOIN partner_approvals a ON a.partner_id=o.partner_id AND a.episode_id=o.episode_id
  WHERE o.partner_id=$1 AND o.id=$2`, p.ID, id).Scan(&episode, &price, &status, &approved)
 	cancel()
@@ -352,8 +359,10 @@ func (s *Service) recoverOrder(ctx context.Context, directory *partners.Service,
 	dbctx, cancel := context.WithTimeout(ctx, s.timeout)
 	var owner, order uuid.UUID
 	err := s.pool.QueryRow(dbctx, `WITH candidate AS (
-  SELECT id FROM partner_orders WHERE status='processing' AND updated_at<=now()-$1::interval
-  ORDER BY updated_at,id LIMIT 1 FOR UPDATE SKIP LOCKED
+  SELECT work.id FROM partner_orders work
+  JOIN partners owner ON owner.id=work.partner_id AND NOT owner.is_demo AND owner.archived_at IS NULL
+  WHERE work.status='processing' AND work.updated_at<=now()-$1::interval
+  ORDER BY work.updated_at,work.id LIMIT 1 FOR UPDATE OF work SKIP LOCKED
  )
  UPDATE partner_orders o SET updated_at=now() FROM candidate c WHERE o.id=c.id
  RETURNING o.partner_id,o.id`, minAge).Scan(&owner, &order)
