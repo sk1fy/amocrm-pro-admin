@@ -128,6 +128,53 @@ try {
       })
     }
   }
+  // Check the one-time trial and bonus preview without placing an order.
+  me.pro_until = null
+  me.trial_available = true
+  await page.clock.setFixedTime(new Date('2026-11-06T12:00:00Z'))
+  await page.goto('https://fixture.example.invalid/')
+  const drawer = page.getByRole('dialog', { name: 'PRO-кабинет', exact: true })
+  const help = page.getByRole('button', { name: 'Условия PRO' })
+  const buy = page.getByRole('button', { name: /Подключить PRO/ })
+  for (const [width, height] of [
+    [1768, 1264],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await help.click()
+    await drawer.getByRole('button', { name: 'Попробовать 14 дней' }).waitFor()
+    await page.evaluate(() => globalThis.document.fonts.ready)
+    const rect = await drawer.boundingBox()
+    assert.ok(rect && rect.x + rect.width === width && rect.height === height)
+    assert.ok(await drawer.evaluate((node) => node.scrollWidth <= node.clientWidth))
+    const action = drawer.getByRole('button', { name: /Подключить за/ })
+    const button = await action.boundingBox()
+    assert.ok(button && button.y + button.height <= height && button.x + button.width <= width)
+    await drawer.screenshot({ path: 'test-results/partners/' + width + '-pro.png' })
+    const benefits = drawer.getByRole('term')
+    assert.equal(await benefits.count(), 6)
+    for (const target of [benefits.last(), drawer.getByText('15 000 ₽', { exact: true })]) {
+      await target.scrollIntoViewIfNeeded({ timeout: 3000 })
+      assert.ok(
+        await target.evaluate((node) => {
+          const rect = node.getBoundingClientRect()
+          const hit = globalThis.document.elementFromPoint(
+            rect.x + rect.width / 2,
+            rect.y + rect.height / 2,
+          )
+          return node.contains(hit)
+        }),
+        'PRO content is clipped at ' + width,
+      )
+    }
+    await page.keyboard.press('Escape')
+    await drawer.waitFor({ state: 'hidden' })
+    assert.ok(await help.evaluate((node) => node.matches(':focus')))
+    await buy.click()
+    await drawer.getByRole('button', { name: 'Закрыть панель' }).click()
+    await drawer.waitFor({ state: 'hidden' })
+    assert.ok(await buy.evaluate((node) => node.matches(':focus')))
+  }
   // Another tab changed the session while a draft checkout was open.
   await page.locator('nav a[href="?section=widgets"]').click()
   await page.getByRole('button', { name: 'Оплатить', exact: true }).first().click()

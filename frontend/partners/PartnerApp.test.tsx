@@ -1,14 +1,31 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { PartnerApp } from './PartnerApp'
 import { safeUrl } from './ui'
 import type { Partner, Scope, Wallet } from './api'
 
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+})
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   history.replaceState(null, '', '/')
 })
-function api({ logged = true, pro = false, offline = false, promosUnavailable = false } = {}) {
+function api({
+  logged = true,
+  pro = false,
+  offline = false,
+  promosUnavailable = false,
+  proUntil = '',
+  balance = 0,
+  orders = [] as Wallet['orders'],
+} = {}) {
   const me: Partner = {
     id: 'test',
     name: 'Пример',
@@ -16,6 +33,7 @@ function api({ logged = true, pro = false, offline = false, promosUnavailable = 
     phones: ['70000000000'],
     pro,
     trial_available: !pro,
+    pro_until: proUntil || null,
     accounting_email: '',
   }
   const scope: Scope = {
@@ -56,11 +74,11 @@ function api({ logged = true, pro = false, offline = false, promosUnavailable = 
     ],
   }
   const wallet: Wallet = {
-    balance: 0,
+    balance,
     promos_unavailable: promosUnavailable,
     clients: [],
     promos: [],
-    orders: [],
+    orders,
     operations: [],
     requests: [],
   }
@@ -68,6 +86,11 @@ function api({ logged = true, pro = false, offline = false, promosUnavailable = 
     expect(url).toMatch(/^\/api\/v1\/partners\//)
     const path = url.split('/').pop()
     if (init.method === 'POST') {
+      if (path === 'pro-trial') {
+        me.pro = true
+        me.trial_available = false
+        me.pro_until = '2026-11-20T12:00:00Z'
+      }
       if (path === 'login') logged = true
       if (path === 'logout') logged = false
       return Response.json({ ok: true })
@@ -167,12 +190,6 @@ it('distinguishes unavailable promo records from an empty directory', async () =
 })
 
 it('recovers an uncertain checkout with the same key and payload after a reload', async () => {
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true
-  }
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false
-  }
   sessionStorage.clear()
   const mocked = api()
   const handle = mocked.getMockImplementation()!
@@ -212,4 +229,88 @@ it('filters published products by exact category and words in the description', 
   expect(screen.getByText('Статистика результатов')).toBeInTheDocument()
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'неизвестно' } })
   expect(screen.queryByText('Статистика результатов')).not.toBeInTheDocument()
+})
+
+it('opens the same PRO drawer from both controls and carries the preview into checkout', async () => {
+  vi.setSystemTime(new Date('2026-11-06T12:00:00Z'))
+  const request = api({ balance: 5000 })
+  render(<PartnerApp />)
+  await screen.findByText('Проверка')
+  fireEvent.click(screen.getByRole('button', { name: 'Условия PRO' }))
+  const drawer = within(screen.getByRole('dialog', { name: 'PRO-кабинет' }))
+  expect(drawer.getByText('Что даёт PRO')).toBeInTheDocument()
+  expect(drawer.getByText(/20\.11\.2026/)).toBeInTheDocument()
+  expect(drawer.getByText('06.11.2027')).toBeInTheDocument()
+  expect(drawer.getByText('15 000 ₽')).toBeInTheDocument()
+  fireEvent.click(drawer.getByRole('button', { name: 'Закрыть' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /Подключить PRO/ }))
+  const reopened = within(screen.getByRole('dialog', { name: 'PRO-кабинет' }))
+  fireEvent.click(reopened.getByRole('button', { name: /Подключить за 20\s000\s₽/ }))
+  const checkout = within(screen.getByRole('dialog', { name: 'PRO-кабинет на год' }))
+  expect(checkout.getByRole('spinbutton')).toHaveValue(5000)
+  expect(screen.getAllByRole('dialog')).toHaveLength(1)
+  expect(request.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0)
+  fireEvent.click(checkout.getByRole('button', { name: /Запросить оплату · 15\s000\s₽/ }))
+  await screen.findByText(/Заказ принят/)
+  const orders = request.mock.calls.filter(([url]) => url.endsWith('/order'))
+  expect(orders).toHaveLength(1)
+  expect(JSON.parse(String(orders[0][1].body))).toEqual({
+    price_rub: 20000,
+    method: 'invoice',
+    bonus: 5000,
+  })
+})
+
+it('starts the one-time PRO trial only after the explicit trial action', async () => {
+  vi.setSystemTime(new Date('2026-11-06T12:00:00Z'))
+  const request = api()
+  render(<PartnerApp />)
+  await screen.findByText('Проверка')
+  fireEvent.click(screen.getByRole('button', { name: /Подключить PRO/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Попробовать 14 дней' }))
+  await screen.findByRole('button', { name: /Продлить PRO/ })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(
+    request.mock.calls.filter(([, init]) => init.method === 'POST').map(([url]) => url),
+  ).toEqual(['/api/v1/partners/pro-trial'])
+  fireEvent.click(screen.getByRole('button', { name: /Продлить PRO/ }))
+  const dialog = screen.getByRole('dialog', { name: 'PRO-кабинет' })
+  expect(dialog).toHaveTextContent('20.11.2027')
+  expect(within(dialog).queryByRole('button', { name: /Попробовать/ })).not.toBeInTheDocument()
+})
+
+it('renews from the active expiry and caps the bonus discount at the annual price', async () => {
+  vi.setSystemTime(new Date('2027-12-01T12:00:00Z'))
+  api({ pro: true, proUntil: '2028-02-29T12:00:00Z', balance: 25000 })
+  render(<PartnerApp />)
+  await screen.findByText('Проверка')
+  fireEvent.click(screen.getByRole('button', { name: /Продлить PRO/ }))
+  const dialog = screen.getByRole('dialog', { name: 'PRO-кабинет' })
+  expect(dialog).toHaveTextContent('28.02.2029')
+  expect(within(dialog).getByText('0 ₽')).toBeInTheDocument()
+  fireEvent.click(within(dialog).getByRole('button', { name: /Продлить за/ }))
+  expect(screen.getByRole('spinbutton')).toHaveValue(20000)
+  expect(screen.getByRole('button', { name: 'Оплатить бонусами' })).toBeInTheDocument()
+})
+
+it('keeps an open PRO invoice in place of a second checkout', async () => {
+  api({
+    orders: [
+      {
+        id: 'open',
+        created_at: '2026-11-02',
+        expires_at: null,
+        title: 'PRO',
+        amount: 20000,
+        bonus: 0,
+        method: 'invoice',
+        status: 'pending',
+      },
+    ],
+  })
+  render(<PartnerApp />)
+  await screen.findByText('Проверка')
+  expect(screen.getByRole('link', { name: 'Заказ PRO в обработке' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Подключить PRO/ })).not.toBeInTheDocument()
 })
