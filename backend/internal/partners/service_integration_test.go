@@ -83,7 +83,7 @@ func TestPartnerSessions(t *testing.T) {
 	}
 	login := func() string {
 		t.Helper()
-		user, c, err := s.Login(ctx, in.Phones[0], in.Password, "127.0.0.1")
+		user, c, err := s.Login(ctx, in.Phones[0], in.Password, "127.0.0.1", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -101,15 +101,15 @@ func TestPartnerSessions(t *testing.T) {
 			t.Fatalf("session still valid %v", err)
 		}
 	}
-	if _, _, err := s.Login(ctx, in.Phones[1], in.Password, "127.0.0.1"); !errors.Is(err, ErrUnauthenticated) {
+	if _, _, err := s.Login(ctx, in.Phones[1], in.Password, "127.0.0.1", nil); !errors.Is(err, ErrUnauthenticated) {
 		t.Fatalf("secondary login %v", err)
 	}
 	for range 5 {
-		if _, _, err := s.Login(ctx, in.Phones[0], uuid.NewString(), "127.0.0.1"); !errors.Is(err, ErrUnauthenticated) {
+		if _, _, err := s.Login(ctx, in.Phones[0], uuid.NewString(), "127.0.0.1", nil); !errors.Is(err, ErrUnauthenticated) {
 			t.Fatalf("bad password %v", err)
 		}
 	}
-	if _, _, err := s.Login(ctx, "80000000001", in.Password, "127.0.0.2"); !errors.Is(err, ErrRateLimited) {
+	if _, _, err := s.Login(ctx, "80000000001", in.Password, "127.0.0.2", nil); !errors.Is(err, ErrRateLimited) {
 		t.Fatalf("missing pause %v", err)
 	}
 	if _, err := s.pool.Exec(ctx, `UPDATE partner_login_failures SET expires_at=now()`); err != nil {
@@ -148,7 +148,7 @@ func TestPartnerSessions(t *testing.T) {
 		t.Fatal(err)
 	}
 	revoked(d)
-	if _, _, err := s.Login(ctx, in.Phones[0], password, "127.0.0.1"); !errors.Is(err, ErrUnauthenticated) {
+	if _, _, err := s.Login(ctx, in.Phones[0], password, "127.0.0.1", nil); !errors.Is(err, ErrUnauthenticated) {
 		t.Fatalf("disabled %v", err)
 	}
 }
@@ -215,5 +215,87 @@ func TestPartnerTrial(t *testing.T) {
 	updated, err := s.AccountingEmail(ctx, p.ID, email, uuid.NewString())
 	if err != nil || updated.AccountingEmail != email || updated.Email != in.Email {
 		t.Fatalf("accounting email %v", err)
+	}
+}
+
+func TestPartnerActivityDeadlines(t *testing.T) {
+	s, actor, in := setup(t)
+	ctx := t.Context()
+	p, err := s.Save(ctx, actor, uuid.Nil, in, uuid.NewString())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, remember := range []bool{false, true} {
+		ttl := 8 * time.Hour
+		if remember {
+			ttl = 30 * time.Hour
+		}
+		_, c, err := s.Login(ctx, in.Phones[0], in.Password, "127.0.0.1", &remember)
+		if err != nil {
+			t.Fatal(err)
+		}
+		digest, err := auth.HashToken(c.Value)
+		if err != nil {
+			t.Fatal(err)
+		}
+		deadline := func(shift time.Duration) time.Time {
+			t.Helper()
+			var until time.Time
+			if shift != 0 {
+				if _, err := s.pool.Exec(ctx, `UPDATE partner_sessions SET expires_at=expires_at-$2::interval WHERE token_hash=$1`, digest, shift); err != nil {
+					t.Fatal(err)
+				}
+			}
+			err := s.pool.QueryRow(ctx, `SELECT expires_at FROM partner_sessions WHERE token_hash=$1`, digest).Scan(&until)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return until
+		}
+		checkTTL := func(remaining time.Duration) {
+			t.Helper()
+			if remaining > ttl+time.Second || remaining < ttl-5*time.Second {
+				t.Fatalf("unexpected session duration %v, want %v", remaining, ttl)
+			}
+		}
+		checkTTL(time.Until(deadline(0)))
+		before := deadline(ttl - time.Hour)
+		if current, err := s.Lookup(ctx, c.Value); err != nil || !current.TracksActivity || current.ID != p.ID {
+			t.Fatal("session not found")
+		}
+		if !deadline(0).Equal(before) {
+			t.Fatal("read extended partner session")
+		}
+		renewed, err := s.Activity(ctx, c.Value)
+		if err != nil || (renewed != nil) != remember {
+			t.Fatalf("activity cookie mismatch: %v", err)
+		}
+		if remember && (renewed.Value != c.Value || renewed.MaxAge != 30*3600) {
+			t.Fatal("remembered lifetime")
+		}
+		after := deadline(0)
+		checkTTL(time.Until(after))
+		if _, err := s.Activity(ctx, c.Value); err != nil || !deadline(0).Equal(after) {
+			t.Fatal("activity not throttled")
+		}
+		deadline(ttl + time.Second)
+		if _, err := s.Activity(ctx, c.Value); !errors.Is(err, ErrUnauthenticated) {
+			t.Fatal("activity revived an expired session")
+		}
+		if _, err := s.Lookup(ctx, c.Value); !errors.Is(err, ErrUnauthenticated) {
+			t.Fatal("expired session accepted")
+		}
+	}
+	remember := true
+	_, c, err := s.Login(ctx, in.Phones[0], in.Password, "127.0.0.1", &remember)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Password = uuid.NewString()
+	if _, err := s.Save(ctx, actor, p.ID, in, uuid.NewString()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Activity(ctx, c.Value); !errors.Is(err, ErrUnauthenticated) {
+		t.Fatal("activity revived a revoked session")
 	}
 }

@@ -1,4 +1,5 @@
 export type Partner = {
+  tracks_activity?: boolean
   cabinet_type?: 'simple' | 'test' | 'trial_pro' | 'pro'
   id: string
   name: string
@@ -103,7 +104,7 @@ export type Wallet = {
   }[]
 }
 type Commands = {
-  login: { phone: string; password: string }
+  login: { phone: string; password: string; remember_device: boolean }
   logout: object
   subscription: { episode_id: string }
   trial: { episode_id: string }
@@ -145,6 +146,17 @@ async function request(path: string, init?: RequestInit) {
   }
   return response
 }
+export async function recordPartnerActivity(signal: AbortSignal): Promise<void> {
+  await request('activity', {
+    method: 'POST',
+    signal,
+    headers: {
+      'X-Requested-With': 'admin-ui',
+      'Idempotency-Key': crypto.randomUUID(),
+    },
+  })
+}
+
 export async function read<T extends 'me' | 'scope' | 'wallet'>(
   path: T,
   signal: AbortSignal,

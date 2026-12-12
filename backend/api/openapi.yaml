@@ -39,9 +39,16 @@ paths:
       responses:
         '200':
           description: Successful operation.
+          headers:
+            Set-Cookie:
+              description: Session cookie for a browser session or persistent cookie for a remembered device.
+              schema: {type: string}
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/logout:
     post:
@@ -57,6 +64,31 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        default: {$ref: '#/components/responses/InternalError'}
+  /api/v1/partners/activity:
+    post:
+      operationId: partnerActivity
+      description: >-
+        Send only for a deliberate action in a visible tab. Renewals are limited
+        to once per minute. Requires a session with tracks_activity set to true.
+      security: [{partnerSession: []}]
+      parameters:
+        - {$ref: '#/components/parameters/RequestedWith'}
+        - {$ref: '#/components/parameters/ManagerIdempotencyKey'}
+        - {$ref: '#/components/parameters/PartnerOrigin'}
+      responses:
+        '200':
+          description: Extend a valid partner session after user activity. Only remembered devices receive a refreshed cookie.
+          headers:
+            Set-Cookie:
+              description: Refreshed cookie for a remembered device only.
+              schema: {type: string}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PartnerOK'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/me:
     get:
@@ -5628,8 +5660,9 @@ components:
     PartnerProfile:
       type: object
       additionalProperties: false
-      required: [cabinet_type, id, name, phones, pro, inn, trial_available, pro_until, accounting_email]
+      required: [cabinet_type, id, name, phones, pro, inn, trial_available, pro_until, accounting_email, tracks_activity]
       properties:
+        tracks_activity: {type: boolean}
         cabinet_type: {$ref: '#/components/schemas/PartnerCabinetType'}
         id: {type: string, format: uuid}
         name: {type: string}
@@ -5867,6 +5900,9 @@ components:
       additionalProperties: false
       required: [phone, password]
       properties:
+        remember_device:
+          type: boolean
+          description: Use a persistent cookie for 30 hours of inactivity. False selects a browser cookie and 8 hours. Omit for legacy clients.
         phone: {type: string}
         password: {type: string}
     PartnerTrialInput:

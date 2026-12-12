@@ -42,6 +42,23 @@ func TestMigratorLifecycle(t *testing.T) {
 	}
 
 	if _, err := pool.Exec(ctx, `
+        WITH partner AS (
+            INSERT INTO partners(name,contact,email,inn,enabled,password_hash)
+            VALUES('Fixture','Partner','partner@example.invalid','9900000017',true,'fixture')
+            RETURNING id
+        )
+        INSERT INTO partner_sessions(partner_id,token_hash,expires_at,remember_device)
+        SELECT id,decode(repeat('ac',32),'hex'),now()+interval '8 hours',false FROM partner`); err != nil {
+		t.Fatal(err)
+	}
+	if err := runner.Down(ctx); err == nil || !strings.Contains(err.Error(), "active partner sessions require migration 000030") {
+		t.Fatalf("rollback must preserve active partner sessions: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM partners WHERE email='partner@example.invalid'`); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := pool.Exec(ctx, `
 		WITH employee AS (
 			INSERT INTO employees(email, name, role)
 			VALUES('manager-migration@example.invalid','Fixture manager','viewer')

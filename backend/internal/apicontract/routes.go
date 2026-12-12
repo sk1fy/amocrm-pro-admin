@@ -13,6 +13,7 @@ var (
 	PartnerSubscription     = Route{Method: http.MethodPost, Path: "/api/v1/partners/subscription"}
 	PartnerLogin            = Route{Method: http.MethodPost, Path: "/api/v1/partners/login"}
 	PartnerLogout           = Route{Method: http.MethodPost, Path: "/api/v1/partners/logout"}
+	PartnerActivity         = Route{Method: http.MethodPost, Path: "/api/v1/partners/activity"}
 	PartnerMe               = Route{Method: http.MethodGet, Path: "/api/v1/partners/me"}
 	PartnerScope            = Route{Method: http.MethodGet, Path: "/api/v1/partners/scope"}
 	PartnerWallet           = Route{Method: http.MethodGet, Path: "/api/v1/partners/wallet"}
@@ -154,7 +155,7 @@ var (
 	Distribution      = Route{Method: http.MethodGet, Path: "/api/v1/connections/{backend}/{connection_id}/distribution"}
 	DistributionTrace = Route{Method: http.MethodGet, Path: "/api/v1/connections/{backend}/{connection_id}/distribution/trace"}
 	Routes            = []Route{
-		PartnerSubscription, PartnerLogin, PartnerLogout, PartnerMe, PartnerScope, PartnerWallet, PartnerTrial, PartnerProTrial, PartnerAccounting, PartnerPromo, PartnerRequest, PartnerOrder, PartnerCancel, ManagerPartnerOverview, ManagerPartnerPending, ManagerPartnerReminder, ManagerPartnerLegal, ManagerPartnerArchive, ManagerPartnerDirectory, ManagerPartnerCreate, ManagerPartnerDetail, ManagerPartnerUpdate, ManagerPartnerTrial, ManagerPartnerWallet, ManagerPartnerBonus, ManagerPartnerReview, ManagerPartnerPayment,
+		PartnerSubscription, PartnerLogin, PartnerLogout, PartnerActivity, PartnerMe, PartnerScope, PartnerWallet, PartnerTrial, PartnerProTrial, PartnerAccounting, PartnerPromo, PartnerRequest, PartnerOrder, PartnerCancel, ManagerPartnerOverview, ManagerPartnerPending, ManagerPartnerReminder, ManagerPartnerLegal, ManagerPartnerArchive, ManagerPartnerDirectory, ManagerPartnerCreate, ManagerPartnerDetail, ManagerPartnerUpdate, ManagerPartnerTrial, ManagerPartnerWallet, ManagerPartnerBonus, ManagerPartnerReview, ManagerPartnerPayment,
 		ManagerStaff, ManagerStaffCreate, ManagerStaffGrants, ManagerStaffMember, ManagerStaffUpdate, ManagerInvitationReissue, ManagerStaffSessionsRevoke, ManagerInvitationAccept, ManagerSecurityAudit,
 		ManagerLogin, ManagerActivity, ManagerLogout, ManagerMe, ManagerOperation, ManagerInstallations, ManagerReview, ManagerDealRetry,
 		ManagerFeed, ManagerAccountHistory,

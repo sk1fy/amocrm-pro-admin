@@ -73,13 +73,8 @@ func (h *api) managerLogin(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err)
 		return
 	}
-	var rememberDevice *bool
-	switch string(body.RememberDevice) {
-	case "":
-	case "true", "false":
-		remember := string(body.RememberDevice) == "true"
-		rememberDevice = &remember
-	default:
+	rememberDevice, valid := parseRememberDevice(body.RememberDevice)
+	if !valid {
 		httpx.WriteError(w, r, httpx.InvalidArgument("invalid request body"))
 		return
 	}

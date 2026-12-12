@@ -130,6 +130,20 @@ func (h *api) login(w http.ResponseWriter, r *http.Request) {
 	h.loginEmployee(w, r, body, nil)
 }
 
+// An omitted field identifies clients using the original session policy.
+// Explicit null and other non-booleans are invalid.
+func parseRememberDevice(raw json.RawMessage) (*bool, bool) {
+	switch string(raw) {
+	case "":
+		return nil, true
+	case "true", "false":
+		remember := string(raw) == "true"
+		return &remember, true
+	default:
+		return nil, false
+	}
+}
+
 func (h *api) loginEmployee(w http.ResponseWriter, r *http.Request, body loginRequest, rememberDevice *bool) {
 	email := auth.NormalizeEmail(body.Email)
 	// Login rejects longer addresses; the limiter key and the audit value

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"time"
 
@@ -28,7 +29,7 @@ func (s *Service) cookie(value string, maxAge int) *http.Cookie {
 	}
 }
 
-func (s *Service) Login(ctx context.Context, phone, password, ip string) (Partner, *http.Cookie, error) {
+func (s *Service) Login(ctx context.Context, phone, password, ip string, rememberDevice *bool) (Partner, *http.Cookie, error) {
 	phone = NormalizePhone(phone)
 	if !s.limiter.Allow(ip, phone) {
 		return Partner{}, nil, ErrRateLimited
@@ -94,12 +95,20 @@ func (s *Service) Login(ctx context.Context, phone, password, ip string) (Partne
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO partner_sessions(partner_id,token_hash,expires_at)
-            VALUES($1,$2,now()+$3::interval)`, id, digest, s.absoluteTTL); err != nil {
+		ttl := s.absoluteTTL
+		if rememberDevice != nil {
+			ttl = auth.ActivityIdleTTL(*rememberDevice)
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO partner_sessions(partner_id,token_hash,expires_at,remember_device)
+            VALUES($1,$2,clock_timestamp()+$3::interval,$4)`, id, digest, ttl, rememberDevice); err != nil {
 			return err
 		}
 		p, err = s.scanPartner(tx.QueryRow(ctx, partnerSelect+"WHERE p.id=$1", id))
-		cookie = s.cookie(plain, int(s.absoluteTTL/time.Second))
+		maxAge := int(ttl / time.Second)
+		if rememberDevice != nil && !*rememberDevice {
+			maxAge = 0
+		}
+		cookie = s.cookie(plain, maxAge)
 		return err
 	})
 	if err != nil {
@@ -118,10 +127,16 @@ func (s *Service) Lookup(ctx context.Context, token string) (Partner, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
-	p, err := s.scanPartner(s.pool.QueryRow(ctx, `WITH active AS (
-        UPDATE partner_sessions SET updated_at=now() WHERE token_hash=$1
+	// Only pre-upgrade sessions count background requests as activity.
+	p, err := s.scanPartner(s.pool.QueryRow(ctx, `WITH legacy AS (
+        UPDATE partner_sessions SET updated_at=now() WHERE token_hash=$1 AND remember_device IS NULL
         AND expires_at>now() AND updated_at>now()-$2::interval RETURNING partner_id
-    ) `+partnerSelect+`JOIN active ON active.partner_id=p.id WHERE p.enabled`, digest, s.idleTTL))
+    ), active AS (
+        SELECT partner_id,false AS tracks FROM legacy
+        UNION ALL
+        SELECT partner_id,true FROM partner_sessions WHERE token_hash=$1
+        AND remember_device IS NOT NULL AND expires_at>clock_timestamp()
+    ) `+partnerColumns+`,active.tracks FROM partners p JOIN active ON active.partner_id=p.id WHERE p.enabled`, digest, s.idleTTL))
 	if errors.Is(err, ErrNotFound) {
 		return Partner{}, ErrUnauthenticated
 	}
@@ -139,4 +154,55 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 		return fmt.Errorf("partner logout: %w", err)
 	}
 	return nil
+}
+
+// Activity refreshes the current session without issuing a new token.
+func (s *Service) Activity(ctx context.Context, token string) (*http.Cookie, error) {
+	digest, err := auth.HashToken(token)
+	if err != nil {
+		return nil, ErrUnauthenticated
+	}
+	ctx, cancel := context.WithTimeout(ctx, s.timeout)
+	defer cancel()
+	var cookie *http.Cookie
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		// Lock in the same order as password changes. Check the deadline
+		// after waiting for both locks so an expired session stays expired.
+		var owner uuid.UUID
+		if err := tx.QueryRow(ctx, `SELECT p.id FROM partners p
+            JOIN partner_sessions s ON s.partner_id=p.id
+            WHERE s.token_hash=$1 AND p.enabled AND p.archived_at IS NULL FOR SHARE OF p`, digest).Scan(&owner); err != nil {
+			return err
+		}
+		var remember bool
+		var expires, now time.Time
+		if err := tx.QueryRow(ctx, `SELECT remember_device,expires_at FROM partner_sessions
+            WHERE partner_id=$1 AND token_hash=$2 AND remember_device IS NOT NULL FOR UPDATE`, owner, digest).Scan(&remember, &expires); err != nil {
+			return err
+		}
+		if err := tx.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&now); err != nil {
+			return err
+		}
+		if !now.Before(expires) {
+			return ErrUnauthenticated
+		}
+		deadline := now.Add(auth.ActivityIdleTTL(remember))
+		if deadline.Sub(expires) >= time.Minute {
+			if _, err := tx.Exec(ctx, `UPDATE partner_sessions SET expires_at=$2 WHERE token_hash=$1`, digest, deadline); err != nil {
+				return err
+			}
+			expires = deadline
+		}
+		if remember {
+			cookie = s.cookie(token, int(math.Ceil(expires.Sub(now).Seconds())))
+		}
+		return nil
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrUnauthenticated
+	}
+	if err != nil {
+		return nil, fmt.Errorf("partner activity: %w", err)
+	}
+	return cookie, nil
 }

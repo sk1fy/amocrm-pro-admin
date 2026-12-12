@@ -109,7 +109,7 @@ func TestProfileArchive(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, session, err := s.Login(ctx, in.Phones[0], in.Password, "127.0.0.1")
+	_, session, err := s.Login(ctx, in.Phones[0], in.Password, "127.0.0.1", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -34,7 +34,7 @@ func withPartnerHost(deps Dependencies, other http.Handler) http.Handler {
 	h := partnerHandler{directory: deps.Partners, billing: deps.PartnerBilling, trustProxy: deps.TrustProxy}
 	router := chi.NewRouter()
 	router.Use(httpx.RequestID, metrics.HTTPMiddleware, httpx.Recover(deps.Logger), httpx.AccessLog(deps.Logger), auth.CSRF(deps.PartnerOrigin))
-	for _, route := range []routes.Route{routes.PartnerLogin, routes.PartnerLogout, routes.PartnerMe, routes.PartnerScope, routes.PartnerWallet, routes.PartnerTrial, routes.PartnerSubscription, routes.PartnerProTrial, routes.PartnerAccounting, routes.PartnerPromo, routes.PartnerRequest, routes.PartnerOrder, routes.PartnerCancel} {
+	for _, route := range []routes.Route{routes.PartnerLogin, routes.PartnerLogout, routes.PartnerActivity, routes.PartnerMe, routes.PartnerScope, routes.PartnerWallet, routes.PartnerTrial, routes.PartnerSubscription, routes.PartnerProTrial, routes.PartnerAccounting, routes.PartnerPromo, routes.PartnerRequest, routes.PartnerOrder, routes.PartnerCancel} {
 		router.MethodFunc(route.Method, route.Path, func(w http.ResponseWriter, r *http.Request) {
 			data, err := h.portal(w, r, route)
 			writePartnerResponse(w, r, data, err)
@@ -116,6 +116,7 @@ func profile(p partners.Partner) any {
 		until = p.TrialUntil
 	}
 	return struct {
+		TracksActivity  bool                 `json:"tracks_activity"`
 		CabinetType     partners.CabinetType `json:"cabinet_type"`
 		ID              uuid.UUID            `json:"id"`
 		Name            string               `json:"name"`
@@ -125,7 +126,7 @@ func profile(p partners.Partner) any {
 		Pro             bool                 `json:"pro"`
 		Until           *time.Time           `json:"pro_until"`
 		Trial           bool                 `json:"trial_available"`
-	}{p.CabinetType, p.ID, p.Name, p.Phones, p.INN, p.AccountingEmail, p.Pro, until, p.CabinetType == partners.Simple && !p.TrialUsed}
+	}{p.TracksActivity, p.CabinetType, p.ID, p.Name, p.Phones, p.INN, p.AccountingEmail, p.Pro, until, p.CabinetType == partners.Simple && !p.TrialUsed}
 }
 
 func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route routes.Route) (any, error) {
@@ -136,13 +137,18 @@ func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route rou
 	}
 	if route == routes.PartnerLogin {
 		var in struct {
-			Phone    string `json:"phone"`
-			Password string `json:"password"`
+			RememberDevice json.RawMessage `json:"remember_device"`
+			Phone          string          `json:"phone"`
+			Password       string          `json:"password"`
 		}
 		if decodeJSON(r, &in) != nil {
 			return nil, partners.ErrInvalid
 		}
-		_, cookie, err := h.directory.Login(ctx, in.Phone, in.Password, (&api{trustProxy: h.trustProxy}).clientIP(r))
+		rememberDevice, valid := parseRememberDevice(in.RememberDevice)
+		if !valid {
+			return nil, partners.ErrInvalid
+		}
+		_, cookie, err := h.directory.Login(ctx, in.Phone, in.Password, (&api{trustProxy: h.trustProxy}).clientIP(r), rememberDevice)
 		if err == nil {
 			http.SetCookie(w, cookie)
 		}
@@ -151,6 +157,13 @@ func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route rou
 	cookie, err := r.Cookie(partners.CookieName)
 	if err != nil {
 		return nil, partners.ErrUnauthenticated
+	}
+	if route == routes.PartnerActivity {
+		renewed, err := h.directory.Activity(ctx, cookie.Value)
+		if err == nil && renewed != nil {
+			http.SetCookie(w, renewed)
+		}
+		return nil, err
 	}
 	if route == routes.PartnerLogout {
 		err = h.directory.Logout(ctx, cookie.Value)

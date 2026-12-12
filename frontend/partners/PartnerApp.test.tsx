@@ -113,7 +113,7 @@ it('isolates login, refreshes partner data and clears the session on logout', as
     'tel:+79214377886',
   )
   expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
-  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: 'Запомнить устройство' })).not.toBeChecked()
   fireEvent.change(phone, { target: { value: ' 70000000000 ' } })
   fireEvent.change(screen.getByLabelText('Пароль'), { target: { value: 'example' } })
   fireEvent.click(screen.getByText('Войти'))
@@ -121,7 +121,7 @@ it('isolates login, refreshes partner data and clears the session on logout', as
   expect(request).toHaveBeenCalledWith(
     '/api/v1/partners/login',
     expect.objectContaining({
-      body: JSON.stringify({ phone: '70000000000', password: 'example' }),
+      body: JSON.stringify({ phone: '70000000000', password: 'example', remember_device: false }),
       headers: expect.objectContaining({
         'X-Requested-With': 'admin-ui',
         'Idempotency-Key': expect.any(String),
@@ -131,6 +131,23 @@ it('isolates login, refreshes partner data and clears the session on logout', as
   fireEvent.click(screen.getByText('Выйти'))
   await screen.findByText('Войти')
   expect(screen.queryByText('Проверка')).not.toBeInTheDocument()
+})
+it('opts in to a remembered partner session only when selected', async () => {
+  const request = api({ logged: false })
+  render(<PartnerApp />)
+  fireEvent.change(await screen.findByLabelText('Телефон'), { target: { value: '70000000000' } })
+  fireEvent.change(screen.getByLabelText('Пароль'), { target: { value: 'example' } })
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Запомнить устройство' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Войти' }))
+  await screen.findByText('Проверка')
+  expect(request).toHaveBeenCalledWith(
+    '/api/v1/partners/login',
+    expect.objectContaining({
+      body: JSON.stringify({ phone: '70000000000', password: 'example', remember_device: true }),
+    }),
+  )
+  fireEvent.click(screen.getByText('Выйти'))
+  expect(await screen.findByRole('checkbox', { name: 'Запомнить устройство' })).not.toBeChecked()
 })
 it('shows the partner login error in the shared form and lets the user retry', async () => {
   const request = api({ logged: false })
