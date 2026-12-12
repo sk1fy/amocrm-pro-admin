@@ -2,12 +2,10 @@
 
 Текущее устройство приложения описано в [design](../design/architecture.md),
 эксплуатация — в [runbooks](../runbooks/operator.md).
-Завершённые планы удалены; их прежние версии доступны в истории Git.
+Архивный указатель сохраняет прежние пути к отчётам.
 Локальные тесты не подтверждают состояние целевой среды.
 
 ## Открытые проверки перед выпуском
-
-- [Кабинет партнёра](partner-portal.md).
 
 - [ ] Подтвердить соответствие работающих образов исходникам и версиям
   Core/Admin, выполнить smoke-проверки на целевой среде по
@@ -32,64 +30,75 @@
 - [ ] Перед выпуском получить review и зелёные проверки точных версий PR.
   Фиксировать версии, окружение и результаты внешней приёмки.
 
-## Текущая часть
+## Текущая работа
 
-- [История срока лицензии amoCRM](manager-license-history.md).
-- [Общая пагинация таблиц и списков](shared-numbered-pagination.md).
-- [Кабинет менеджеров V2. Отчёт по звонкам](manager-release-v2.md).
-- [amoМаркет в кабинете менеджеров](manager-amomarket.md).
-- [Автообновление amoМаркета](manager-amomarket-autorefresh.md).
+- [Документация и проверки выпуска](project-maintenance.md).
 
+## Планы с открытыми проверками или без итогового отчёта
 
-- [Тариф и пробный период amoCRM](account-license.md).
-- [Проверка при переустановке](installation-review-continuity.md).
-- [Статус клиента при подписке «Все TOP»](manager-client-status-during-top.md).
-- [Проверка лимита пользователей подписки](account-subscription-seat-checks.md).
-
-- [Окно приглашения сотрудника](manager-staff-invite-dialog.md).
-
-- [Тарифы и продление теста](manager-widget-tariffs.md).
-
-- [Каталог и модальные формы виджетов](manager-widget-dialog.md).
-
-- [Отзывы и продление в карточке аккаунта](account-widget-feedback.md).
-
-- [Подписка клиента](account-subscription.md).
-
-- [Панель настроек виджета](manager-widget-settings-panel.md).
-
-- [Скрыть аудит в карточке клиента](hide-manager-audit.md).
-
-- [Карточка клиента по макету](manager-client-card.md).
-
-- [Лента событий и сотрудники по макету](manager-feed-staff-layout.md).
-
-- [Каталог «Виджеты» по макету](manager-widgets-layout.md).
-
-- [Клиенты по макету и отдельный раздел «Компании»](manager-clients-layout.md).
-
-- [Общая настройка сделок по установкам](installation-deal-settings.md).
-- [Контакт активации и сделки по установкам](installation-activation-company-deals.md).
-
-- [Очередь установок по макету](manager-installation-queue-layout.md).
-
-- [Рабочая очередь установок и карточка клиента](manager-installations-redesign.md).
-
-- [Компании и workflow кабинета менеджеров V1, P12.2](company-workflows-v1.md).
+- [Регистрация MVP «Контроля активности 2.0»](activity-mvp-registration.md).
+- [P12.2. Компании и настройки workflow в кабинете менеджеров V1](company-workflows-v1.md).
+- [amoМаркет в рабочем кабинете менеджеров](manager-amomarket.md).
 - [Рабочий выпуск кабинета менеджеров V1, A08](manager-release-v1.md).
+- [Кабинет менеджеров V2. Отчёт по звонкам](manager-release-v2.md).
+- [Кабинет партнёра](partner-portal.md).
+- [Сохранённые отчёты по воронкам amoCRM](saved-pipeline-reports.md).
 
-- [Вход в кабинет менеджеров V1](manager-auth-v1.md).
-- [Менеджерский BFF и Platform V1](manager-platform-v1.md).
-- [Рабочие клиенты в кабинете менеджеров V1](manager-clients-v1.md).
-- [Рабочие виджеты в кабинете менеджеров V1](manager-widgets-v1.md).
-- [Регистрация MVP контроля активности](activity-mvp-registration.md).
+## Архив отчётов
+
+Здесь собраны отчёты об отдельных изменениях. Статус внешней приёмки
+сверяйте с разделом выше и журналом конкретного выпуска.
+
 - [Пользователи amoCRM в карточке аккаунта](account-crm-users.md).
-- [Спокойный интерфейс админки](calm-interface.md).
+- [Тариф и пробный период amoCRM](account-license.md).
+- [Проверка лимита пользователей подписки](account-subscription-seat-checks.md).
+- [Подписка клиента](account-subscription.md).
+- [Отзывы и продление в карточке аккаунта](account-widget-feedback.md).
 - [Исправления по аудиту 2026-11-07](audit-fixes.md).
+- [Спокойный интерфейс админки](calm-interface.md).
+- [Переавторизация виджета из карточки клиента](client-widget-reauthorization.md).
+- [Скрыть аудит в карточке клиента](hide-manager-audit.md).
+- [Контакт активации и сделки по установкам](installation-activation-company-deals.md).
+- [Подсказка о статусе клиента в установках](installation-client-status-tooltip.md).
+- [Ответственные за сделки по установкам](installation-deal-owners.md).
+- [Общая настройка сделок по установкам](installation-deal-settings.md).
+- [Метки установок и сделок](installation-lifecycle-tags.md).
+- [Проверка первой установки виджета](installation-review-continuity.md).
+- [Аудит в карточке клиента](manager-account-audit.md).
+- [Шапка карточки клиента](manager-account-header.md).
+- [Подробности истории клиента](manager-account-history-details.md).
+- [Счётчики вкладок карточки клиента](manager-account-tab-counts.md).
+- [Контакт в очереди установок](manager-activation-contact-fields.md).
+- [Клиенты по телефону активации](manager-activation-phone-filter.md).
+- [Отметки и портрет в рабочем amoМаркете](manager-amo-market-preferences.md).
+- [Автообновление amoМаркета](manager-amomarket-autorefresh.md).
+- [Исправления видимости amoМаркета](manager-amomarket-visibility-fixes.md).
+- [Вход в кабинет менеджеров V1](manager-auth-v1.md).
+- [Правила отчёта по звонкам, V2](manager-call-report-rules.md).
+- [Карточка клиента по макету](manager-client-card.md).
+- [Тариф amoCRM в списке клиентов](manager-client-license-tariff-column.md).
+- [Ручная смена статуса клиента во время подписки TOP](manager-client-status-during-top.md).
+- [Клиенты по макету и отдельный раздел «Компании»](manager-clients-layout.md).
+- [A04. Рабочий раздел «Клиенты» в кабинете менеджеров](manager-clients-v1.md).
+- [A06. Лента событий и история аккаунта](manager-events-v1.md).
+- [Лента событий и сотрудники по макету](manager-feed-staff-layout.md).
+- [Очередь установок по макету](manager-installation-queue-layout.md).
+- [Рабочая очередь установок и карточка клиента](manager-installations-redesign.md).
+- [История срока лицензии amoCRM](manager-license-history.md).
+- [A02. Admin BFF и Platform V1](manager-platform-v1.md).
+- [Окно приглашения сотрудника](manager-staff-invite-dialog.md).
+- [A07. Сотрудники и менеджерский доступ](manager-staff-v1.md).
+- [Каталог и модальные формы виджетов](manager-widget-dialog.md).
+- [Панель настроек виджета](manager-widget-settings-panel.md).
+- [Тарифы в карточке виджета](manager-widget-tariffs.md).
+- [Каталог «Виджеты» по макету](manager-widgets-layout.md).
+- [A05. Рабочий раздел «Виджеты»](manager-widgets-v1.md).
+- [Общая пагинация таблиц и списков](shared-numbered-pagination.md).
 
 ## Новая работа
 
 Перед реализацией создать patch-план с разделами «Объём», «Приёмка»
 и «Отчёт», сверить его с текущим Core и следовать
 [STYLE_GUIDE.md](../STYLE_GUIDE.md). После завершения перенести действующие
-инструкции в design/runbooks, результаты — в PR/CI, затем удалить план.
+инструкции в design/runbooks, результаты — в PR/CI, затем перенести ссылку
+в архив. Открытые проверки оставлять в разделе приёмки.
