@@ -132,12 +132,15 @@ func run() error {
 		defer func() { stopManager(); <-marketDone }()
 	}
 	directory := partners.NewService(pool, cfg.DatabaseTimeout, cfg.SessionAbsoluteTTL, cfg.SessionIdleTTL, cfg.CookieSecure)
+	directory.ConfigureLegal(cfg.DaDataToken)
 	billing := partnerbilling.New(pool, cfg.DatabaseTimeout, partnerClient)
 	if partnerClient != nil {
 		syncCtx, stop := context.WithCancel(ctx)
 		done := make(chan struct{})
 		go func() { defer close(done); billing.Reconcile(syncCtx, logger, directory) }()
-		defer func() { stop(); <-done }()
+		observations := make(chan struct{})
+		go func() { defer close(observations); billing.ObserveWidgets(syncCtx, logger) }()
+		defer func() { stop(); <-done; <-observations }()
 	}
 	public := httpapi.New(httpapi.Dependencies{
 		PartnerOrigin:   cfg.PartnerPublicOrigin,

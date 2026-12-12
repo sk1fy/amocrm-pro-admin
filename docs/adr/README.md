@@ -63,3 +63,4 @@
 - [0052. Email установщика в колонке «Контакт»](0052-installation-installer-email.md).
 - [0053. Отдельный кабинет партнёра](0053-partner-portal.md).
 - [0054. Заказы и закрепление установки](0054-partner-order-outcomes.md).
+- [0055. Сводка по партнёрам для менеджеров](0055-manager-partner-directory.md).

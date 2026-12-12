@@ -83,3 +83,11 @@
     justify-content: flex-end;
   }
 }
+.partnerBadge {
+  float: right;
+  background: #ffffff20;
+  color: inherit;
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 12px;
+}

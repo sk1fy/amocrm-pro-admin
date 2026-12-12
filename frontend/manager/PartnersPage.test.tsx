@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { resetApiSession } from '../src/api/client'
 import { ManagerApp } from './ManagerApp'
 import { PartnersPage } from './PartnersPage'
+import { getPartner } from './partnersApi'
 import { PartnerPayments } from './PartnerPayments'
 
 const id = '535dfcc0-062c-42a2-88bd-e8906924da27'
@@ -40,6 +41,38 @@ const wallet = {
     { episode_id: id, title: 'Запрос', created_at: order.created_at, status: 'pending' as const },
   ],
 }
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+})
+const installation = {
+  episode_id: id,
+  account_id: '101',
+  domain: 'fixture-1',
+  account: 'Компания',
+  widget: 'Задачи',
+  tier: 'TOP',
+  status: 'Тест',
+  paid_until: '2026-11-09T10:00:00Z',
+  installed_at: order.created_at,
+}
+const summary = {
+  partner,
+  revenue: 750,
+  payments: 1,
+  last_payment: order.created_at,
+  last_amount: 750,
+  top_until: null,
+  last_widget_payment: null,
+  observed_at: order.created_at,
+  installations: [installation],
+  requests: [],
+}
+const overview = { items: [summary], next_cursor: '' }
 function wrap(children: React.ReactNode) {
   return render(
     <QueryClientProvider
@@ -63,6 +96,7 @@ function page(search: string) {
   return navigate
 }
 afterEach(() => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
   resetApiSession()
@@ -82,50 +116,121 @@ it.each(['clients.renew', 'identity.manage'])(
   },
 )
 
-it('keeps other URL state and restarts cursor on search', async () => {
-  const fetcher = vi.fn(async () => Response.json({ items: [partner], next_cursor: id }))
+it('collects the full directory before sorting, resets pagination and preserves unrelated URL state', async () => {
+  const fetcher = vi.fn(async (path: RequestInfo | URL) =>
+    Response.json(
+      String(path).includes('cursor=')
+        ? { items: [], next_cursor: '' }
+        : { ...overview, next_cursor: id },
+    ),
+  )
   vi.stubGlobal('fetch', fetcher)
-  const navigate = page('section=partners&partner_search=owner&partner_cursor=old&clients_q=test')
+  const navigate = page('section=partners&partner_page=3&clients_q=test')
   await screen.findByRole('link', { name: partner.name })
   expect(fetcher).toHaveBeenCalledWith(
-    '/api/v1/managers/partners?search=owner&cursor=old&limit=25',
+    '/api/v1/managers/partners/overview?cursor=' + id + '&limit=100',
     expect.anything(),
   )
-  fireEvent.click(screen.getByText('Далее'))
-  expect(navigate).toHaveBeenCalledWith(expect.stringContaining('partner_cursor=' + id))
   fireEvent.change(screen.getByLabelText('Поиск партнёра'), { target: { value: '7700' } })
-  fireEvent.click(screen.getByText('Найти'))
-  expect(navigate).toHaveBeenLastCalledWith('section=partners&partner_search=7700&clients_q=test')
+  expect(navigate).toHaveBeenLastCalledWith('section=partners&clients_q=test&partner_search=7700')
+  fireEvent.change(screen.getByRole('combobox', { name: /Сортировка/ }), {
+    target: { value: 'money' },
+  })
+  expect(navigate).toHaveBeenLastCalledWith('section=partners&clients_q=test&partner_sort=money')
+})
+it('reviews a pending request on the overview and hides resolved ones by default', async () => {
+  const accept = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+  const posts: RequestInit[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string, init: RequestInit) => {
+      if (init.method === 'POST') {
+        posts.push(init)
+        expect(path).toBe('/api/v1/managers/partners/' + id + '/review')
+        return Response.json({ ok: true })
+      }
+      return Response.json({
+        items: [
+          {
+            ...summary,
+            requests: [{ ...wallet.requests[0], status: posts.length ? 'approved' : 'pending' }],
+          },
+        ],
+        next_cursor: '',
+      })
+    }),
+  )
+  const navigate = page('section=partners')
+  const button = await screen.findByText('Разрешить')
+  fireEvent.click(button)
+  expect(posts).toHaveLength(0)
+  fireEvent.click(button)
+  fireEvent.click(await screen.findByText('Решённые: 1'))
+  expect(accept).toHaveBeenCalledTimes(2)
+  expect(JSON.parse(String(posts[0].body))).toEqual({ episode_id: id, approved: true })
+  expect(navigate).toHaveBeenCalledWith('section=partners&partner_resolved=1')
+})
+it('filters out free widgets and records a reminder for the selected paid period only', async () => {
+  const posts: RequestInit[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string, init: RequestInit) => {
+      if (init.method === 'POST') {
+        posts.push(init)
+        expect(path).toBe('/api/v1/managers/partners/' + id + '/reminder')
+        return Response.json({ ok: true })
+      }
+      return Response.json({
+        items: [
+          {
+            ...summary,
+            installations: [installation, { ...installation, tier: 'FREE', widget: 'Бесплатный' }],
+          },
+        ],
+        next_cursor: '',
+      })
+    }),
+  )
+  const navigate = page('section=partners&partner_tab=widgets&partner_period=all')
+  fireEvent.click(await screen.findByText('Напомнил'))
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(JSON.parse(String(posts[0].body))).toEqual({
+    episode_id: id,
+    paid_until: installation.paid_until,
+  })
+  expect(screen.queryByText('Бесплатный')).toBeNull()
+  fireEvent.click(screen.getByText('≤ 7 дней'))
+  expect(navigate).toHaveBeenCalledWith('section=partners&partner_tab=widgets&partner_period=7')
 })
 
-it('creates the profile and opens its card without putting credentials in the URL', async () => {
-  const fetcher = vi.fn(async (_path: RequestInfo | URL, _init?: RequestInit) =>
-    Response.json(partner),
+it('creates a partner with a generated password that never enters the URL', async () => {
+  const fetcher = vi.fn(async (_path: RequestInfo | URL, init?: RequestInit) =>
+    Response.json(init?.method === 'POST' ? partner : overview),
   )
   vi.stubGlobal('fetch', fetcher)
   const navigate = page('section=partners&partner_id=new')
-  const password = crypto.randomUUID()
   for (const [label, value] of [
     ['Название', partner.name],
     ['ИНН', partner.inn],
-    ['Контактное лицо', partner.contact],
-    ['Электронная почта', partner.email],
-    ['Телефон для входа', partner.phones[0]],
-    ['Пароль', password],
+    ['Контакт', partner.contact],
+    ['Почта', partner.email],
+    ['Телефон — логин', partner.phones[0]],
   ]) {
     fireEvent.change(screen.getByLabelText(label), { target: { value } })
   }
-  fireEvent.click(screen.getByText('Создать партнёра'))
+  fireEvent.click(screen.getByText('Добавить партнёра'))
   await waitFor(() => expect(navigate).toHaveBeenCalledWith('section=partners&partner_id=' + id))
-  expect(fetcher.mock.calls[0][0]).toBe('/api/v1/managers/partners')
-  expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({
+  const posts = fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')
+  expect(posts).toHaveLength(1)
+  expect(posts[0][0]).toBe('/api/v1/managers/partners')
+  expect(JSON.parse(String(posts[0][1]?.body))).toEqual({
     name: partner.name,
     contact: partner.contact,
     inn: partner.inn,
     email: partner.email,
     phones: partner.phones,
     enabled: true,
-    password,
+    password: expect.stringMatching(/^.{24}$/),
   })
 })
 
@@ -141,7 +246,13 @@ it('requires confirmation and reuses the command UUID after a lost payment respo
         if (posts.length === 1) throw new Error('offline')
         return Response.json({ ok: true })
       }
-      return Response.json(String(path).endsWith('/wallet') ? wallet : partner)
+      return Response.json(
+        String(path).includes('/overview?')
+          ? overview
+          : String(path).endsWith('/wallet')
+            ? wallet
+            : partner,
+      )
     }),
   )
   page('section=partners&partner_id=' + id)
@@ -211,10 +322,13 @@ it('updates access, extends PRO and grants bonuses with separate keys', async ()
         })
         if (url.endsWith('/bonus')) return Response.json({ ok: true })
       }
-      return Response.json(url.endsWith('/wallet') ? wallet : partner)
+      return Response.json(
+        url.includes('/overview?') ? overview : url.endsWith('/wallet') ? wallet : partner,
+      )
     }),
   )
   page('section=partners&partner_id=' + id)
+  fireEvent.click(await screen.findByText('Изменить данные'))
   const password = crypto.randomUUID()
   fireEvent.change(await screen.findByLabelText('Новый пароль'), { target: { value: password } })
   fireEvent.click(screen.getByLabelText('Вход разрешён'))
@@ -222,13 +336,13 @@ it('updates access, extends PRO and grants bonuses with separate keys', async ()
   await screen.findByText('Изменения сохранены.')
   expect(posts[0].data).toMatchObject({ password, enabled: false })
   expect(screen.getByLabelText('Новый пароль')).toHaveValue('')
-  fireEvent.click(screen.getByText('Добавить дни PRO'))
+  fireEvent.click(screen.getByText('Дать тестовый PRO'))
   await screen.findByText('Изменения сохранены.')
   expect(posts[1].data).toEqual({ days: 14 })
   expect(posts[1].url).toBe('/api/v1/managers/partners/' + id + '/trial')
   fireEvent.change(screen.getByLabelText('Бонусы'), { target: { value: '500' } })
   fireEvent.change(screen.getByLabelText('Причина'), { target: { value: 'Акция' } })
-  fireEvent.click(screen.getByText('Начислить бонусы'))
+  fireEvent.click(screen.getByText('Начислить'))
   await screen.findByText('Изменения сохранены.')
   expect(posts[2].data).toEqual({ amount: 500, detail: 'Акция' })
   expect(posts[2].url).toBe('/api/v1/managers/partners/' + id + '/bonus')
@@ -264,4 +378,55 @@ it('accepts late invoices only and distinguishes rejected orders from processing
   )
   expect(screen.queryByText('Повторить проведение')).toBeNull()
   expect(screen.getByText(/Резерв бонусов снят/)).toBeInTheDocument()
+})
+
+it('compares the expiration instant within today and retains unknown products without reminders', async () => {
+  const now = new Date(2026, 10, 6, 14)
+  vi.setSystemTime(now)
+  const earlier = new Date(now.getTime() - 3600000).toISOString()
+  const later = new Date(now.getTime() + 3600000).toISOString()
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () =>
+      Response.json({
+        items: [
+          {
+            ...summary,
+            installations: [
+              { ...installation, tier: '', widget: '', paid_until: earlier },
+              {
+                ...installation,
+                episode_id: crypto.randomUUID(),
+                widget: 'Действующий',
+                paid_until: later,
+              },
+            ],
+          },
+        ],
+        next_cursor: '',
+      }),
+    ),
+  )
+  page('section=partners&partner_tab=widgets&partner_period=expired')
+  await screen.findByText('истёк сегодня')
+  expect(screen.queryByText('Действующий')).toBeNull()
+  expect(screen.getByText('Тариф неизвестен')).toBeInTheDocument()
+  expect(screen.getByText('Напомнил')).toBeDisabled()
+})
+
+it('uses the configured portal in local builds and hides the link when disabled', async () => {
+  const read = async (origin: string) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ ...partner, portal_origin: origin })),
+    )
+    const p = await getPartner(id, new AbortController().signal)
+    return p.portal_origin
+  }
+  expect(await read('https://portal.example.invalid')).toBe('https://portal.example.invalid')
+  expect(await read('http://partners.localhost:5175')).toBe(
+    window.location.protocol === 'http:' ? 'http://partners.localhost:5175' : '',
+  )
+  expect(await read('')).toBe('')
+  expect(await read('javascript:alert(1)')).toBe('')
 })

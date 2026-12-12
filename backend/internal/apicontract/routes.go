@@ -23,6 +23,11 @@ var (
 	PartnerRequest          = Route{Method: http.MethodPost, Path: "/api/v1/partners/request"}
 	PartnerOrder            = Route{Method: http.MethodPost, Path: "/api/v1/partners/order"}
 	PartnerCancel           = Route{Method: http.MethodPost, Path: "/api/v1/partners/cancel"}
+	ManagerPartnerOverview  = Route{Method: http.MethodGet, Path: "/api/v1/managers/partners/overview"}
+	ManagerPartnerPending   = Route{Method: http.MethodGet, Path: "/api/v1/managers/partners/pending"}
+	ManagerPartnerReminder  = Route{Method: http.MethodPost, Path: "/api/v1/managers/partners/{id}/reminder"}
+	ManagerPartnerLegal     = Route{Method: http.MethodPost, Path: "/api/v1/managers/partners/{id}/legal"}
+	ManagerPartnerArchive   = Route{Method: http.MethodPost, Path: "/api/v1/managers/partners/{id}/archive"}
 	ManagerPartnerDirectory = Route{Method: http.MethodGet, Path: "/api/v1/managers/partners"}
 	ManagerPartnerCreate    = Route{Method: http.MethodPost, Path: "/api/v1/managers/partners"}
 	ManagerPartnerDetail    = Route{Method: http.MethodGet, Path: "/api/v1/managers/partners/{id}"}
@@ -149,7 +154,7 @@ var (
 	Distribution      = Route{Method: http.MethodGet, Path: "/api/v1/connections/{backend}/{connection_id}/distribution"}
 	DistributionTrace = Route{Method: http.MethodGet, Path: "/api/v1/connections/{backend}/{connection_id}/distribution/trace"}
 	Routes            = []Route{
-		PartnerSubscription, PartnerLogin, PartnerLogout, PartnerMe, PartnerScope, PartnerWallet, PartnerTrial, PartnerProTrial, PartnerAccounting, PartnerPromo, PartnerRequest, PartnerOrder, PartnerCancel, ManagerPartnerDirectory, ManagerPartnerCreate, ManagerPartnerDetail, ManagerPartnerUpdate, ManagerPartnerTrial, ManagerPartnerWallet, ManagerPartnerBonus, ManagerPartnerReview, ManagerPartnerPayment,
+		PartnerSubscription, PartnerLogin, PartnerLogout, PartnerMe, PartnerScope, PartnerWallet, PartnerTrial, PartnerProTrial, PartnerAccounting, PartnerPromo, PartnerRequest, PartnerOrder, PartnerCancel, ManagerPartnerOverview, ManagerPartnerPending, ManagerPartnerReminder, ManagerPartnerLegal, ManagerPartnerArchive, ManagerPartnerDirectory, ManagerPartnerCreate, ManagerPartnerDetail, ManagerPartnerUpdate, ManagerPartnerTrial, ManagerPartnerWallet, ManagerPartnerBonus, ManagerPartnerReview, ManagerPartnerPayment,
 		ManagerStaff, ManagerStaffCreate, ManagerStaffGrants, ManagerStaffMember, ManagerStaffUpdate, ManagerInvitationReissue, ManagerStaffSessionsRevoke, ManagerInvitationAccept, ManagerSecurityAudit,
 		ManagerLogin, ManagerActivity, ManagerLogout, ManagerMe, ManagerOperation, ManagerInstallations, ManagerReview, ManagerDealRetry,
 		ManagerFeed, ManagerAccountHistory,

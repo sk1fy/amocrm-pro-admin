@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -22,14 +23,15 @@ import (
 )
 
 type partnerHandler struct {
-	directory  *partners.Service
-	billing    *partnerbilling.Service
-	trustProxy bool
+	directory    *partners.Service
+	billing      *partnerbilling.Service
+	trustProxy   bool
+	portalOrigin string
 }
 
 func withPartnerHost(deps Dependencies, other http.Handler) http.Handler {
 	origin, _ := url.Parse(deps.PartnerOrigin)
-	h := partnerHandler{deps.Partners, deps.PartnerBilling, deps.TrustProxy}
+	h := partnerHandler{directory: deps.Partners, billing: deps.PartnerBilling, trustProxy: deps.TrustProxy}
 	router := chi.NewRouter()
 	router.Use(httpx.RequestID, metrics.HTTPMiddleware, httpx.Recover(deps.Logger), httpx.AccessLog(deps.Logger), auth.CSRF(deps.PartnerOrigin))
 	for _, route := range []routes.Route{routes.PartnerLogin, routes.PartnerLogout, routes.PartnerMe, routes.PartnerScope, routes.PartnerWallet, routes.PartnerTrial, routes.PartnerSubscription, routes.PartnerProTrial, routes.PartnerAccounting, routes.PartnerPromo, routes.PartnerRequest, routes.PartnerOrder, routes.PartnerCancel} {
@@ -49,8 +51,8 @@ func withPartnerHost(deps Dependencies, other http.Handler) http.Handler {
 }
 
 func registerPartnerDirectory(r chi.Router, deps Dependencies) {
-	h := partnerHandler{directory: deps.Partners, billing: deps.PartnerBilling}
-	for _, route := range []routes.Route{routes.ManagerPartnerDirectory, routes.ManagerPartnerCreate, routes.ManagerPartnerDetail, routes.ManagerPartnerUpdate, routes.ManagerPartnerTrial, routes.ManagerPartnerWallet, routes.ManagerPartnerBonus, routes.ManagerPartnerReview, routes.ManagerPartnerPayment} {
+	h := partnerHandler{directory: deps.Partners, billing: deps.PartnerBilling, portalOrigin: deps.PartnerOrigin}
+	for _, route := range []routes.Route{routes.ManagerPartnerOverview, routes.ManagerPartnerPending, routes.ManagerPartnerLegal, routes.ManagerPartnerArchive, routes.ManagerPartnerReminder, routes.ManagerPartnerDirectory, routes.ManagerPartnerCreate, routes.ManagerPartnerDetail, routes.ManagerPartnerUpdate, routes.ManagerPartnerTrial, routes.ManagerPartnerWallet, routes.ManagerPartnerBonus, routes.ManagerPartnerReview, routes.ManagerPartnerPayment} {
 		r.MethodFunc(route.Method, route.Path, func(w http.ResponseWriter, r *http.Request) {
 			principal, ok := auth.PrincipalFromContext(r.Context())
 			if !ok || principal.Audience != auth.Managers || !slices.Contains(principal.Account.ManagerGrants, auth.GrantIdentityManage) || !slices.Contains(principal.Account.ManagerGrants, auth.GrantClientsRenew) {
@@ -86,7 +88,7 @@ func writePartnerResponse(w http.ResponseWriter, r *http.Request, data any, err 
 		safe = httpx.Conflict("Операция недоступна. Проверьте данные и обновите страницу.")
 	case errors.Is(err, partners.ErrNotFound), errors.Is(err, pgx.ErrNoRows):
 		safe = httpx.NotFound("Запись не найдена.")
-	case errors.Is(err, managerplatform.ErrUnavailable):
+	case errors.Is(err, partners.ErrLegalUnavailable), errors.Is(err, managerplatform.ErrUnavailable):
 		safe = httpx.BackendUnavailable("Данные платформы временно недоступны.")
 	default:
 		safe = httpx.Internal()
@@ -235,6 +237,20 @@ func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route rou
 
 func (h partnerHandler) manager(r *http.Request, route routes.Route, actor auth.Principal) (any, error) {
 	ctx := r.Context()
+	if route == routes.ManagerPartnerPending && r.URL.RawQuery == "" {
+		return h.billing.Pending(ctx)
+	}
+	if route == routes.ManagerPartnerOverview {
+		n, err := managerStaffLimit(r)
+		if err != nil || !managerStaffQueries(r, "cursor", "limit") {
+			return nil, partners.ErrInvalid
+		}
+		page, err := h.directory.List(ctx, "", r.URL.Query().Get("cursor"), n)
+		if err != nil {
+			return nil, err
+		}
+		return h.billing.Overview(ctx, page)
+	}
 	if route == routes.ManagerPartnerDirectory {
 		n, err := managerStaffLimit(r)
 		if err != nil || !managerStaffQueries(r, "limit", "cursor", "search") {
@@ -256,9 +272,38 @@ func (h partnerHandler) manager(r *http.Request, route routes.Route, actor auth.
 	}
 	switch route {
 	case routes.ManagerPartnerDetail:
-		return h.directory.Get(ctx, id)
+		p, err := h.directory.Get(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		report, err := h.billing.Overview(ctx, partners.Page{Items: []partners.Partner{p}})
+		if err != nil {
+			return nil, err
+		}
+		if len(report.Items) == 0 {
+			return nil, partners.ErrNotFound
+		}
+		return struct {
+			partners.Partner
+			PortalOrigin  string          `json:"portal_origin"`
+			Installations json.RawMessage `json:"installations"`
+		}{p, h.portalOrigin, report.Items[0].Installations}, nil
+	case routes.ManagerPartnerArchive, routes.ManagerPartnerLegal:
+		var in struct{}
+		if decodeJSON(r, &in) != nil {
+			return nil, partners.ErrInvalid
+		}
+		if route == routes.ManagerPartnerArchive {
+			return nil, h.directory.Archive(ctx, actor.EmployeeID, id, key.String())
+		}
+		return h.directory.RefreshLegal(ctx, actor.EmployeeID, id, key.String())
 	case routes.ManagerPartnerWallet:
-		return h.billing.Wallet(ctx, id, false)
+		if _, err := h.directory.Get(ctx, id); err != nil {
+			return nil, err
+		}
+		wallet, err := h.billing.Wallet(ctx, id, true)
+		wallet.Clients = []managerplatform.Referral{}
+		return wallet, err
 	case routes.ManagerPartnerCreate, routes.ManagerPartnerUpdate:
 		var input struct {
 			partners.Input
@@ -293,6 +338,15 @@ func (h partnerHandler) manager(r *http.Request, route routes.Route, actor auth.
 			return nil, partners.ErrInvalid
 		}
 		cmd.Kind, cmd.Amount, cmd.Detail = "bonus", in.Amount, in.Detail
+	case routes.ManagerPartnerReminder:
+		var in struct {
+			Episode uuid.UUID  `json:"episode_id"`
+			Until   *time.Time `json:"paid_until"`
+		}
+		if decodeJSON(r, &in) != nil || in.Episode == uuid.Nil || in.Until == nil {
+			return nil, partners.ErrInvalid
+		}
+		cmd.Kind, cmd.Episode, cmd.Until = "reminder", &in.Episode, in.Until
 	case routes.ManagerPartnerReview:
 		var in struct {
 			Episode  uuid.UUID `json:"episode_id"`

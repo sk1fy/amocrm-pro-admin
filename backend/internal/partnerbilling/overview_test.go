@@ -1,0 +1,151 @@
+package partnerbilling
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sk1fy/amocrm-pro-admin/internal/managerplatform"
+	"github.com/sk1fy/amocrm-pro-admin/internal/partners"
+	"github.com/sk1fy/amocrm-pro-admin/internal/testkit"
+)
+
+type overviewSource struct {
+	platformStub
+	until  time.Time
+	during func()
+}
+
+func (f *overviewSource) PartnerCall(_ context.Context, in managerplatform.PartnerRequest, _ uuid.UUID) (managerplatform.PartnerScope, error) {
+	if f.during != nil {
+		f.during()
+	}
+	if f.unavailable || in.Pro || in.Action != "read" || len(in.Phones) != 1 || in.Phones[0] != "+70000000001" {
+		return managerplatform.PartnerScope{}, managerplatform.ErrUnavailable
+	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	return managerplatform.PartnerScope{
+		ObservedAt: now, Accounts: []managerplatform.PartnerAccount{{ID: "100", Domain: "fixture", Admins: []managerplatform.PartnerAdmin{{Email: "not-for-export@example.invalid"}}}},
+		Products:      []managerplatform.PartnerProduct{{ID: "sample", Name: "Widget", Tier: "TOP"}},
+		Installations: []managerplatform.PartnerInstallation{{AccountID: "100", EpisodeID: f.episode, ProductID: "sample", InstalledAt: now, PaidUntil: f.until.Format(time.RFC3339Nano)}},
+	}, nil
+}
+
+func TestManagerOverview(t *testing.T) {
+	pool := testkit.Postgres(t)
+	testkit.Reset(t, pool)
+	ctx := t.Context()
+	d := partners.NewService(pool, 5*time.Second, time.Hour, time.Hour, true)
+	actor := uuid.New()
+	p, err := d.Save(ctx, actor, uuid.Nil, partners.Input{Name: "Fixture", Contact: "A", Email: "fixture@example.invalid", INN: "9900000017", Phones: []string{"70000000001"}, Enabled: true, Password: uuid.NewString()}, uuid.NewString())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stub := &overviewSource{platformStub: platformStub{episode: uuid.New()}, until: time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)}
+	s := New(pool, 5*time.Second, stub)
+	summary := func() Summary {
+		t.Helper()
+		page, err := d.List(ctx, "", "", 25)
+		if err != nil {
+			t.Fatal(err)
+		}
+		result, err := s.Overview(ctx, page)
+		if err != nil || len(result.Items) != 1 {
+			t.Fatalf("overview %v", err)
+		}
+		return result.Items[0]
+	}
+	if summary().Installations != nil {
+		t.Fatal("not-yet-observed installs must be unknown")
+	}
+	if _, err := d.Trial(ctx, actor, p.ID, 14, uuid.NewString()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Promo(ctx, p.ID, "sync", "", nil, uuid.Nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.observeNext(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO partner_orders(partner_id,episode_id,title,price,bonus,method,status,paid_at)
+ VALUES($1,$2,'Widget',6000,1000,'invoice','paid',now()),($1,NULL,'PRO',20000,20000,'card','paid',now())`, p.ID, stub.episode); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO partner_approvals(partner_id,episode_id,title) VALUES($1,$2,'Widget')`, p.ID, stub.episode); err != nil {
+		t.Fatal(err)
+	}
+	item := summary()
+	if item.Revenue != 5000 || item.Payments != 1 || item.TopUntil == nil || item.LastAmount == nil || *item.LastAmount != 5000 || strings.Contains(string(item.Installations), "not-for-export") {
+		t.Fatal("incorrect aggregate or private contact")
+	}
+	if n, err := s.Pending(ctx); err != nil || n["pending"] != 1 {
+		t.Fatalf("pending %v %v", n, err)
+	}
+	decision := true
+	c := Command{Actor: actor, ActorName: "Reviewer", Kind: "review", Episode: &stub.episode, Approved: &decision, Key: uuid.New()}
+	if err := s.Execute(ctx, p, c); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(summary().Requests), "Reviewer") {
+		t.Fatal("decision author missing")
+	}
+	c = Command{Actor: actor, ActorName: "Caller", Kind: "reminder", Episode: &stub.episode, Until: &stub.until, Key: uuid.New()}
+	for range 2 {
+		if err := s.Execute(ctx, p, c); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var count int
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM partner_reminders").Scan(&count); err != nil || count != 1 {
+		t.Fatalf("duplicate reminder %d %v", count, err)
+	}
+	var list []struct {
+		By string `json:"reminded_by"`
+	}
+	if json.Unmarshal(summary().Installations, &list) != nil || len(list) != 1 || list[0].By != "Caller" {
+		t.Fatal("reminder not visible")
+	}
+	next := stub.until.Add(time.Hour)
+	c.Until = &next
+	c.Key = uuid.New()
+	if err := s.Execute(ctx, p, c); !errors.Is(err, partners.ErrConflict) {
+		t.Fatalf("wrong term: %v", err)
+	}
+	if _, err := pool.Exec(ctx, "UPDATE partner_widget_snapshots SET retry_at=now()"); err != nil {
+		t.Fatal(err)
+	}
+	// Once a lease expires a different worker may publish a newer snapshot.
+	// A late failure from the previous worker must not clear that observation.
+	newer := &overviewSource{platformStub: platformStub{episode: stub.episode}, until: next}
+	other := New(pool, 5*time.Second, newer)
+	stub.during = func() {
+		if _, err := pool.Exec(ctx, "UPDATE partner_widget_snapshots SET retry_at=now()"); err != nil {
+			t.Fatal(err)
+		}
+		if err := other.observeNext(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stub.unavailable = true
+	if err := s.observeNext(ctx); !errors.Is(err, managerplatform.ErrUnavailable) {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(summary().Installations), next.Format(time.RFC3339)) {
+		t.Fatal("late failure erased a newer snapshot")
+	}
+	stub.during = nil
+	if _, err := pool.Exec(ctx, "UPDATE partner_widget_snapshots SET retry_at=now()"); err != nil {
+		t.Fatal(err)
+	}
+	stub.unavailable = true
+	if err := s.observeNext(ctx); !errors.Is(err, managerplatform.ErrUnavailable) {
+		t.Fatalf("expected unavailable %v", err)
+	}
+	if summary().Installations != nil {
+		t.Fatal("outage returned previous widgets")
+	}
+}

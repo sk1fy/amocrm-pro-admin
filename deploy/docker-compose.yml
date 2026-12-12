@@ -61,6 +61,7 @@ services:
       DATABASE_URL: "${DATABASE_URL:-postgres://admin:admin@admin-postgres:5432/admin?sslmode=disable}"
       DATABASE_TIMEOUT: "${DATABASE_TIMEOUT:-2s}"
       DB_MAX_CONNS: "${DB_MAX_CONNS:-10}"
+      DADATA_API_TOKEN: "${DADATA_API_TOKEN:-}"
       ADMIN_PUBLIC_ORIGIN: "${ADMIN_PUBLIC_ORIGIN:-http://127.0.0.1:5173}"
       PARTNERS_PUBLIC_ORIGIN: "${PARTNERS_PUBLIC_ORIGIN:-}"
       MANAGERS_PUBLIC_ORIGIN: "${MANAGERS_PUBLIC_ORIGIN:-}"

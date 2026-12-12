@@ -14,11 +14,12 @@ import (
 )
 
 var (
-	ErrInvalid         = errors.New("invalid partner input")
-	ErrNotFound        = errors.New("partner not found")
-	ErrConflict        = errors.New("partner conflict")
-	ErrUnauthenticated = errors.New("partner authentication failed")
-	ErrRateLimited     = errors.New("partner login rate limited")
+	ErrLegalUnavailable = errors.New("legal data unavailable")
+	ErrInvalid          = errors.New("invalid partner input")
+	ErrNotFound         = errors.New("partner not found")
+	ErrConflict         = errors.New("partner conflict")
+	ErrUnauthenticated  = errors.New("partner authentication failed")
+	ErrRateLimited      = errors.New("partner login rate limited")
 )
 
 type Service struct {
@@ -26,6 +27,7 @@ type Service struct {
 	timeout, absoluteTTL, idleTTL time.Duration
 	cookieSecure                  bool
 	limiter                       *auth.Limiter
+	legal                         *legalClient
 }
 
 func NewService(pool *pgxpool.Pool, timeout, absoluteTTL, idleTTL time.Duration, cookieSecure bool) *Service {
@@ -47,6 +49,11 @@ type Partner struct {
 	PaidProUntil    *time.Time `json:"paid_pro_until"`
 	LastLoginAt     *time.Time `json:"last_login_at"`
 	CreatedAt       time.Time  `json:"created_at"`
+	Version         int64      `json:"version"`
+	CredentialAt    *time.Time `json:"credential_at"`
+	CredentialBy    string     `json:"credential_by"`
+	Legal           *Legal     `json:"legal"`
+	LegalLookup     bool       `json:"legal_lookup"`
 }
 
 type Page struct {
@@ -62,16 +69,19 @@ type Input struct {
 	Phones   []string `json:"phones"`
 	Enabled  bool     `json:"enabled"`
 	Password string   `json:"password,omitempty"`
+	Version  *int64   `json:"version,omitempty"`
 }
 
 const partnerSelect = `SELECT p.id,p.name,p.contact,p.email,p.inn,p.accounting_email,
     ARRAY(SELECT phone FROM partner_phones WHERE partner_id=p.id ORDER BY position),
     p.enabled, COALESCE(GREATEST(p.trial_until,p.paid_pro_until)>now(),false),
-    p.trial_used,p.trial_until,p.paid_pro_until,p.last_login_at,p.created_at FROM partners p `
+    p.trial_used,p.trial_until,p.paid_pro_until,p.last_login_at,p.created_at,
+    p.profile_version,p.credential_at,p.credential_by,p.legal FROM partners p `
 
-func scanPartner(row pgx.Row) (Partner, error) {
-	var p Partner
-	err := row.Scan(&p.ID, &p.Name, &p.Contact, &p.Email, &p.INN, &p.AccountingEmail, &p.Phones, &p.Enabled, &p.Pro, &p.TrialUsed, &p.TrialUntil, &p.PaidProUntil, &p.LastLoginAt, &p.CreatedAt)
+func (s *Service) scanPartner(row pgx.Row) (Partner, error) {
+	p := Partner{LegalLookup: s.legal != nil}
+	err := row.Scan(&p.ID, &p.Name, &p.Contact, &p.Email, &p.INN, &p.AccountingEmail, &p.Phones, &p.Enabled, &p.Pro, &p.TrialUsed, &p.TrialUntil, &p.PaidProUntil, &p.LastLoginAt, &p.CreatedAt,
+		&p.Version, &p.CredentialAt, &p.CredentialBy, &p.Legal)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Partner{}, ErrNotFound
 	}
@@ -79,7 +89,7 @@ func scanPartner(row pgx.Row) (Partner, error) {
 		return Partner{}, fmt.Errorf("read partner: %w", err)
 	}
 	p.CreatedAt = p.CreatedAt.UTC()
-	for _, v := range []*time.Time{p.TrialUntil, p.PaidProUntil, p.LastLoginAt} {
+	for _, v := range []*time.Time{p.TrialUntil, p.PaidProUntil, p.LastLoginAt, p.CredentialAt} {
 		if v != nil {
 			*v = v.UTC()
 		}
@@ -90,7 +100,7 @@ func scanPartner(row pgx.Row) (Partner, error) {
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (Partner, error) {
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
-	return scanPartner(s.pool.QueryRow(ctx, partnerSelect+"WHERE p.id=$1", id))
+	return s.scanPartner(s.pool.QueryRow(ctx, partnerSelect+"WHERE p.id=$1 AND p.archived_at IS NULL", id))
 }
 
 func (s *Service) List(ctx context.Context, search, cursor string, limit int) (Page, error) {
@@ -116,7 +126,7 @@ func (s *Service) List(ctx context.Context, search, cursor string, limit int) (P
 		phone = search
 	}
 	rows, err := s.pool.Query(ctx, partnerSelect+`
-        WHERE p.id>$1 AND ($2='' OR strpos(lower(p.name),lower($2))>0
+        WHERE p.archived_at IS NULL AND p.id>$1 AND ($2='' OR strpos(lower(p.name),lower($2))>0
             OR strpos(lower(p.contact),lower($2))>0 OR strpos(lower(p.email),lower($2))>0
             OR strpos(p.inn,$2)>0 OR EXISTS(SELECT 1 FROM partner_phones WHERE partner_id=p.id AND strpos(phone,$3)>0))
         ORDER BY p.id LIMIT $4`, after, search, phone, limit+1)
@@ -130,7 +140,7 @@ func (s *Service) List(ctx context.Context, search, cursor string, limit int) (P
 			page.NextCursor = page.Items[limit-1].ID.String()
 			break
 		}
-		item, err := scanPartner(rows)
+		item, err := s.scanPartner(rows)
 		if err != nil {
 			return Page{}, err
 		}

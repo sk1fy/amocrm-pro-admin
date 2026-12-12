@@ -95,6 +95,7 @@ function AuthenticatedManagerApp() {
         {...location}
         name={manager.name}
         canReadMarket={canRead}
+        scope={scope}
         canManagePartners={canManagePartners}
         onLogout={() => logout.mutate()}
         logoutPending={logout.isPending}

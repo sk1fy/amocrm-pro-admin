@@ -98,7 +98,7 @@ func (s *Service) Login(ctx context.Context, phone, password, ip string) (Partne
             VALUES($1,$2,now()+$3::interval)`, id, digest, s.absoluteTTL); err != nil {
 			return err
 		}
-		p, err = scanPartner(tx.QueryRow(ctx, partnerSelect+"WHERE p.id=$1", id))
+		p, err = s.scanPartner(tx.QueryRow(ctx, partnerSelect+"WHERE p.id=$1", id))
 		cookie = s.cookie(plain, int(s.absoluteTTL/time.Second))
 		return err
 	})
@@ -118,7 +118,7 @@ func (s *Service) Lookup(ctx context.Context, token string) (Partner, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
-	p, err := scanPartner(s.pool.QueryRow(ctx, `WITH active AS (
+	p, err := s.scanPartner(s.pool.QueryRow(ctx, `WITH active AS (
         UPDATE partner_sessions SET updated_at=now() WHERE token_hash=$1
         AND expires_at>now() AND updated_at>now()-$2::interval RETURNING partner_id
     ) `+partnerSelect+`JOIN active ON active.partner_id=p.id WHERE p.enabled`, digest, s.idleTTL))

@@ -21,6 +21,7 @@ const (
 )
 
 type API struct {
+	DaDataToken           string
 	RejectFixtureBackends bool
 	ServiceName           string
 	Environment           string
@@ -184,6 +185,7 @@ func LoadAPI() (API, error) {
 
 	return API{
 		ServiceName:           "admin-api",
+		DaDataToken:           strings.TrimSpace(os.Getenv("DADATA_API_TOKEN")),
 		RejectFixtureBackends: environment == envProduction,
 		Environment:           environment,
 		LogLevel:              logLevel,
