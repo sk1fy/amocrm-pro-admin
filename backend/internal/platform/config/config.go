@@ -33,6 +33,7 @@ type API struct {
 	DBMaxConns            int32
 	AdminPublicOrigin     string
 	ManagerPublicOrigin   string
+	PartnerPublicOrigin   string
 	ManagerPlatform       ManagerPlatform
 	SessionAbsoluteTTL    time.Duration
 	SessionIdleTTL        time.Duration
@@ -149,6 +150,20 @@ func LoadAPI() (API, error) {
 		origin = adminURL.Scheme + "://" + adminURL.Host
 	}
 
+	partnerOrigin := strings.TrimSpace(os.Getenv("PARTNERS_PUBLIC_ORIGIN"))
+	if partnerOrigin != "" {
+		partnerURL, err := parseBrowserOrigin(partnerOrigin, environment)
+		if err != nil || managerOrigin == "" {
+			return API{}, errors.New("PARTNERS_PUBLIC_ORIGIN requires a valid origin and MANAGERS_PUBLIC_ORIGIN")
+		}
+		for _, other := range []string{origin, managerOrigin} {
+			u, _ := url.Parse(other)
+			if strings.EqualFold(partnerURL.Hostname(), u.Hostname()) {
+				return API{}, errors.New("PARTNERS_PUBLIC_ORIGIN requires a separate hostname")
+			}
+		}
+		partnerOrigin = partnerURL.Scheme + "://" + partnerURL.Host
+	}
 	managerPlatform, err := loadManagerPlatform(managerOrigin)
 	if err != nil {
 		return API{}, err
@@ -180,6 +195,7 @@ func LoadAPI() (API, error) {
 		DBMaxConns:            int32(maxConns),
 		AdminPublicOrigin:     origin,
 		ManagerPublicOrigin:   managerOrigin,
+		PartnerPublicOrigin:   partnerOrigin,
 		ManagerPlatform:       managerPlatform,
 		SessionAbsoluteTTL:    absoluteTTL,
 		SessionIdleTTL:        idleTTL,

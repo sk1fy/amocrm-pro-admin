@@ -36,6 +36,12 @@ const sections = [
     icon: 'M4 6h16M4 12h16M4 18h10',
   },
   {
+    key: 'partners',
+    title: 'Партнёры',
+    hint: 'Доступ, бонусы и оплаты',
+    icon: 'M3 20V7l9-4 9 4v13H3Zm6 0v-6h6v6M7 9h1m4 0h1m4 0h1',
+  },
+  {
     key: 'staff',
     title: 'Сотрудники',
     hint: 'Люди и доступ по блокам',
@@ -57,6 +63,7 @@ export function Workspace({
   navigate,
   name,
   canReadMarket,
+  canManagePartners,
   onLogout,
   logoutPending,
   logoutFailed,
@@ -66,6 +73,7 @@ export function Workspace({
   navigate: (search: string) => void
   name: string
   canReadMarket: boolean
+  canManagePartners: boolean
   onLogout: () => void
   logoutPending: boolean
   logoutFailed: boolean
@@ -130,6 +138,7 @@ export function Workspace({
         <nav id="manager-sections" className={shell.menu} aria-label="Кабинет менеджеров">
           {sections
             .filter(({ key }) => key !== 'market' || canReadMarket)
+            .filter(({ key }) => key !== 'partners' || canManagePartners)
             .map(({ key, title, hint, icon }) => (
               <ManagerLink
                 key={key}

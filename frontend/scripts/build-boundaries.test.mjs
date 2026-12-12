@@ -6,7 +6,7 @@ import { build } from 'vite'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const configFile = fileURLToPath(new URL('../vite.config.ts', import.meta.url))
 
-for (const purpose of ['core', 'managers', 'demo']) {
+for (const purpose of ['core', 'partners', 'managers', 'demo']) {
   test(`${purpose} emits its own module graph`, async () => {
     const result = await build({
       configFile,
@@ -21,7 +21,7 @@ for (const purpose of ['core', 'managers', 'demo']) {
     const entry =
       purpose === 'core'
         ? 'src/main.tsx'
-        : `${purpose === 'managers' ? 'manager' : 'demo'}/main.tsx`
+        : `${purpose === 'managers' ? 'manager' : purpose}/main.tsx`
     assert.ok(manifest.modules.includes(entry), `graph must contain ${entry}`)
     assert.equal(
       manifest.modules.some((path) => path.startsWith('src/features/managers/')),
@@ -32,7 +32,7 @@ for (const purpose of ['core', 'managers', 'demo']) {
   })
 }
 
-for (const purpose of ['core', 'managers']) {
+for (const purpose of ['core', 'partners', 'managers']) {
   test(`${purpose} rejects a real demo fixture imported into the emitted graph`, async () => {
     await assert.rejects(
       build({
@@ -44,7 +44,12 @@ for (const purpose of ['core', 'managers']) {
           {
             name: 'inject-forbidden-demo-import',
             transform(code, id) {
-              const entry = purpose === 'core' ? '/src/main.tsx' : '/manager/main.tsx'
+              const entry =
+                purpose === 'core'
+                  ? '/src/main.tsx'
+                  : purpose === 'partners'
+                    ? '/partners/main.tsx'
+                    : '/manager/main.tsx'
               if (!id.endsWith(entry)) return
               return `import * as fixtures from '${root}src/features/managers/fixtures.ts';\nconsole.log(fixtures);\n${code}`
             },

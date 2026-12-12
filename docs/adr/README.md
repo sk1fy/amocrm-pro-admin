@@ -61,3 +61,5 @@
 - [0050. Продление сессий менеджеров по действиям](0050-manager-session-modes.md).
 - [0051. Отчёты во вкладке «Аудит»](0051-manager-account-audit.md).
 - [0052. Email установщика в колонке «Контакт»](0052-installation-installer-email.md).
+- [0053. Отдельный кабинет партнёра](0053-partner-portal.md).
+- [0054. Заказы и закрепление установки](0054-partner-order-outcomes.md).

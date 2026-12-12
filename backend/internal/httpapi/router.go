@@ -17,6 +17,8 @@ import (
 	"github.com/sk1fy/amocrm-pro-admin/internal/managermarket"
 	"github.com/sk1fy/amocrm-pro-admin/internal/managerplatform"
 	"github.com/sk1fy/amocrm-pro-admin/internal/operations"
+	"github.com/sk1fy/amocrm-pro-admin/internal/partnerbilling"
+	"github.com/sk1fy/amocrm-pro-admin/internal/partners"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/httpx"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/jsonbody"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/metrics"
@@ -27,6 +29,9 @@ import (
 const maxBodyBytes = 1 << 20
 
 type Dependencies struct {
+	PartnerOrigin   string
+	Partners        *partners.Service
+	PartnerBilling  *partnerbilling.Service
 	Operations      *operations.Service
 	Employees       *employees.Store
 	Sessions        *auth.Service
@@ -185,7 +190,11 @@ func New(deps Dependencies) http.Handler {
 		})
 	})
 	if deps.ManagerSessions != nil && deps.ManagerSessions.Audience() == auth.Managers && deps.ManagerOrigin != "" {
-		return browserHosts(deps.PublicOrigin, deps.ManagerOrigin, router, managers(deps))
+		hosts := browserHosts(deps.PublicOrigin, deps.ManagerOrigin, router, managers(deps))
+		if deps.PartnerOrigin != "" && deps.Partners != nil {
+			return withPartnerHost(deps, hosts)
+		}
+		return hosts
 	}
 	return router
 }

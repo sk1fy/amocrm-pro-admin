@@ -7,6 +7,7 @@
     {
       "path": "./tsconfig.managers.json"
     },
+    { "path": "./tsconfig.partners.json" },
     {
       "path": "./tsconfig.demo.json"
     },

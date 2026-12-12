@@ -1,5 +1,6 @@
 map "$ssl_server_name|$http_host" $release_frontend {
     default "";
+    ${PARTNERS_ROUTE}
     ~*^${CORE_MATCH}$ core-frontend:80;
     ~*^${MANAGERS_MATCH}$ managers-frontend:80;
 }
@@ -10,7 +11,7 @@ server {
 }
 server {
     listen 443 ssl;
-    server_name ${CORE_HOST} ${MANAGERS_HOST};
+    server_name ${CORE_HOST} ${MANAGERS_HOST} ${PARTNERS_HOST};
     ssl_certificate /etc/admin-tls/server.crt;
     ssl_certificate_key /etc/admin-tls/server.key;
     ssl_protocols TLSv1.3;

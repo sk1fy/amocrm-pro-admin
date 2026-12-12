@@ -57,6 +57,9 @@ func managers(deps Dependencies) http.Handler {
 		registerManagerAccounts(r, deps.ManagerPlatform)
 		registerManagerMarket(r, deps.ManagerMarket, deps.ManagerSessions, deps.Audit, deps.Logger)
 		registerManagerStaff(r, staff)
+		if deps.Partners != nil && deps.PartnerBilling != nil {
+			registerPartnerDirectory(r, deps)
+		}
 	})
 	return router
 }

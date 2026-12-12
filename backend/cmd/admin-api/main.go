@@ -18,6 +18,8 @@ import (
 	"github.com/sk1fy/amocrm-pro-admin/internal/managermarket"
 	"github.com/sk1fy/amocrm-pro-admin/internal/managerplatform"
 	"github.com/sk1fy/amocrm-pro-admin/internal/operations"
+	"github.com/sk1fy/amocrm-pro-admin/internal/partnerbilling"
+	"github.com/sk1fy/amocrm-pro-admin/internal/partners"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/config"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/logging"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/migrations"
@@ -106,6 +108,7 @@ func run() error {
 	}
 	marketStore := managermarket.NewStore(pool, cfg.DatabaseTimeout)
 	var managerPlatform *managerplatform.Service
+	var partnerClient *managerplatform.Client
 	if cfg.ManagerPlatform.URL != "" {
 		client, err := managerplatform.NewClient(managerplatform.ClientConfig{
 			URL: cfg.ManagerPlatform.URL, CAFile: cfg.ManagerPlatform.CAFile,
@@ -115,6 +118,7 @@ func run() error {
 			return err
 		}
 		defer client.Close()
+		partnerClient = client
 		managerPlatform = managerplatform.NewService(pool, cfg.DatabaseTimeout, auditStore, managerSessions, client, logger)
 		managerCtx, stopManager := context.WithCancel(ctx)
 		managerDone := make(chan struct{})
@@ -127,7 +131,18 @@ func run() error {
 		}()
 		defer func() { stopManager(); <-marketDone }()
 	}
+	directory := partners.NewService(pool, cfg.DatabaseTimeout, cfg.SessionAbsoluteTTL, cfg.SessionIdleTTL, cfg.CookieSecure)
+	billing := partnerbilling.New(pool, cfg.DatabaseTimeout, partnerClient)
+	if partnerClient != nil {
+		syncCtx, stop := context.WithCancel(ctx)
+		done := make(chan struct{})
+		go func() { defer close(done); billing.Reconcile(syncCtx, logger, directory) }()
+		defer func() { stop(); <-done }()
+	}
 	public := httpapi.New(httpapi.Dependencies{
+		PartnerOrigin:   cfg.PartnerPublicOrigin,
+		Partners:        directory,
+		PartnerBilling:  billing,
 		ManagerSessions: managerSessions,
 		ManagerMarket:   marketStore,
 		ManagerPlatform: managerPlatform,

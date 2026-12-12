@@ -32,7 +32,9 @@ amoCRM, проверка подключённых виджетов, диагно
 Запуск: [local-run.md](docs/runbooks/local-run.md), эксплуатация:
 [operator.md](docs/runbooks/operator.md).
 
-Рабочие frontend собираются отдельными targets `core` и `managers`.
+Рабочие frontend собираются отдельными targets `core`, `managers` и
+`partners`. Для третьего домена используйте
+[инструкцию запуска кабинета](docs/runbooks/partner-portal.md).
 `demo` предназначен для тестового контура. Самостоятельный
 [release compose](deploy/docker-compose.release.yml) требует точные образы,
 два HTTPS origin и read-only TLS/mTLS файлы. Dev compose остаётся отдельным.

@@ -18,6 +18,9 @@ RUN npm run build:core
 FROM dependencies AS build-managers
 RUN npm run build:managers
 
+FROM dependencies AS build-partners
+RUN npm run build:partners
+
 FROM dependencies AS build-demo
 RUN npm run build:demo
 
@@ -26,6 +29,13 @@ ARG BUILD_REVISION=unknown
 LABEL org.opencontainers.image.revision=$BUILD_REVISION io.rakurs.frontend.purpose=managers
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build-managers /src/dist-managers /usr/share/nginx/html
+EXPOSE 80
+
+FROM nginx:1.27-alpine AS partners
+ARG BUILD_REVISION=unknown
+LABEL org.opencontainers.image.revision=$BUILD_REVISION io.rakurs.frontend.purpose=partners
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build-partners /src/dist-partners /usr/share/nginx/html
 EXPOSE 80
 
 FROM nginx:1.27-alpine AS demo

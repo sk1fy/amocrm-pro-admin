@@ -10,6 +10,29 @@ type Route struct {
 const ManagerPrefix = "/api/v1/managers"
 
 var (
+	PartnerSubscription     = Route{Method: http.MethodPost, Path: "/api/v1/partners/subscription"}
+	PartnerLogin            = Route{Method: http.MethodPost, Path: "/api/v1/partners/login"}
+	PartnerLogout           = Route{Method: http.MethodPost, Path: "/api/v1/partners/logout"}
+	PartnerMe               = Route{Method: http.MethodGet, Path: "/api/v1/partners/me"}
+	PartnerScope            = Route{Method: http.MethodGet, Path: "/api/v1/partners/scope"}
+	PartnerWallet           = Route{Method: http.MethodGet, Path: "/api/v1/partners/wallet"}
+	PartnerTrial            = Route{Method: http.MethodPost, Path: "/api/v1/partners/trial"}
+	PartnerProTrial         = Route{Method: http.MethodPost, Path: "/api/v1/partners/pro-trial"}
+	PartnerAccounting       = Route{Method: http.MethodPost, Path: "/api/v1/partners/accounting"}
+	PartnerPromo            = Route{Method: http.MethodPost, Path: "/api/v1/partners/promo"}
+	PartnerRequest          = Route{Method: http.MethodPost, Path: "/api/v1/partners/request"}
+	PartnerOrder            = Route{Method: http.MethodPost, Path: "/api/v1/partners/order"}
+	PartnerCancel           = Route{Method: http.MethodPost, Path: "/api/v1/partners/cancel"}
+	ManagerPartnerDirectory = Route{Method: http.MethodGet, Path: "/api/v1/managers/partners"}
+	ManagerPartnerCreate    = Route{Method: http.MethodPost, Path: "/api/v1/managers/partners"}
+	ManagerPartnerDetail    = Route{Method: http.MethodGet, Path: "/api/v1/managers/partners/{id}"}
+	ManagerPartnerUpdate    = Route{Method: http.MethodPost, Path: "/api/v1/managers/partners/{id}"}
+	ManagerPartnerTrial     = Route{Method: http.MethodPost, Path: "/api/v1/managers/partners/{id}/trial"}
+	ManagerPartnerWallet    = Route{Method: http.MethodGet, Path: "/api/v1/managers/partners/{id}/wallet"}
+	ManagerPartnerBonus     = Route{Method: http.MethodPost, Path: "/api/v1/managers/partners/{id}/bonus"}
+	ManagerPartnerReview    = Route{Method: http.MethodPost, Path: "/api/v1/managers/partners/{id}/review"}
+	ManagerPartnerPayment   = Route{Method: http.MethodPost, Path: "/api/v1/managers/partners/{id}/payment"}
+
 	ManagerStaff               = Route{Method: http.MethodGet, Path: ManagerPrefix + "/staff"}
 	ManagerStaffCreate         = Route{Method: http.MethodPost, Path: ManagerPrefix + "/staff"}
 	ManagerStaffGrants         = Route{Method: http.MethodGet, Path: ManagerPrefix + "/staff/grants"}
@@ -126,6 +149,7 @@ var (
 	Distribution      = Route{Method: http.MethodGet, Path: "/api/v1/connections/{backend}/{connection_id}/distribution"}
 	DistributionTrace = Route{Method: http.MethodGet, Path: "/api/v1/connections/{backend}/{connection_id}/distribution/trace"}
 	Routes            = []Route{
+		PartnerSubscription, PartnerLogin, PartnerLogout, PartnerMe, PartnerScope, PartnerWallet, PartnerTrial, PartnerProTrial, PartnerAccounting, PartnerPromo, PartnerRequest, PartnerOrder, PartnerCancel, ManagerPartnerDirectory, ManagerPartnerCreate, ManagerPartnerDetail, ManagerPartnerUpdate, ManagerPartnerTrial, ManagerPartnerWallet, ManagerPartnerBonus, ManagerPartnerReview, ManagerPartnerPayment,
 		ManagerStaff, ManagerStaffCreate, ManagerStaffGrants, ManagerStaffMember, ManagerStaffUpdate, ManagerInvitationReissue, ManagerStaffSessionsRevoke, ManagerInvitationAccept, ManagerSecurityAudit,
 		ManagerLogin, ManagerActivity, ManagerLogout, ManagerMe, ManagerOperation, ManagerInstallations, ManagerReview, ManagerDealRetry,
 		ManagerFeed, ManagerAccountHistory,

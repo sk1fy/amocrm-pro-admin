@@ -176,3 +176,9 @@ Production отвергает fixture-kind при загрузке registry. Dev
 остаётся отдельным. Обоснование находится в
 [ADR-0029](../adr/0029-release-ingress-and-identities.md), запуск и откат
 описаны в [инструкции оператора](../runbooks/operator.md).
+
+## Партнёрский кабинет
+
+Сборка partners использует frontend/partners и отдельный TypeScript-проект.
+Вход через Admin API ограничен партнёрским хостом. Источники, изоляция и
+подтверждение заказов описаны в [ADR 0053](../adr/0053-partner-portal.md).

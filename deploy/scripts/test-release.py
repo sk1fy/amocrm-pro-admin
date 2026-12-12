@@ -29,6 +29,21 @@ class ReleaseTest(unittest.TestCase):
     def test_exact_release(self):
         self.verify()
 
+    def test_partners_override(self):
+        ref = "sha256:" + "b" * 64
+        origin = "https://partners.example.invalid"
+        self.config["services"]["partners-frontend"] = {"image": ref}
+        for name in ("admin-api", "ingress"):
+            self.config["services"][name].setdefault("environment", {})["PARTNERS_PUBLIC_ORIGIN"] = origin
+        self.manifest["origins"]["PARTNERS_PUBLIC_ORIGIN"] = origin
+        self.manifest["images"]["partners-frontend"] = {"reference": ref, "imageId": ref}
+        labels = {"org.opencontainers.image.revision": self.revision, "io.rakurs.frontend.purpose": "partners"}
+        self.images[ref] = {"Id": ref, "Config": {"Labels": labels}}
+        self.verify()
+        labels["io.rakurs.frontend.purpose"] = "demo"
+        with self.assertRaises(ValueError):
+            self.verify()
+
     def test_negative_mismatches(self):
         mutations = {
             "mutable tag": lambda: self.config["services"]["ingress"].update(image="nginx:latest"),

@@ -1,5 +1,6 @@
 dist
 dist-managers
+dist-partners
 dist-demo
 node_modules
 package-lock.json

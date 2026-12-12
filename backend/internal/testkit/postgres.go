@@ -72,7 +72,7 @@ func Reset(t *testing.T, pool *pgxpool.Pool) {
 	defer cancel()
 	_, err := pool.Exec(ctx, `
 		TRUNCATE TABLE
-			saved_views, operations, admin_audit_log, sessions, employees
+			partners, partner_login_failures, saved_views, operations, admin_audit_log, sessions, employees
 		RESTART IDENTITY CASCADE`)
 	if err != nil {
 		t.Fatalf("reset test database: %v", err)

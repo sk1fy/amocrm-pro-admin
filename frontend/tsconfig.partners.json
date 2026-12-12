@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./.tmp/tsconfig.partners.tsbuildinfo"
+  },
+  "include": ["partners", "src/test/setup.ts"]
+}
