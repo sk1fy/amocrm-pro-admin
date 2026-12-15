@@ -38,6 +38,7 @@
 - [Рабочий выпуск кабинета менеджеров V1, A08](manager-release-v1.md).
 - [Кабинет менеджеров V2. Отчёт по звонкам](manager-release-v2.md).
 - [Кабинет партнёра](partner-portal.md).
+- [Кабинет партнёра и активация](partner-pro-activation.md).
 - [Сохранённые отчёты по воронкам amoCRM](saved-pipeline-reports.md).
 
 ## Архив отчётов
@@ -100,3 +101,10 @@
 [STYLE_GUIDE.md](../STYLE_GUIDE.md). После завершения перенести действующие
 инструкции в design/runbooks, результаты — в PR/CI, затем перенести ссылку
 в архив. Открытые проверки оставлять в разделе приёмки.
+
+- [История лицензии у партнёра](partner-license-history.md).
+- [Выдача TOP-подписки](partner-top-dialog.md).
+- [Администраторы в обычном кабинете](partner-admin-access.md).
+- [Даты виджетов аккаунта](partner-widget-dates.md).
+- [Свежесть состава виджетов](partner-widget-freshness.md).
+- [Меню партнёра](partner-menu-icons.md).

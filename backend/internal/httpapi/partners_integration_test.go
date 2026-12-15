@@ -179,10 +179,14 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 		t.Fatal("incorrect portal profile")
 	}
 	key = uuid.NewString()
+	notice := `{"topic":"seats","enabled":true}`
+	call(portal, routes.PartnerNotifications, session, notice, uuid.NewString(), 403)
+	call(portal, routes.PartnerNotifications, session, `{"topic":"unknown","enabled":true}`, uuid.NewString(), 400)
 	call(portal, routes.PartnerProTrial, session, "{}", key, 403, noHeader)
 	call(portal, routes.PartnerProTrial, session, "{}", key, 200)
 	call(portal, routes.PartnerProTrial, session, "{}", key, 200)
 	call(portal, routes.PartnerProTrial, session, "{}", uuid.NewString(), 409)
+	call(portal, routes.PartnerNotifications, session, notice, uuid.NewString(), 200)
 	detail := call(managers, routes.ManagerPartnerDetail, manager, "", "", 200)
 	if !strings.Contains(detail.Body.String(), portal) {
 		t.Fatal("partner origin not from configured environment")
@@ -313,7 +317,7 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), `"cabinet_type":"test"`) || !strings.Contains(rec.Body.String(), `"trial_available":false`) {
 		t.Fatal("unexpected test profile")
 	}
-	for _, route := range []routes.Route{routes.PartnerScope, routes.PartnerWallet, routes.PartnerOrder, routes.PartnerPromo, routes.PartnerTrial, routes.PartnerSubscription, routes.PartnerAccounting, routes.PartnerRequest, routes.PartnerCancel, routes.PartnerProTrial} {
+	for _, route := range []routes.Route{routes.PartnerNotifications, routes.PartnerScope, routes.PartnerWallet, routes.PartnerOrder, routes.PartnerPromo, routes.PartnerTrial, routes.PartnerSubscription, routes.PartnerAccounting, routes.PartnerRequest, routes.PartnerCancel, routes.PartnerProTrial} {
 		call(portal, route, demoCookie, "{}", uuid.NewString(), 403)
 	}
 	var clean bool

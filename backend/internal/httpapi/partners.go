@@ -34,7 +34,7 @@ func withPartnerHost(deps Dependencies, other http.Handler) http.Handler {
 	h := partnerHandler{directory: deps.Partners, billing: deps.PartnerBilling, trustProxy: deps.TrustProxy}
 	router := chi.NewRouter()
 	router.Use(httpx.RequestID, metrics.HTTPMiddleware, httpx.Recover(deps.Logger), httpx.AccessLog(deps.Logger), auth.CSRF(deps.PartnerOrigin))
-	for _, route := range []routes.Route{routes.PartnerLogin, routes.PartnerLogout, routes.PartnerActivity, routes.PartnerMe, routes.PartnerScope, routes.PartnerWallet, routes.PartnerTrial, routes.PartnerSubscription, routes.PartnerProTrial, routes.PartnerAccounting, routes.PartnerPromo, routes.PartnerRequest, routes.PartnerOrder, routes.PartnerCancel} {
+	for _, route := range []routes.Route{routes.PartnerLogin, routes.PartnerLogout, routes.PartnerNotifications, routes.PartnerActivity, routes.PartnerMe, routes.PartnerScope, routes.PartnerWallet, routes.PartnerTrial, routes.PartnerSubscription, routes.PartnerProTrial, routes.PartnerAccounting, routes.PartnerPromo, routes.PartnerRequest, routes.PartnerOrder, routes.PartnerCancel} {
 		router.MethodFunc(route.Method, route.Path, func(w http.ResponseWriter, r *http.Request) {
 			data, err := h.portal(w, r, route)
 			writePartnerResponse(w, r, data, err)
@@ -65,6 +65,8 @@ func registerPartnerDirectory(r chi.Router, deps Dependencies) {
 	}
 }
 
+var errPromoUnavailable = errors.New("partner promo unavailable")
+
 func writePartnerResponse(w http.ResponseWriter, r *http.Request, data any, err error) {
 	var safe error
 	switch {
@@ -74,6 +76,10 @@ func writePartnerResponse(w http.ResponseWriter, r *http.Request, data any, err 
 		}
 		httpx.WriteJSON(w, http.StatusOK, data)
 		return
+	case errors.Is(err, errPromoUnavailable):
+		safe = httpx.Conflict("Код недоступен. Проверьте написание, лимит в 10 кодов или выберите другой код.")
+	case errors.Is(err, partners.ErrProRequired):
+		safe = httpx.Forbidden("Для этого уведомления нужен PRO.")
 	case errors.Is(err, partners.ErrDemo):
 		safe = httpx.Forbidden("Действие недоступно в тестовом кабинете.")
 	case errors.Is(err, partners.ErrInvalid):
@@ -116,6 +122,7 @@ func profile(p partners.Partner) any {
 		until = p.TrialUntil
 	}
 	return struct {
+		Notifications   map[string]bool      `json:"notifications"`
 		TracksActivity  bool                 `json:"tracks_activity"`
 		CabinetType     partners.CabinetType `json:"cabinet_type"`
 		ID              uuid.UUID            `json:"id"`
@@ -126,7 +133,7 @@ func profile(p partners.Partner) any {
 		Pro             bool                 `json:"pro"`
 		Until           *time.Time           `json:"pro_until"`
 		Trial           bool                 `json:"trial_available"`
-	}{p.TracksActivity, p.CabinetType, p.ID, p.Name, p.Phones, p.INN, p.AccountingEmail, p.Pro, until, p.CabinetType == partners.Simple && !p.TrialUsed}
+	}{p.Notifications, p.TracksActivity, p.CabinetType, p.ID, p.Name, p.Phones, p.INN, p.AccountingEmail, p.Pro, until, p.CabinetType == partners.Simple && !p.TrialUsed}
 }
 
 func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route routes.Route) (any, error) {
@@ -186,6 +193,15 @@ func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route rou
 		return h.billing.Scope(ctx, p)
 	case routes.PartnerWallet:
 		return h.billing.Wallet(ctx, p.ID, true)
+	case routes.PartnerNotifications:
+		var in struct {
+			Topic   string `json:"topic"`
+			Enabled *bool  `json:"enabled"`
+		}
+		if decodeJSON(r, &in) != nil || in.Enabled == nil {
+			return nil, partners.ErrInvalid
+		}
+		_, err = h.directory.Notification(ctx, p.ID, in.Topic, *in.Enabled, key.String())
 	case routes.PartnerAccounting:
 		var in struct {
 			Email *string `json:"email"`
@@ -214,6 +230,9 @@ func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route rou
 			action = "toggle"
 		}
 		_, err = h.billing.Promo(ctx, p.ID, action, strings.ToUpper(strings.TrimSpace(in.Code)), in.Enabled, key)
+		if action == "create" && errors.Is(err, managerplatform.ErrConflict) {
+			return nil, errPromoUnavailable
+		}
 	case routes.PartnerTrial, routes.PartnerSubscription, routes.PartnerRequest:
 		var in struct {
 			Episode uuid.UUID `json:"episode_id"`

@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { pendingPartners } from './partnersApi'
 import { useRef, useState, type ReactNode } from 'react'
+import { MenuToggle } from '../src/components/MenuToggle'
 import { BrandLogo } from '../src/components/BrandLogo'
 import shell from '../src/components/ManagerWorkspace.module.css'
 import { listSearch, ManagerLink } from './accountsLocation'
@@ -134,17 +135,11 @@ export function Workspace({
         </div>
       </header>
       <aside id="manager-nav" className={shell.sidebar}>
-        <button
-          type="button"
-          className={shell.menuButton}
-          aria-controls="manager-sections"
-          aria-expanded={menuOpen}
-          aria-label={menuOpen ? 'Свернуть меню' : 'Развернуть меню'}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span aria-hidden="true">{menuOpen ? '‹' : '›'}</span>
-          {menuOpen ? 'Свернуть меню' : null}
-        </button>
+        <MenuToggle
+          controls="manager-sections"
+          expanded={menuOpen}
+          onToggle={() => setMenuOpen((open) => !open)}
+        />
         <nav id="manager-sections" className={shell.menu} aria-label="Кабинет менеджеров">
           {sections
             .filter(({ key }) => key !== 'market' || canReadMarket)

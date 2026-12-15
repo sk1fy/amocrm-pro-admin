@@ -25,7 +25,7 @@ func TestPartnerTransport(t *testing.T) {
 			if _, exists := input["pro"]; !exists || input["action"] != "read" {
 				t.Error("missing scope fields")
 			}
-			_, _ = w.Write([]byte(`{"observed_at":"2026-12-01T12:00:00Z","products":[],"installations":[],"accounts":[{"id":"42","domain":"example.invalid","admins":[{"name":"A"}],"tariff":"test","users":3,"widgets":["test"]}]}`))
+			_, _ = w.Write([]byte(`{"observed_at":"2026-12-01T12:00:00Z","products":[],"installations":[],"accounts":[{"id":"42","domain":"example.invalid","admins":[{"name":"A"}],"license_history":[{"renewal_channel":"direct","duration_months":12}],"tariff":"test","users":3,"widgets":["test"],"inventory":[{"name":"Demo","owner":"ours","active":false,"first_seen_at":"2026-01-01T12:00:00Z","removal_observed_at":"2026-02-01T12:00:00Z"}]}]}`))
 		case "/internal/platform/v1/managers/partner/action":
 			if r.Header.Get("Idempotency-Key") != order.String() || input["order_id"] != order.String() {
 				t.Error("missing receipt")
@@ -43,14 +43,21 @@ func TestPartnerTransport(t *testing.T) {
 	}))
 	defer server.Close()
 	c := &Client{origin: server.URL, httpClient: server.Client()}
-	for _, pro := range []bool{false, true} {
-		scope, err := c.PartnerCall(t.Context(), PartnerRequest{PartnerID: id, Action: "read", Pro: pro}, uuid.Nil)
+	for _, tc := range []struct{ pro, admins bool }{{false, false}, {false, true}, {true, false}} {
+		pro := tc.pro
+		scope, err := c.PartnerCall(t.Context(), PartnerRequest{PartnerID: id, Action: "read", Pro: pro, IncludeAdmins: tc.admins}, uuid.Nil)
 		if err != nil || len(scope.Accounts) != 1 {
 			t.Fatalf("invalid scope: %v", err)
 		}
 		a := scope.Accounts[0]
-		if (a.Admins != nil) != pro || (a.Widgets != nil) != pro || (a.Tariff != "") != pro || (a.Users != nil) != pro {
+		if len(a.LicenseHistory) != 1 || a.LicenseHistory[0].RenewalChannel != "direct" {
+			t.Fatal("missing license history")
+		}
+		if (a.Admins != nil) != (pro || tc.admins) || (a.Widgets != nil) != pro || a.Tariff != "test" || (a.Inventory != nil) != pro || (a.Users != nil) != pro {
 			t.Fatal("invalid PRO boundary")
+		}
+		if pro && (len(a.Inventory) != 1 || a.Inventory[0].FirstSeenAt != "2026-01-01T12:00:00Z" || a.Inventory[0].RemovalObservedAt != "2026-02-01T12:00:00Z") {
+			t.Fatal("widget dates missing from PRO inventory")
 		}
 	}
 	if _, err := c.PartnerCall(t.Context(), PartnerRequest{PartnerID: id, Action: "purchase", OrderID: &order}, order); err != nil {

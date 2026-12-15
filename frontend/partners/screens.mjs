@@ -28,6 +28,9 @@ const products = ['TOP', 'FREE', 'PRO'].map((tier, i) => ({
 const accounts = Array.from({ length: 7 }, (_, i) => ({
   id: String(100 + i),
   domain: 'fixture-' + i,
+  data_at: '2026-11-06T04:36:00Z',
+  tariff: 'Расширенный',
+  amo_until: '2027-11-09',
   name: 'Организация ' + i,
 }))
 const scope = {
@@ -224,7 +227,7 @@ try {
         section + ' overflows ' + width,
       )
       if (section === 'notifications')
-        assert.equal(await page.locator('main button:enabled').count(), 0)
+        assert.equal(await page.locator('main [role=switch]:disabled').count(), 5)
       await page.screenshot({
         fullPage: true,
         path: 'test-results/partners/' + width + '-' + section + '.png',
@@ -255,7 +258,7 @@ try {
     assert.ok(button && button.y + button.height <= height && button.x + button.width <= width)
     await drawer.screenshot({ path: 'test-results/partners/' + width + '-pro.png' })
     const benefits = drawer.getByRole('term')
-    assert.equal(await benefits.count(), 6)
+    assert.equal(await benefits.count(), 5)
     for (const target of [benefits.last(), drawer.getByText('15 000 ₽', { exact: true })]) {
       await target.scrollIntoViewIfNeeded({ timeout: 3000 })
       assert.ok(
@@ -278,6 +281,48 @@ try {
     await drawer.waitFor({ state: 'hidden' })
     assert.ok(await buy.evaluate((node) => node.matches(':focus')))
   }
+  // Long widget names can wrap, status labels must stay on one line.
+  me.pro = true
+  const examples = ['Закрытие задачи с результатом', 'Сделки клиента']
+  for (const [i, name] of examples.entries()) {
+    accounts[i].market_at = scope.observed_at
+    accounts[i].inventory = [
+      { name, active: true },
+      { name: 'Почта', active: true },
+      { name: 'Аналитика', active: false },
+    ]
+  }
+  await page.reload()
+  await page.locator('nav a[href="?section=accounts"]').click()
+  for (const width of [1600, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const [i, name] of examples.entries()) {
+      await page
+        .getByRole('row')
+        .filter({ hasText: 'fixture-' + i })
+        .locator('td:nth-child(6)')
+        .getByRole('button', { name: 'Показать' })
+        .click()
+      const panel = page.getByRole('dialog', { name: 'Виджеты в аккаунте' })
+      await panel.getByText(name, { exact: true }).waitFor()
+      const former = panel.getByText('Был раньше', { exact: true })
+      assert.ok(
+        await former.evaluate(
+          (node) =>
+            node.clientHeight < 2 * parseFloat(globalThis.getComputedStyle(node).lineHeight),
+        ),
+      )
+      assert.ok(
+        await panel
+          .locator('table')
+          .evaluate((node) => node.clientWidth <= node.parentElement.clientWidth),
+      )
+      await page.keyboard.press('Escape')
+      await panel.waitFor({ state: 'hidden' })
+    }
+  }
+  me.pro = false
+  await page.reload()
   // Another tab changed the session while a draft checkout was open.
   await page.locator('nav a[href="?section=widgets"]').click()
   await page.getByRole('button', { name: 'Оплатить', exact: true }).first().click()
@@ -301,13 +346,122 @@ try {
   await page.reload()
   await page.getByText('demo-stroy').waitFor()
   assert.equal(await page.locator('tbody tr').count(), 7)
+  const menu = page.getByRole('navigation', { name: 'Кабинет партнёра' })
+  const toggle = page.getByRole('button', { name: 'Свернуть меню' })
+  assert.equal(await toggle.getAttribute('title'), 'Свернуть меню')
+  const background = (node) => globalThis.getComputedStyle(node).backgroundColor
+  await page.mouse.move(450, 150)
+  await page.waitForFunction(
+    () =>
+      globalThis.getComputedStyle(globalThis.document.querySelector('aside button'))
+        .backgroundColor === 'rgba(0, 0, 0, 0)',
+  )
+  await toggle.hover()
+  await toggle.evaluate((node) =>
+    Promise.all(node.getAnimations().map((animation) => animation.finished)),
+  )
+  assert.notEqual(await toggle.evaluate(background), 'rgba(0, 0, 0, 0)')
+  await page.locator('aside').screenshot({ path: 'test-results/partners/menu-hover.png' })
+  await toggle.click()
+  assert.equal(
+    await page.getByRole('button', { name: 'Развернуть меню' }).getAttribute('title'),
+    'Развернуть меню',
+  )
+  assert.equal(await menu.locator('svg:visible').count(), 7)
+  assert.equal(await menu.locator('em:visible').count(), 4)
+  await menu.getByRole('link', { name: 'Аккаунты' }).click()
+  await page.getByRole('heading', { name: 'Мои аккаунты' }).waitFor()
+  const sidebar = page.locator('aside')
+  await sidebar.screenshot({ path: 'test-results/partners/menu-compact.png' })
+  await page.getByRole('button', { name: 'Развернуть меню' }).click()
+  assert.equal(await menu.locator('svg:visible').count(), 0)
+  assert.equal(await menu.locator('small:visible').count(), 7)
+  await sidebar.screenshot({ path: 'test-results/partners/menu-open.png' })
+  await menu.getByRole('link', { name: 'Мои виджеты' }).click()
   await page.screenshot({ path: 'test-results/partners/test-cabinet.png', fullPage: true })
   await page.getByRole('button', { name: 'Оплатить', exact: true }).first().click()
   await page.getByText('Имитировать оплату').click()
   await page.getByText('Тестовая оплата выполнена. Деньги не списаны.').waitFor()
+  await page.locator('nav a[href="?section=accounts"]').click()
+  await page.getByRole('button', { name: '1 администратор' }).first().click()
+  await page
+    .getByRole('dialog', { name: 'Администраторы аккаунта' })
+    .getByText('admin0@example.invalid')
+    .waitFor()
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Условия PRO' }).click()
   await page.getByRole('button', { name: 'Попробовать 14 дней' }).click()
   await page.getByRole('button', { name: /Продлить PRO/ }).waitFor()
+  await page.locator('nav a[href="?section=accounts"]').click()
+  for (const width of [1600, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'demo-remont' })
+      .getByRole('button', { name: 'Показать' })
+      .click()
+    const stalePanel = page.getByRole('dialog', { name: 'Виджеты в аккаунте' })
+    await stalePanel.getByText('В аккаунте нет активного виджета Ракурса').waitFor()
+    assert.equal(await stalePanel.getByText('Неизвестно', { exact: true }).count(), 3)
+    assert.ok(await stalePanel.evaluate((node) => node.scrollWidth <= node.clientWidth))
+    await stalePanel.screenshot({ path: 'test-results/partners/' + width + '-stale-widgets.png' })
+    await page.keyboard.press('Escape')
+    await stalePanel.waitFor({ state: 'hidden' })
+    await page
+      .getByRole('row')
+      .filter({ hasText: 'demo-logistic' })
+      .getByRole('button', { name: 'Показать' })
+      .click()
+    const mixed = page.getByRole('dialog', { name: 'Виджеты в аккаунте' })
+    await mixed.getByText('Почта', { exact: true }).waitFor()
+    for (const label of ['Стоит', 'Был раньше', 'Неизвестно'])
+      assert.equal(await mixed.getByText(label, { exact: true }).count(), 1)
+    await mixed.screenshot({ path: 'test-results/partners/' + width + '-mixed.png' })
+    await page.keyboard.press('Escape')
+    await mixed.waitFor({ state: 'hidden' })
+    const users = page.getByRole('columnheader', { name: 'Пользователи' })
+    assert.ok(await users.evaluate((node) => node.clientWidth < 120))
+    assert.equal(
+      await page
+        .locator('tbody tr:first-child td:nth-child(3)')
+        .first()
+        .evaluate((node) => globalThis.getComputedStyle(node).textAlign),
+      'left',
+    )
+    await page.getByRole('button', { name: 'Выдать подписку' }).click()
+    const grant = page.getByRole('dialog', { name: 'Партнёрская подписка' })
+    await grant.getByText('demo-remont').waitFor()
+    assert.equal(await grant.getByRole('listitem').count(), 3)
+    assert.ok(await grant.evaluate((node) => node.scrollWidth <= node.clientWidth))
+    await page.screenshot({ path: 'test-results/partners/' + width + '-grant.png' })
+    await page.keyboard.press('Escape')
+    await grant.waitFor({ state: 'hidden' })
+    for (const [label, heading] of [
+      ['история', 'История «amoCRM до»'],
+      ['1 администратор', 'Администраторы аккаунта'],
+      ['Показать', 'Виджеты в аккаунте'],
+    ]) {
+      await page.getByRole('button', { name: label, exact: true }).first().click()
+      const panel = page.getByRole('dialog', { name: heading })
+      await panel.locator('tbody tr').first().waitFor()
+      await page.evaluate(async () => {
+        await globalThis.document.fonts.ready
+      })
+      assert.ok(await panel.evaluate((node) => node.scrollWidth <= node.clientWidth))
+      await page.screenshot({ path: 'test-results/partners/' + width + '-' + heading + '.png' })
+      await page.keyboard.press('Escape')
+      await panel.waitFor({ state: 'hidden' })
+    }
+  }
+  await page.setViewportSize({ width: 1600, height: 950 })
+  await page.getByRole('button', { name: 'Выдать подписку' }).click()
+  await page
+    .getByRole('dialog', { name: 'Партнёрская подписка' })
+    .getByRole('button', { name: 'Выдать подписку' })
+    .click()
+  await page.getByText(/Для demo-remont доступны все TOP-виджеты/).waitFor()
+  await page.locator('nav a[href="?section=widgets"]').click()
+  await page.getByText('Входит в подписку').waitFor()
   await page.locator('nav a[href="?section=clients"]').click()
   assert.equal(await page.locator('tbody tr').count(), 4)
   await page.locator('nav a[href="?section=promos"]').click()

@@ -1,7 +1,14 @@
+import { StatusBadge } from '../src/components/StatusBadge'
+import { LicenseHistoryDrawer } from '../src/components/LicenseHistoryDrawer'
+import { formatLicenseDayDistance } from '../src/lib/licenseDay'
+import { lookupState } from '../src/states'
+import { useEffect, useRef, useState } from 'react'
+import { DetailDrawer } from '../src/components/DetailDrawer'
 import type { Partner, Scope, Wallet, Product, Account, Checkout, Run, Installation } from './api'
 import {
   Heading,
   Metric,
+  MetricIcon,
   Table,
   Search,
   Dates,
@@ -71,7 +78,7 @@ function Controls({
   const order = wallet?.orders.find(
     (o) => o.episode_id === episode_id && (o.status === 'pending' || o.status === 'processing'),
   )
-  if (!product || product.tier === 'FREE') return null
+  if (!product || product.tier === 'FREE' || item.status === 'Подписка') return null
   return (
     <div className={s.actions}>
       <button
@@ -205,7 +212,9 @@ export function Widgets({ scope, partner, wallet, run, buy }: Props & Actions) {
                   )}
                 </td>
                 <td>
-                  {product?.tier === 'FREE' ? (
+                  {item.status === 'Подписка' ? (
+                    <small>Входит в подписку</small>
+                  ) : product?.tier === 'FREE' ? (
                     <small>бесплатный</small>
                   ) : (
                     <>
@@ -230,40 +239,114 @@ export function Widgets({ scope, partner, wallet, run, buy }: Props & Actions) {
     </>
   )
 }
+function SubscriptionDialog({
+  account,
+  products,
+  close,
+  confirm,
+}: {
+  account: Account
+  products: Product[]
+  close: () => void
+  confirm: () => void
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const node = dialog.current
+    node?.showModal()
+    return () => node?.close()
+  }, [])
+  const top = products.filter((product) => product.tier === 'TOP')
+  return (
+    <dialog
+      ref={dialog}
+      className={s.dialog + ' ' + s.grant}
+      aria-labelledby="grant-title"
+      onCancel={close}
+    >
+      <header>
+        <MetricIcon icon="timer" />
+        <h2 id="grant-title">Партнёрская подписка</h2>
+        <button className={s.dismiss} aria-label="Закрыть" onClick={close}>
+          ×
+        </button>
+      </header>
+      <div className={s.grantBody}>
+        <div className={s.grantAccount}>
+          <AccountName account={account} id={account.id} />
+        </div>
+        <dl>
+          <div>
+            <dt>Действует до</dt>
+            <dd>{date(account.amo_until)}</dd>
+          </div>
+          <div>
+            <dt>Лимит пользователей</dt>
+            <dd>{account.users}</dd>
+          </div>
+        </dl>
+        <section>
+          <strong>
+            Все виджеты{' '}
+            <span className={s.tier} data-tier="TOP">
+              TOP
+            </span>
+          </strong>
+          <p>
+            Аккаунту будут доступны все наши TOP-виджеты, включая установленные позже. Устанавливать
+            их нужно отдельно.
+          </p>
+          {top.length > 0 && (
+            <ul>
+              {top.map((product) => (
+                <li key={product.id}>{product.name}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <p className={s.grantNote}>
+          Если число активных пользователей будет выше лимита 48 часов подряд, подписка
+          приостановится.
+        </p>
+      </div>
+      <footer>
+        <button onClick={close}>Отмена</button>
+        <button className={s.primary} onClick={confirm}>
+          Выдать подписку
+        </button>
+      </footer>
+    </dialog>
+  )
+}
+
 export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) {
+  const [detail, setDetail] = useState<{ id: string; kind: 'admins' | 'widgets' | 'history' }>()
+  const selected =
+    detail &&
+    (detail.kind !== 'widgets' || partner.pro) &&
+    scope.accounts.find(
+      (a) => a.id === detail.id && (!a.archived_inventory || detail.kind === 'widgets'),
+    )
   const available = scope.accounts.filter((a) => a.subscription_available).length
   const episode = new Map(scope.installations.map((i) => [i.account_id, i.episode_id]))
-  function subscribe(a: Account) {
-    const episode_id = episode.get(a.id)
-    if (
-      !episode_id ||
-      !window.confirm(
-        'Выдать партнёрскую подписку для ' +
-          a.domain +
-          ' (ID ' +
-          a.id +
-          ') до ' +
-          date(a.amo_until) +
-          '? Все TOP-виджеты будут доступны с лимитом пользователей ' +
-          a.users +
-          '.',
-      )
+  const [grantId, setGrantId] = useState<string>()
+  const target =
+    partner.pro &&
+    scope.accounts.find(
+      (a) => a.id === grantId && a.subscription_available && a.amo_until && a.users,
     )
-      return
-    run({ path: 'subscription', body: { episode_id } }, 'Партнёрская подписка выдана.')
-  }
+  const grantEpisode = target && episode.get(target.id)
   const filter = useFilter()
-  const rows = scope.accounts.filter((a) => filter(a, a.id, a.amo_until, !partner.pro))
-  const counts = new Map<string, number>()
-  for (const item of scope.installations)
-    counts.set(item.account_id, (counts.get(item.account_id) ?? 0) + 1)
-  const promoAccounts = new Set(wallet?.clients.map((c) => c.account_id))
+  const rows = scope.accounts.filter((a) => filter(a, a.id, a.amo_until))
+  const promoAccounts = new Set(wallet?.clients.filter((c) => c.code).map((c) => c.account_id))
   return (
     <>
       <Heading title="Аккаунты">
-        {partner.name} · аккаунты, где стоят ваши виджеты. Если все ваши виджеты удалены, аккаунт
-        пропадает из списка. Партнёрская подписка продлевает все TOP-виджеты новой платформы до даты
-        лицензии amoCRM.
+        {partner.name} · аккаунты с вашими виджетами.{' '}
+        {scope.accounts.some((a) => a.archived_inventory) &&
+          'В архиве доступен только последний сохранённый список виджетов.'}{' '}
+        Партнёрская подписка даёт аккаунту доступ ко всем нашим TOP-виджетам до даты лицензии
+        amoCRM.
       </Heading>
       <div className={s.cards}>
         <div className={s.card}>
@@ -296,15 +379,15 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
         <div className={s.title}>
           <h2>Мои аккаунты</h2>Аккаунтов: {rows.length}
           <div className={s.tools}>
-            <Dates label="amoCRM до:" locked={!partner.pro} />
+            <Dates label="amoCRM до:" locked={false} />
             <Search />
           </div>
         </div>
         <Table
           labels={[
+            'Данные аккаунта',
             'Аккаунт',
-            'Ваших виджетов',
-            'Данные из аккаунта',
+            'Пользователи',
             'amoCRM',
             'Администраторы',
             'Виджеты в аккаунте',
@@ -315,73 +398,135 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
             (scope.accounts.length ? 'Ничего не найдено.' : 'Нет аккаунтов с вашими виджетами.')
           }
         >
-          {rows.map((a) => (
-            <tr key={a.id}>
-              <td>
-                <AccountName id={a.id} account={a} />
-                {promoAccounts.has(a.id) && (
+          {rows.map((a) =>
+            a.archived_inventory ? (
+              <tr key={a.id}>
+                <td>{stamp(a.market_at)}</td>
+                <td>
+                  <AccountName account={a} id={a.id} />
+                  <small>Архив</small>
+                </td>
+                <td colSpan={3}>
+                  <small>Нет активной установки партнёра</small>
+                </td>
+                <td>
+                  <button onClick={() => setDetail({ id: a.id, kind: 'widgets' })}>Показать</button>
+                </td>
+                <td>—</td>
+              </tr>
+            ) : (
+              <tr key={a.id}>
+                <td>{stamp(a.data_at)}</td>
+                <td>
+                  <AccountName id={a.id} account={a} />
+                  {promoAccounts.has(a.id) && (
+                    <small>
+                      <span className={s.badge}>по промокоду</span>
+                    </small>
+                  )}
+                </td>
+                <td className={s.userCount}>{partner.pro ? (a.users ?? '—') : <Lock />}</td>
+                <td>
+                  {a.tariff ?? '—'}
+                  {a.amo_until && ' до ' + date(a.amo_until)}
                   <small>
-                    <span className={s.badge}>по промокоду</span>
+                    {day(a.amo_until) && formatLicenseDayDistance(day(a.amo_until)) + ' · '}
+                    <button
+                      type="button"
+                      className={s.link}
+                      onClick={() => setDetail({ id: a.id, kind: 'history' })}
+                    >
+                      история
+                    </button>
                   </small>
-                )}
-              </td>
-              <td className={s.amount}>{counts.get(a.id) ?? 0}</td>
-              {partner.pro ? (
-                <>
-                  <td>
-                    {a.tariff ?? '—'}
-                    <small>Пользователей: {a.users ?? '—'}</small>
-                  </td>
-                  <td>{date(a.amo_until)}</td>
-                  <td>
-                    {a.admins?.length
-                      ? a.admins.map((admin) => (
-                          <div key={[admin.name, admin.phone, admin.email].join(':')}>
-                            {admin.name}
-                            <small>{[admin.phone, admin.email].filter(Boolean).join(' · ')}</small>
-                          </div>
-                        ))
-                      : '—'}
-                  </td>
-                  <td>{a.widgets?.join(', ') || '—'}</td>
-                </>
-              ) : (
-                <>
-                  <td>
-                    <Lock />
-                  </td>
-                  <td>
-                    <Lock />
-                  </td>
-                  <td>
-                    <Lock />
-                  </td>
-                  <td>
-                    <Lock />
-                  </td>
-                </>
-              )}
-              <td>
-                {partner.pro &&
-                a.subscription_available &&
-                episode.has(a.id) &&
-                a.amo_until &&
-                a.users ? (
-                  <button className={s.primary} onClick={() => subscribe(a)}>
-                    Выдать подписку
+                  <small>
+                    продлевает: {lookupState('license_renewal', a.renewal_channel).label}
+                    {a.renewal_months != null && ' · ' + a.renewal_months + ' мес.'}
+                  </small>
+                </td>
+                <td>
+                  <button onClick={() => setDetail({ id: a.id, kind: 'admins' })}>
+                    {a.admins?.length ? adminCount(a.admins.length) : 'Показать'}
                   </button>
-                ) : (
-                  <small>
-                    {partner.pro
-                      ? (a.subscription_reason ?? 'Нет подтверждения условий')
-                      : 'Нужен PRO'}
-                  </small>
-                )}
-              </td>
-            </tr>
-          ))}
+                </td>
+                <td>
+                  {partner.pro ? (
+                    <button onClick={() => setDetail({ id: a.id, kind: 'widgets' })}>
+                      Показать
+                    </button>
+                  ) : (
+                    <Lock />
+                  )}
+                </td>
+                <td>
+                  {partner.pro &&
+                  a.subscription_available &&
+                  episode.has(a.id) &&
+                  a.amo_until &&
+                  a.users ? (
+                    <button className={s.primary} onClick={() => setGrantId(a.id)}>
+                      Выдать подписку
+                    </button>
+                  ) : (
+                    <small>
+                      {partner.pro
+                        ? (a.subscription_reason ?? 'Нет подтверждения условий')
+                        : 'Нужен PRO'}
+                    </small>
+                  )}
+                </td>
+              </tr>
+            ),
+          )}
         </Table>
       </section>
+      {target && grantEpisode && (
+        <SubscriptionDialog
+          account={target}
+          products={scope.products}
+          close={() => setGrantId(undefined)}
+          confirm={() => {
+            setGrantId(undefined)
+            run(
+              { path: 'subscription', body: { episode_id: grantEpisode } },
+              'Партнёрская подписка выдана. Для ' +
+                target.domain +
+                ' доступны все TOP-виджеты до ' +
+                date(target.amo_until) +
+                '.',
+            )
+          }}
+        />
+      )}
+      {selected && detail?.kind === 'history' ? (
+        <LicenseHistoryDrawer
+          open
+          subtitle={selected.domain + ' · ID ' + selected.id}
+          close={() => setDetail(undefined)}
+          dateLabel={selected.amo_until ? date(selected.amo_until) : undefined}
+          renewalChannel={selected.renewal_channel}
+          items={(selected.license_history ?? []).map((item) => ({
+            id: item.id,
+            observedAt: item.observed_at,
+            previousUntil: item.previous_until,
+            until: item.license_until,
+            durationMonths: item.duration_months,
+            channel: item.renewal_channel,
+          }))}
+          emptyMessage={
+            selected.license_history ? 'Изменений пока не было.' : 'История пока недоступна.'
+          }
+        />
+      ) : (
+        selected &&
+        detail && (
+          <AccountDrawer
+            account={selected}
+            admins={detail.kind === 'admins'}
+            close={() => setDetail(undefined)}
+          />
+        )
+      )}
     </>
   )
 }
@@ -496,5 +641,142 @@ export function Catalog({ scope }: { scope: Scope }) {
         </Table>
       </section>
     </>
+  )
+}
+
+function stamp(value?: string) {
+  if (!value || !day(value)) return 'Нет данных'
+  return (
+    date(value) +
+    ' ' +
+    new Date(value).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+  )
+}
+function adminCount(n: number) {
+  const word = new Intl.PluralRules('ru').select(n)
+  return (
+    n +
+    ' ' +
+    (word === 'one' ? 'администратор' : word === 'few' ? 'администратора' : 'администраторов')
+  )
+}
+function WidgetDate({ label, value }: { label: string; value?: string }) {
+  return (
+    <td className={s.widgetDate}>
+      <span aria-hidden="true">{label}: </span>
+      {value && day(value) ? (
+        <time dateTime={value} title={stamp(value)}>
+          {date(value)}
+        </time>
+      ) : (
+        '—'
+      )}
+    </td>
+  )
+}
+function AccountDrawer({
+  account: a,
+  admins,
+  close,
+}: {
+  account: Account
+  admins: boolean
+  close: () => void
+}) {
+  const items: NonNullable<Account['inventory']> =
+    a.inventory ?? a.widgets?.map((name) => ({ name, active: true })) ?? []
+  const stale = a.inventory_stale ?? !a.market_at
+  const unknown = items.filter((item) => stale || item.status_unknown).length
+  const active = items.filter((item) => !stale && !item.status_unknown && item.active).length
+  const removed = items.length - active - unknown
+  return (
+    <DetailDrawer
+      open
+      title={admins ? 'Администраторы аккаунта' : 'Виджеты в аккаунте'}
+      subtitle={a.domain + ' · ID ' + a.id}
+      onClose={close}
+      footer={<button onClick={close}>Закрыть</button>}
+    >
+      <div className={s.accountDetail}>
+        {admins ? (
+          <>
+            <h3>{a.admins ? adminCount(a.admins.length) : 'Нет актуальных данных'}</h3>
+            <p>
+              Только действующие администраторы amoCRM. Доступ к контактам фиксируется в журнале.
+            </p>
+            <Table
+              labels={['Имя', 'Почта', 'Телефон']}
+              empty={!a.admins?.length && 'Контакты администраторов недоступны.'}
+            >
+              {a.admins?.map((u, i) => (
+                <tr key={i}>
+                  <td>{u.name}</td>
+                  <td>{u.email || 'Не указана'}</td>
+                  <td>{u.phone ? formatPhone(u.phone) : 'Не указан в профиле'}</td>
+                </tr>
+              ))}
+            </Table>
+            <p>Используйте контакты только для работы с этим клиентом.</p>
+          </>
+        ) : (
+          <>
+            {(a.archived_inventory || a.has_widget_source === false) && (
+              <div className={s.warning} role="status">
+                <strong>
+                  {a.archived_inventory
+                    ? 'Нет активной установки партнёра в аккаунте'
+                    : 'В аккаунте нет активного виджета Ракурса'}
+                </strong>
+                <div>
+                  {a.archived_inventory
+                    ? 'Доступен только сохранённый список виджетов.'
+                    : 'Обновление возобновится, когда появится виджет с доступом к amoCRM.'}
+                </div>
+              </div>
+            )}
+            <h3>
+              {!items.length
+                ? 'Нет данных о виджетах'
+                : stale
+                  ? 'Текущий состав неизвестен'
+                  : 'Установлено сейчас: ' +
+                    active +
+                    ' · Были раньше: ' +
+                    removed +
+                    (unknown ? ' · Неизвестно: ' + unknown : '')}
+            </h3>
+            <p>
+              {a.market_at
+                ? 'Последнее обновление: ' + stamp(a.market_at)
+                : 'Список из amoМаркета ещё не получен.'}
+              {stale && !a.archived_inventory && a.market_at && ' Сегодня данные не обновлялись.'}
+            </p>
+            <Table
+              labels={['Виджет', 'Впервые замечен', 'Удаление замечено', 'Сейчас']}
+              empty={!items.length && 'Список недоступен.'}
+            >
+              {items.map((w, i) => (
+                <tr key={i}>
+                  <td>{w.name}</td>
+                  <WidgetDate label="Впервые замечен" value={w.first_seen_at} />
+                  <WidgetDate
+                    label="Удаление замечено"
+                    value={w.active ? undefined : w.removal_observed_at}
+                  />
+                  <td className={s.widgetStatus}>
+                    <StatusBadge
+                      domain="partner_widget"
+                      state={
+                        stale || w.status_unknown ? 'unknown' : w.active ? 'current' : 'removed'
+                      }
+                    />
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </>
+        )}
+      </div>
+    </DetailDrawer>
   )
 }

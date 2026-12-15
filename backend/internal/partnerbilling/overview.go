@@ -26,7 +26,7 @@ type widget struct {
 	Until     *string   `json:"paid_until"`
 }
 
-// Only the non-PRO projection is needed. Never collect admin contacts for this list.
+// The manager list never includes the private inventory or administrator contacts.
 func widgets(scope managerplatform.PartnerScope) []widget {
 	accounts := make(map[string]managerplatform.PartnerAccount)
 	for _, a := range scope.Accounts {
@@ -89,13 +89,16 @@ func (s *Service) observeNext(ctx context.Context) error {
  SELECT id,plan_revision,clock_timestamp()+interval '1 minute' FROM candidate
  ON CONFLICT(partner_id) DO UPDATE SET retry_at=excluded.retry_at,revision=excluded.revision,
  observed_at=CASE WHEN old.revision=excluded.revision THEN old.observed_at END,
+ inventory=CASE WHEN old.revision=excluded.revision THEN old.inventory ELSE '{}'::jsonb END,
  widgets=CASE WHEN old.revision=excluded.revision THEN old.widgets END
  WHERE old.revision<excluded.revision OR (old.revision=excluded.revision AND old.retry_at<=now())
  RETURNING partner_id,revision,retry_at
  )
  SELECT c.partner_id,c.revision,c.retry_at,
+ EXISTS(SELECT FROM partners p WHERE p.id=c.partner_id AND p.enabled
+ AND greatest(p.trial_until,p.paid_pro_until)>now()),
  ARRAY(SELECT '+'||phone FROM partner_phones WHERE partner_id=c.partner_id ORDER BY position)
- FROM claimed c`).Scan(&in.PartnerID, &revision, &lease, &in.Phones)
+ FROM claimed c`).Scan(&in.PartnerID, &revision, &lease, &in.Pro, &in.Phones)
 	cancel()
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
@@ -104,6 +107,7 @@ func (s *Service) observeNext(ctx context.Context) error {
 		return err
 	}
 	in.Action = "read"
+	in.InventorySnapshot = in.Pro
 	scope, fetchErr := s.platform.PartnerCall(ctx, in, uuid.Nil)
 	var data []widget
 	var observed *time.Time
@@ -119,11 +123,13 @@ func (s *Service) observeNext(ctx context.Context) error {
 	dbctx, stop := context.WithTimeout(ctx, s.timeout)
 	defer stop()
 	_, err = s.pool.Exec(dbctx, `UPDATE partner_widget_snapshots
- SET observed_at=$3,widgets=$4,retry_at=now()+CASE WHEN $3::timestamptz IS NULL THEN interval '1 minute' ELSE interval '5 minutes' END
+ SET inventory=CASE WHEN $3::timestamptz IS NULL THEN inventory
+ WHEN $6 THEN inventory || $7::jsonb ELSE '{}'::jsonb END,
+ observed_at=$3,widgets=$4,retry_at=now()+CASE WHEN $3::timestamptz IS NULL THEN interval '1 minute' ELSE interval '5 minutes' END
  WHERE partner_id=$1 AND revision=$2 AND retry_at=$5
  AND ($3::timestamptz IS NULL OR observed_at IS NULL OR observed_at<=$3)
  AND EXISTS(SELECT FROM partners WHERE id=$1 AND plan_revision=$2 AND archived_at IS NULL AND NOT is_demo)`,
-		in.PartnerID, revision, observed, data, lease)
+		in.PartnerID, revision, observed, data, lease, in.Pro, inventorySnapshots(scope))
 	return errors.Join(err, fetchErr)
 }
 

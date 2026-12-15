@@ -10,18 +10,20 @@ export function Clients({ wallet }: Pick<Props, 'wallet'>) {
   const digits = q.replace(/\D/g, '')
   const rows = wallet.clients.filter(
     (c) =>
-      [c.account_id, c.name, c.domain, c.phone].some((value) => value?.toLowerCase().includes(q)) ||
+      [c.account_id, c.name, c.domain, c.phone, c.code].some((value) =>
+        value?.toLowerCase().includes(q),
+      ) ||
       (digits && c.phone?.replace(/\D/g, '').includes(digits)),
   )
   return (
     <>
       <Heading title="Мои клиенты">
-        Кто поставил наш виджет по вашему промокоду в новый аккаунт. Эти клиенты закреплены за вами
-        — мы с ними не работаем. Они остаются вашими и после окончания PRO.
+        Здесь собраны новые клиенты по промокодам и аккаунты, где при активации указан ваш номер.
+        Клиенты по промокодам остаются за вами после окончания PRO.
       </Heading>
       <section className={s.panel}>
         <div className={s.title}>
-          <h2>Клиенты по промокодам</h2>
+          <h2>Клиенты партнёра</h2>
           {rows.length}
           <div className={s.tools}>
             <Search placeholder="Телефон, ID аккаунта или имя" />
@@ -30,8 +32,7 @@ export function Clients({ wallet }: Pick<Props, 'wallet'>) {
         <Table
           labels={['Дата', 'Имя', 'Телефон', 'ID аккаунта', 'Виджет', 'Промокод']}
           empty={
-            !rows.length &&
-            (wallet.clients.length ? 'Ничего не найдено.' : 'Клиентов по промокодам пока нет.')
+            !rows.length && (wallet.clients.length ? 'Ничего не найдено.' : 'Клиентов пока нет.')
           }
         >
           {rows.map((c) => (
@@ -45,9 +46,16 @@ export function Clients({ wallet }: Pick<Props, 'wallet'>) {
                 {c.account_id}
                 <small>{c.domain}</small>
               </td>
-              <td>{c.widget}</td>
               <td>
-                <span className={s.badge}>{c.code}</span>
+                {c.tier && (
+                  <span className={s.tier} data-tier={c.tier}>
+                    {c.tier}
+                  </span>
+                )}{' '}
+                {c.widget}
+              </td>
+              <td>
+                <span className={s.badge}>{c.code || 'По телефону'}</span>
               </td>
             </tr>
           ))}
@@ -57,12 +65,14 @@ export function Clients({ wallet }: Pick<Props, 'wallet'>) {
   )
 }
 export function Promos({ wallet, partner, run }: Props) {
+  const [code, setCode] = useState('')
+  const duplicate = wallet.promos.some((p) => p.code.toUpperCase() === code.trim().toUpperCase())
   const disabled = !partner.pro || wallet.promos.length >= 10
   return (
     <>
       <Heading title="Промокоды">
-        Клиент вводит промокод в форме виджета и получает +1 месяц к этому виджету. Если аккаунт
-        новый для нас — он закрепляется за вами и попадает в «Мои клиенты». Промокоды работают, пока
+        Клиент вводит код в виджете TOP или PRO и получает дополнительный месяц. Если аккаунт новый
+        для нас — он закрепляется за вами и попадает в «Мои клиенты». Промокоды работают, пока
         подключён PRO.
       </Heading>
       {!partner.pro && (
@@ -118,10 +128,12 @@ export function Promos({ wallet, partner, run }: Props) {
           key={wallet.promos.length}
           onSubmit={(e) => {
             e.preventDefault()
+            if (disabled || duplicate) return
+            setCode('')
             run(
               {
                 path: 'promo',
-                body: { code: String(new FormData(e.currentTarget).get('code')).toUpperCase() },
+                body: { code: code.trim().toUpperCase() },
               },
               'Промокод создан.',
             )
@@ -133,6 +145,8 @@ export function Promos({ wallet, partner, run }: Props) {
               <input
                 id="promo"
                 name="code"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
                 disabled={disabled}
                 required
                 minLength={3}
@@ -140,10 +154,12 @@ export function Promos({ wallet, partner, run }: Props) {
                 pattern="[A-Za-z0-9\x2D]{3,20}"
                 placeholder="Например, AMO10 или OLEG-CRM"
               />
-              <button disabled={disabled} className={s.primary}>
+              <button disabled={disabled || duplicate} className={s.primary}>
                 Создать
               </button>
             </div>
+            {duplicate && <small role="alert">Такой промокод уже есть в вашем списке.</small>}
+            {wallet.promos.length >= 10 && <small>Достигнут лимит в 10 промокодов.</small>}
           </div>
         </form>
         <div className={s.row}>
@@ -156,24 +172,56 @@ export function Promos({ wallet, partner, run }: Props) {
   )
 }
 const notices = [
-  'Новый клиент по промокоду',
-  'Установка виджета с вашим номером',
-  'У клиента заканчивается срок виджета — за 14, 3 и 1 день',
-  'Виджет у клиента истёк или удалён',
-  'Найден новый виджет у клиента — в любом аккаунте, где стоит ваш виджет',
-  'Скоро продление amoCRM у клиента — за 1 месяц и за 2 недели',
-  'Изменилось число пользователей amoCRM у клиента — докупили или убрали',
-  'Доступна партнёрская подписка — клиенту продлили amoCRM',
-  'Начисления и списания бонусов, счета и оплаты',
-  'Заканчивается PRO-кабинет — за 14, 7 и 3 дня и в день отключения; тестовый PRO — за 3 дня и в день отключения. Дублируем на почту',
-  'Не беспокоить ночью: с 21:00 до 9:00 копим и присылаем утром одним сообщением',
+  { topic: 'referral', pro: true, text: 'Новый клиент по промокоду' },
+  { topic: 'phone', pro: false, text: 'Установка виджета с вашим номером' },
+  {
+    topic: 'expiring',
+    pro: false,
+    text: 'У клиента заканчивается срок виджета — за 14, 3 и 1 день',
+  },
+  { topic: 'removed', pro: false, text: 'Виджет у клиента истёк или удалён' },
+  {
+    topic: 'discovery',
+    pro: true,
+    text: 'Найден новый виджет у клиента — в любом аккаунте, где стоит ваш виджет',
+  },
+  {
+    topic: 'renewal',
+    pro: false,
+    text: 'Скоро продление amoCRM у клиента — за 1 месяц и за 2 недели',
+  },
+  {
+    topic: 'seats',
+    pro: true,
+    text: 'Изменилось число пользователей amoCRM у клиента — докупили или убрали',
+  },
+  {
+    topic: 'subscription',
+    pro: false,
+    text: 'Доступна партнёрская подписка — клиенту продлили amoCRM',
+  },
+  { topic: 'billing', pro: true, text: 'Начисления и списания бонусов, счета и оплаты' },
+  {
+    topic: 'pro_expiry',
+    pro: true,
+    text: 'Заканчивается PRO-кабинет — за 14, 7 и 3 дня и в день отключения; тестовый PRO — за 3 дня и в день отключения. Дублируем на почту',
+  },
+  {
+    topic: 'quiet',
+    pro: false,
+    text: 'Не беспокоить ночью: с 21:00 до 9:00 копим и присылаем утром одним сообщением',
+  },
 ]
-export function Notifications() {
+export function Notifications({
+  partner,
+  run,
+  pending,
+}: Pick<Props, 'partner' | 'run'> & { pending: boolean }) {
   return (
     <>
       <Heading title="Уведомления">
-        Важные события по вашим клиентам будут приходить в мессенджер. Подключение и настройка
-        уведомлений пока недоступны.
+        Выберите события для уведомлений. Настройки сохраняются в кабинете. Отправка в мессенджеры и
+        на почту пока недоступна.
       </Heading>
       <div className={s.cards}>
         {['Telegram', 'Max'].map((channel) => (
@@ -191,30 +239,34 @@ export function Notifications() {
         <div className={s.title}>
           <h2>О чём сообщать</h2>в каждом сообщении — кнопка «Открыть в кабинете»
         </div>
-        {notices.map((text, i) => (
-          <div key={text} className={s.setting}>
-            {text}
-            <span aria-hidden="true" className={s.info}>
-              i
-            </span>
-            {(i === 0 || i === 4) && <Lock />}
-            <span className={s.push}>
-              {i === 9 ? (
-                <small>всегда</small>
-              ) : (
+        {notices.map(({ topic, text, pro }) => {
+          const locked = pro && !partner.pro
+          const checked = !locked && (partner.notifications?.[topic] ?? true)
+          return (
+            <div key={topic} className={s.setting}>
+              <span>
+                {text} {pro && <Lock />}
+              </span>
+              <span className={s.push}>
                 <button
                   className={s.toggle}
                   role="switch"
-                  disabled
-                  aria-checked="true"
+                  disabled={locked || pending}
+                  aria-checked={checked}
                   aria-label={text}
+                  onClick={() =>
+                    run(
+                      { path: 'notifications', body: { topic, enabled: !checked } },
+                      'Настройки уведомлений сохранены.',
+                    )
+                  }
                 >
-                  вкл
+                  {checked ? 'вкл' : 'выкл'}
                 </button>
-              )}
-            </span>
-          </div>
-        ))}
+              </span>
+            </div>
+          )
+        })}
       </section>
     </>
   )

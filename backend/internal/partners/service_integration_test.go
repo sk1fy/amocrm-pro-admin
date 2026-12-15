@@ -299,3 +299,33 @@ func TestPartnerActivityDeadlines(t *testing.T) {
 		t.Fatal("activity revived a revoked session")
 	}
 }
+
+func TestPartnerNotificationAccess(t *testing.T) {
+	s, actor, in := setup(t)
+	ctx := t.Context()
+	p, err := s.Save(ctx, actor, uuid.Nil, in, uuid.NewString())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, topic := range []string{"referral", "discovery", "seats", "billing", "pro_expiry"} {
+		if _, err = s.Notification(ctx, p.ID, topic, true, uuid.NewString()); !errors.Is(err, ErrProRequired) {
+			t.Fatalf("%s: %v", topic, err)
+		}
+	}
+	if _, err = s.Notification(ctx, p.ID, "quiet", false, uuid.NewString()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.Trial(ctx, uuid.Nil, p.ID, 14, uuid.NewString()); err != nil {
+		t.Fatal(err)
+	}
+	key := uuid.NewString()
+	for range 2 {
+		saved, e := s.Notification(ctx, p.ID, "billing", true, key)
+		if e != nil || !saved.Notifications["billing"] {
+			t.Fatalf("missing setting: %v", e)
+		}
+	}
+	if _, err = s.Notification(ctx, p.ID, "billing", false, key); !errors.Is(err, ErrConflict) {
+		t.Fatal(err)
+	}
+}
