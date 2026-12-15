@@ -1,4 +1,5 @@
 export type Partner = {
+  notifications?: Record<string, boolean>
   tracks_activity?: boolean
   cabinet_type?: 'simple' | 'test' | 'trial_pro' | 'pro'
   id: string
@@ -34,6 +35,30 @@ export type Installation = {
   approval_required: boolean
 }
 export type Account = {
+  license_history?:
+    | {
+        id: string
+        observed_at: string
+        previous_until: string
+        license_until: string
+        duration_months?: number
+        renewal_channel: string
+      }[]
+    | null
+  data_at?: string
+  market_at?: string
+  inventory_stale?: boolean
+  has_widget_source?: boolean
+  archived_inventory?: boolean
+  renewal_months?: number
+  renewal_channel?: string
+  inventory?: {
+    name: string
+    active: boolean
+    status_unknown?: boolean
+    first_seen_at?: string
+    removal_observed_at?: string
+  }[]
   id: string
   domain: string
   name?: string | null
@@ -59,6 +84,7 @@ type Promo = {
   clients: number
 }
 type Client = {
+  tier?: string
   created_at: string
   name: string
   phone: string
@@ -109,6 +135,7 @@ type Commands = {
   subscription: { episode_id: string }
   trial: { episode_id: string }
   'pro-trial': object
+  notifications: { topic: string; enabled: boolean }
   accounting: { email: string }
   promo: { code: string; enabled?: boolean }
   request: { episode_id: string }

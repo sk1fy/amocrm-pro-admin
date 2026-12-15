@@ -15,15 +15,17 @@ import (
 var ErrPurchaseRejected = errors.New("purchase definitively rejected")
 
 type PartnerRequest struct {
-	Active    bool       `json:"active,omitempty"`
-	PartnerID uuid.UUID  `json:"partner_id"`
-	Phones    []string   `json:"phones"`
-	Pro       bool       `json:"pro"`
-	Action    string     `json:"action"`
-	EpisodeID *uuid.UUID `json:"episode_id,omitempty"`
-	OrderID   *uuid.UUID `json:"order_id,omitempty"`
-	Price     int        `json:"price_rub,omitempty"`
-	Approved  bool       `json:"approved,omitempty"`
+	InventorySnapshot bool       `json:"inventory_snapshot,omitempty"`
+	IncludeAdmins     bool       `json:"include_admins,omitempty"`
+	Active            bool       `json:"active,omitempty"`
+	PartnerID         uuid.UUID  `json:"partner_id"`
+	Phones            []string   `json:"phones"`
+	Pro               bool       `json:"pro"`
+	Action            string     `json:"action"`
+	EpisodeID         *uuid.UUID `json:"episode_id,omitempty"`
+	OrderID           *uuid.UUID `json:"order_id,omitempty"`
+	Price             int        `json:"price_rub,omitempty"`
+	Approved          bool       `json:"approved,omitempty"`
 }
 
 type PartnerProduct struct {
@@ -57,17 +59,44 @@ type PartnerAdmin struct {
 	Phone string `json:"phone,omitempty"`
 }
 
+type PartnerWidget struct {
+	StatusUnknown     bool   `json:"status_unknown,omitempty"`
+	FirstSeenAt       string `json:"first_seen_at,omitempty"`
+	RemovalObservedAt string `json:"removal_observed_at,omitempty"`
+	Name              string `json:"name"`
+	Owner             string `json:"owner"`
+	Active            bool   `json:"active"`
+}
+
+type PartnerLicenseChange struct {
+	ID             string `json:"id"`
+	ObservedAt     string `json:"observed_at"`
+	PreviousUntil  string `json:"previous_until"`
+	LicenseUntil   string `json:"license_until"`
+	DurationMonths *int   `json:"duration_months,omitempty"`
+	RenewalChannel string `json:"renewal_channel"`
+}
+
 type PartnerAccount struct {
-	SubscriptionAvailable bool           `json:"subscription_available,omitempty"`
-	ID                    string         `json:"id"`
-	Domain                string         `json:"domain"`
-	Name                  string         `json:"name,omitempty"`
-	Tariff                string         `json:"tariff,omitempty"`
-	AmoUntil              string         `json:"amo_until,omitempty"`
-	Users                 *int           `json:"users,omitempty"`
-	Admins                []PartnerAdmin `json:"admins,omitempty"`
-	Widgets               []string       `json:"widgets,omitempty"`
-	Reason                string         `json:"subscription_reason,omitempty"`
+	HasWidgetSource       *bool                  `json:"has_widget_source,omitempty"`
+	InventoryStale        bool                   `json:"inventory_stale,omitempty"`
+	ArchivedInventory     bool                   `json:"archived_inventory,omitempty"`
+	LicenseHistory        []PartnerLicenseChange `json:"license_history"`
+	DataAt                string                 `json:"data_at,omitempty"`
+	MarketAt              string                 `json:"market_at,omitempty"`
+	RenewalMonths         *int                   `json:"renewal_months,omitempty"`
+	RenewalChannel        string                 `json:"renewal_channel,omitempty"`
+	Inventory             []PartnerWidget        `json:"inventory,omitempty"`
+	SubscriptionAvailable bool                   `json:"subscription_available,omitempty"`
+	ID                    string                 `json:"id"`
+	Domain                string                 `json:"domain"`
+	Name                  string                 `json:"name,omitempty"`
+	Tariff                string                 `json:"tariff,omitempty"`
+	AmoUntil              string                 `json:"amo_until,omitempty"`
+	Users                 *int                   `json:"users,omitempty"`
+	Admins                []PartnerAdmin         `json:"admins,omitempty"`
+	Widgets               []string               `json:"widgets,omitempty"`
+	Reason                string                 `json:"subscription_reason,omitempty"`
 }
 
 type PartnerScope struct {
@@ -104,7 +133,12 @@ func (c *Client) PartnerCall(ctx context.Context, input PartnerRequest, key uuid
 	}
 	if !input.Pro {
 		for i, a := range result.Accounts {
-			result.Accounts[i] = PartnerAccount{ID: a.ID, Domain: a.Domain, Name: a.Name}
+			result.Accounts[i] = PartnerAccount{ID: a.ID, Domain: a.Domain, Name: a.Name,
+				LicenseHistory: a.LicenseHistory,
+				DataAt:         a.DataAt, Tariff: a.Tariff, AmoUntil: a.AmoUntil, RenewalMonths: a.RenewalMonths, RenewalChannel: a.RenewalChannel}
+			if input.IncludeAdmins {
+				result.Accounts[i].Admins = a.Admins
+			}
 		}
 	}
 	return result, nil
@@ -189,6 +223,7 @@ type Promo struct {
 }
 
 type Referral struct {
+	Tier      string    `json:"tier,omitempty"`
 	Name      string    `json:"name"`
 	Phone     string    `json:"phone"`
 	CreatedAt time.Time `json:"created_at"`

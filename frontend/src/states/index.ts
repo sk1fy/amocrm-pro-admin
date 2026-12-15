@@ -52,6 +52,7 @@ export type StateDomain =
   | 'client_classification_change'
   | 'client_data'
   | 'client_renewal'
+  | 'partner_widget'
   | 'license_renewal'
   | 'product_access'
   | 'subscription_status'
@@ -391,6 +392,11 @@ const dictionaries: Record<StateDomain, Record<string, StateEntry>> = {
   client_renewal: {
     direct: { tone: 'attention', label: 'Продлевает напрямую' },
     partner: { tone: 'ok', label: 'Продлевает через партнёра' },
+  },
+  partner_widget: {
+    current: { tone: 'ok', label: 'Стоит' },
+    removed: { tone: 'off', label: 'Был раньше' },
+    unknown: { tone: 'unknown', label: 'Неизвестно' },
   },
   license_renewal: {
     direct: { tone: 'ok', label: 'напрямую' },

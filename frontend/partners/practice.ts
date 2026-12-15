@@ -1,3 +1,4 @@
+import { moscowDay } from '../src/lib/licenseDay'
 import type { Action, Partner, Scope, Wallet } from './api'
 
 export type Practice = { partner: Partner; scope: Scope; wallet: Wallet }
@@ -72,13 +73,55 @@ export function examples(identity: Partner): Practice {
     'Горизонт',
   ]
   const people = ['Алексей', 'Мария', 'Никита', 'Роман', 'Елена', 'Павел', 'Ольга']
+  function license(i: number) {
+    const end = new Date(at(210 + i * 14))
+    const changes = [i % 2 ? 10 : 12, 7, 12].map((months, index) => {
+      const until = end.toISOString()
+      const lastDay = new Date(
+        Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - months + 1, 0),
+      ).getUTCDate()
+      end.setUTCMonth(end.getUTCMonth() - months, Math.min(end.getUTCDate(), lastDay))
+      return {
+        id: 'license-' + i + '-' + index,
+        license_until: until,
+        previous_until: end.toISOString(),
+        observed_at: new Date(
+          index === 0 && i === 1
+            ? now - 2 * day
+            : Math.min(end.getTime() - day, now - (i + 1) * day),
+        ).toISOString(),
+        duration_months: months,
+        renewal_channel: months === 12 ? 'direct' : 'partner',
+      }
+    })
+    return {
+      amo_until: moscowDay.format(new Date(changes[0].license_until)),
+      license_history: changes,
+      renewal_channel: changes[0].renewal_channel,
+      renewal_months: changes[0].duration_months,
+    }
+  }
   const accounts: Scope['accounts'] = names.map((name, i) => ({
     id: String(90000001 + i),
     name,
     domain: 'demo-' + ['stroy', 'remont', 'logistic', 'mebel', 'vent', 'vector', 'tour'][i],
     tariff: i % 2 ? 'Расширенный' : 'Профессиональный',
     users: 4 + i,
-    amo_until: at(210 + i * 14),
+    data_at: at(-i),
+    market_at: at(i === 1 || i === 3 ? -1 : 0),
+    has_widget_source: i !== 1,
+    inventory_stale: i === 1 || i === 3,
+    inventory: [
+      { name: products[[0, 1, 0, 3, 2, 4, 5][i]].name, first_seen_at: at(-365 - i), active: true },
+      { name: 'Почта', first_seen_at: at(-184 - i), active: true, status_unknown: i === 2 },
+      {
+        name: 'Аналитика',
+        first_seen_at: at(-120 - i),
+        removal_observed_at: at(-28 - i),
+        active: false,
+      },
+    ],
+    ...license(i),
     admins: [
       { name: people[i], phone: '+7 (000) 000-10-0' + i, email: 'admin' + i + '@example.invalid' },
     ],
@@ -119,6 +162,7 @@ export function examples(identity: Partner): Practice {
       code: i === 1 ? 'CRM-DEMO' : 'START',
       account_id: a.id,
       domain: a.domain,
+      tier: products.find((product) => product.id === installations[i].product_id)?.tier,
       widget: a.widgets?.[0] ?? '',
       created_at: installations[i].installed_at,
     })),
@@ -205,14 +249,26 @@ export function simulate(
     case 'subscription': {
       const i = find(action.body.episode_id)
       const account = scope.accounts.find((a) => a.id === i.account_id)
-      if (account?.subscription_available) {
-        account.subscription_available = false
-        account.subscription_reason = 'Подписка выдана'
-        i.paid_until = account.amo_until
-        i.status = 'Подписка'
+      if (!partner.pro || !account?.subscription_available || !account.amo_until || !account.users)
+        throw new Error('Подписка недоступна для этого аккаунта.')
+      account.subscription_available = false
+      account.subscription_reason =
+        'Все TOP-виджеты доступны до ' + account.amo_until.split('-').reverse().join('.')
+      const top = new Set(scope.products.filter((p) => p.tier === 'TOP').map((p) => p.id))
+      for (const item of scope.installations) {
+        if (item.account_id !== account.id || !top.has(item.product_id)) continue
+        item.trial_available = false
+        item.price_rub = null
+        if (item.paid_until && moscowDay.format(new Date(item.paid_until)) > account.amo_until)
+          continue
+        item.paid_until = account.amo_until
+        if (item.status !== 'Требуется авторизация') item.status = 'Подписка'
       }
       break
     }
+    case 'notifications':
+      partner.notifications = { ...partner.notifications, [action.body.topic]: action.body.enabled }
+      break
     case 'accounting':
       partner.accounting_email = action.body.email
       break
@@ -221,6 +277,8 @@ export function simulate(
       break
     case 'promo': {
       const { code, enabled } = action.body
+      if (!partner.pro || (enabled === undefined && wallet.promos.length >= 10))
+        throw new Error('Проверьте доступ PRO и лимит промокодов.')
       const p = wallet.promos.find((p) => p.code === code)
       if (p && enabled === undefined) throw new Error('Такой промокод уже есть в примере.')
       if (p) p.enabled = !!enabled

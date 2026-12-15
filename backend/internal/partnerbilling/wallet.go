@@ -45,6 +45,7 @@ func (s *Service) Scope(ctx context.Context, p partners.Partner) (managerplatfor
 		return managerplatform.PartnerScope{}, err
 	}
 	in := scopeRequest(p, "read")
+	in.IncludeAdmins = !p.Pro
 	if p.Pro {
 		var err error
 		in.Active, err = s.active(ctx, p.ID)
@@ -52,7 +53,11 @@ func (s *Service) Scope(ctx context.Context, p partners.Partner) (managerplatfor
 			return managerplatform.PartnerScope{}, err
 		}
 	}
-	return s.platform.PartnerCall(ctx, in, uuid.Nil)
+	scope, err := s.platform.PartnerCall(ctx, in, uuid.Nil)
+	if err != nil || !p.Pro {
+		return scope, err
+	}
+	return s.withInventoryHistory(ctx, p.ID, scope)
 }
 
 func (s *Service) Trial(ctx context.Context, p partners.Partner, episode, key uuid.UUID) error {

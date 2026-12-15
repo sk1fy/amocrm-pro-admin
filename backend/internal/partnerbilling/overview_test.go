@@ -24,12 +24,12 @@ func (f *overviewSource) PartnerCall(_ context.Context, in managerplatform.Partn
 	if f.during != nil {
 		f.during()
 	}
-	if f.unavailable || in.Pro || in.Action != "read" || len(in.Phones) != 1 || in.Phones[0] != "+70000000001" {
+	if f.unavailable || in.Pro != in.InventorySnapshot || in.IncludeAdmins || in.Action != "read" || len(in.Phones) != 1 || in.Phones[0] != "+70000000001" {
 		return managerplatform.PartnerScope{}, managerplatform.ErrUnavailable
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	return managerplatform.PartnerScope{
-		ObservedAt: now, Accounts: []managerplatform.PartnerAccount{{ID: "100", Domain: "fixture", Admins: []managerplatform.PartnerAdmin{{Email: "not-for-export@example.invalid"}}}},
+		ObservedAt: now, Accounts: []managerplatform.PartnerAccount{{ID: "100", Domain: "fixture", MarketAt: now, Inventory: []managerplatform.PartnerWidget{{Name: "Snapshot widget", Active: true}}, Admins: []managerplatform.PartnerAdmin{{Email: "not-for-export@example.invalid"}}}},
 		Products:      []managerplatform.PartnerProduct{{ID: "sample", Name: "Widget", Tier: "TOP"}},
 		Installations: []managerplatform.PartnerInstallation{{AccountID: "100", EpisodeID: f.episode, ProductID: "sample", InstalledAt: now, PaidUntil: f.until.Format(time.RFC3339Nano)}},
 	}, nil
@@ -70,6 +70,23 @@ func TestManagerOverview(t *testing.T) {
 	}
 	if err := s.observeNext(ctx); err != nil {
 		t.Fatal(err)
+	}
+	history, err := s.withInventoryHistory(ctx, p.ID, managerplatform.PartnerScope{})
+	if err != nil || len(history.Accounts) != 1 || !history.Accounts[0].ArchivedInventory || !history.Accounts[0].InventoryStale ||
+		len(history.Accounts[0].Inventory) != 1 || history.Accounts[0].Admins != nil {
+		t.Fatalf("invalid inventory archive: %v", err)
+	}
+	live, err := s.withInventoryHistory(ctx, p.ID, managerplatform.PartnerScope{Accounts: []managerplatform.PartnerAccount{{ID: "100"}}})
+	if err != nil || len(live.Accounts) != 1 || live.Accounts[0].ArchivedInventory {
+		t.Fatal("archive shadowed current account")
+	}
+	otherHistory, err := s.withInventoryHistory(ctx, uuid.New(), managerplatform.PartnerScope{})
+	if err != nil || len(otherHistory.Accounts) > 0 {
+		t.Fatal("inventory crossed partner boundary")
+	}
+	var contactLeak bool
+	if err := pool.QueryRow(ctx, "SELECT inventory::text LIKE '%not-for-export%' FROM partner_widget_snapshots WHERE partner_id=$1", p.ID).Scan(&contactLeak); err != nil || contactLeak {
+		t.Fatal("contacts in inventory")
 	}
 	if _, err := pool.Exec(ctx, `INSERT INTO partner_orders(partner_id,episode_id,title,price,bonus,method,status,paid_at)
  VALUES($1,$2,'Widget',6000,1000,'invoice','paid',now()),($1,NULL,'PRO',20000,20000,'card','paid',now())`, p.ID, stub.episode); err != nil {
@@ -147,6 +164,13 @@ func TestManagerOverview(t *testing.T) {
 	}
 	if summary().Installations != nil {
 		t.Fatal("outage returned previous widgets")
+	}
+	if _, err := pool.Exec(ctx, "UPDATE partners SET enabled=enabled WHERE id=$1", p.ID); err != nil {
+		t.Fatal(err)
+	}
+	reset, err := s.withInventoryHistory(ctx, p.ID, managerplatform.PartnerScope{})
+	if err != nil || len(reset.Accounts) > 0 {
+		t.Fatal("inventory crossed revision boundary")
 	}
 }
 

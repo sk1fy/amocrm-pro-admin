@@ -18,6 +18,9 @@ afterEach(() => {
   history.replaceState(null, '', '/')
 })
 function api({
+  stale = false,
+  source = true,
+  licenseHistory = [] as Scope['accounts'][number]['license_history'],
   logged = true,
   pro = false,
   offline = false,
@@ -40,9 +43,27 @@ function api({
     observed_at: '2026-01-01',
     accounts: [
       {
+        license_history: licenseHistory,
+        market_at: '2026-01-01T12:00:00Z',
+        has_widget_source: source,
+        inventory_stale: stale,
         id: '111',
         domain: 'domain',
         users: 4,
+        inventory: [
+          {
+            name: 'Пример CRM',
+            active: true,
+            first_seen_at: '2026-01-05T12:00:00Z',
+            removal_observed_at: '2026-02-04T12:00:00Z',
+          },
+          {
+            name: 'Почта',
+            active: false,
+            first_seen_at: '2026-01-08T12:00:00Z',
+            removal_observed_at: '2026-03-09T12:00:00Z',
+          },
+        ],
         amo_until: '2027-06-01',
         subscription_available: pro,
         admins: [
@@ -90,6 +111,10 @@ function api({
         me.pro = true
         me.trial_available = false
         me.pro_until = '2026-11-20T12:00:00Z'
+      }
+      if (path === 'notifications') {
+        const body = JSON.parse(String(init.body))
+        me.notifications = { [body.topic]: body.enabled }
       }
       if (path === 'login') logged = true
       if (path === 'logout') logged = false
@@ -167,7 +192,7 @@ it('shows the partner login error in the shared form and lets the user retry', a
   fireEvent.click(screen.getByRole('button', { name: 'Войти' }))
   expect(await screen.findByText('Проверка')).toBeInTheDocument()
 })
-it('filters by URL, locks sensitive data and leaves notification controls inert', async () => {
+it('filters by URL, locks sensitive data and locks five PRO notifications', async () => {
   const request = api()
   render(<PartnerApp />)
   await screen.findByText('Проверка')
@@ -177,11 +202,23 @@ it('filters by URL, locks sensitive data and leaves notification controls inert'
   fireEvent.click(screen.getByRole('link', { name: /^Аккаунты/ }))
   expect(screen.queryByText('Администратор аккаунта')).not.toBeInTheDocument()
   expect(screen.queryByText(/admin@example.invalid/)).not.toBeInTheDocument()
-  expect(screen.getAllByText('PRO')).toHaveLength(5)
+  expect(screen.getAllByText('PRO')).toHaveLength(2)
+  fireEvent.click(screen.getByText('1 администратор'))
+  const admins = within(screen.getByRole('dialog', { name: 'Администраторы аккаунта' }))
+  expect(admins.getByText('admin@example.invalid')).toBeVisible()
+  expect(admins.getByText('Администратор аккаунта')).toBeVisible()
+  fireEvent.click(admins.getByText('Закрыть'))
+  expect(screen.getAllByRole('cell')[5]).toHaveTextContent('PRO')
+  expect(screen.getAllByRole('cell')[2]).toHaveTextContent('PRO')
+  expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('Данные аккаунта')
   fireEvent.click(screen.getByRole('link', { name: /Уведомления/ }))
   expect(screen.getByText('Подключить Telegram')).toBeDisabled()
   expect(screen.getByText('Подключить Max')).toBeDisabled()
-  for (const control of screen.getAllByRole('switch')) expect(control).toBeDisabled()
+  expect(screen.getAllByRole('switch').filter((x) => x.hasAttribute('disabled'))).toHaveLength(5)
+  expect(screen.getByRole('switch', { name: /Изменилось число/ })).toBeDisabled()
+  expect(screen.getByRole('switch', { name: /Заканчивается PRO/ })).toBeDisabled()
+  expect(screen.getByRole('switch', { name: /Начисления/ })).toBeDisabled()
+  expect(screen.getByRole('switch', { name: /Установка виджета/ })).toBeEnabled()
   expect(request.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0)
 })
 it('keeps wallet available on platform errors and submits promo intents', async () => {
@@ -208,16 +245,39 @@ it('only accepts external HTTPS links without credentials', () => {
 
 it('requires confirmation before requesting an eligible subscription for the current episode', async () => {
   const request = api({ pro: true })
-  vi.stubGlobal('confirm', vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true))
   render(<PartnerApp />)
   await screen.findByText('Проверка')
   fireEvent.click(screen.getByRole('link', { name: /^Аккаунты/ }))
-  expect(screen.getByText('+70000000002 · admin@example.invalid')).toBeInTheDocument()
+  expect(screen.queryByText('admin@example.invalid')).not.toBeInTheDocument()
+  expect(screen.getAllByRole('columnheader')[2]).toHaveTextContent('Пользователи')
+  expect(screen.getAllByRole('cell')[2]).toHaveTextContent(/^4$/)
+  expect(screen.getAllByRole('cell')[3]).not.toHaveTextContent('Пользователей')
+  fireEvent.click(screen.getByText('1 администратор'))
+  const drawer = screen.getByRole('dialog', { name: 'Администраторы аккаунта' })
+  expect(within(drawer).getByText('admin@example.invalid')).toBeInTheDocument()
+  fireEvent.click(within(drawer).getByText('Закрыть'))
+  fireEvent.click(screen.getByText('Показать'))
+  const inventory = screen.getByRole('dialog', { name: 'Виджеты в аккаунте' })
+  expect(within(inventory).getByText('Почта')).toBeInTheDocument()
+  expect(within(inventory).queryByText('Чей')).toBeNull()
+  expect(within(inventory).getByText('05.01.2026')).toBeVisible()
+  expect(within(inventory).queryByText('04.02.2026')).toBeNull()
+  expect(within(inventory).getByText('08.01.2026')).toBeVisible()
+  expect(within(inventory).getByText('09.03.2026')).toBeVisible()
+  expect(within(inventory).getByText('Был раньше')).toBeInTheDocument()
+  fireEvent.click(within(inventory).getByText('Закрыть'))
   const grant = screen.getByText('Выдать подписку')
   fireEvent.click(grant)
+  const modal = () => within(screen.getByRole('dialog', { name: 'Партнёрская подписка' }))
+  expect(modal().getByText('domain')).toBeVisible()
+  expect(modal().getByText('01.06.2027')).toBeVisible()
+  expect(modal().getByText('Проверка')).toBeVisible()
+  fireEvent.click(modal().getByText('Отмена'))
+  expect(screen.queryByRole('dialog')).toBeNull()
   expect(request.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0)
   fireEvent.click(grant)
-  await screen.findByText('Партнёрская подписка выдана.')
+  fireEvent.click(modal().getByText('Выдать подписку'))
+  await screen.findByText(/Для domain доступны все TOP-виджеты до 01.06.2027/)
   expect(request).toHaveBeenCalledWith(
     '/api/v1/partners/subscription',
     expect.objectContaining({ body: JSON.stringify({ episode_id: 'abc' }) }),
@@ -388,6 +448,16 @@ it('keeps demo orders, trial and promo changes entirely within the tab', async (
   fireEvent.change(screen.getByLabelText('Новый промокод'), { target: { value: 'LOCAL' } })
   fireEvent.click(screen.getByText('Создать'))
   await screen.findByText('LOCAL')
+  fireEvent.change(screen.getByLabelText('Новый промокод'), { target: { value: 'local' } })
+  expect(screen.getByText('Создать')).toBeDisabled()
+  expect(screen.getByText(/Такой промокод уже есть/)).toBeInTheDocument()
+  for (let i = 0; i < 6; i++) {
+    fireEvent.change(screen.getByLabelText('Новый промокод'), { target: { value: 'TEST-' + i } })
+    fireEvent.click(screen.getByText('Создать'))
+    await screen.findByText('TEST-' + i)
+  }
+  expect(screen.getByText('Создать')).toBeDisabled()
+  expect(screen.getByLabelText('Новый промокод')).toBeDisabled()
   fireEvent.click(screen.getByRole('link', { name: /^Мои виджеты/ }))
   fireEvent.click(screen.getAllByRole('button', { name: 'Оплатить' })[0])
   fireEvent.click(screen.getByText('Имитировать оплату'))
@@ -400,4 +470,128 @@ it('keeps demo orders, trial and promo changes entirely within the tab', async (
   expect(screen.queryByText('LOCAL')).toBeNull()
   expect(screen.getByLabelText('Новый промокод')).toBeDisabled()
   expect(new Set(calls)).toEqual(new Set(['/api/v1/partners/me']))
+})
+
+it('persists a PRO preference through the partner profile', async () => {
+  const request = api({ pro: true })
+  render(<PartnerApp />)
+  await screen.findByText('Проверка')
+  fireEvent.click(screen.getByRole('link', { name: /Уведомления/ }))
+  const billing = screen.getByRole('switch', { name: /Начисления/ })
+  fireEvent.click(billing)
+  await waitFor(() => expect(billing).toHaveAttribute('aria-checked', 'false'))
+  expect(request).toHaveBeenCalledWith(
+    '/api/v1/partners/notifications',
+    expect.objectContaining({ body: JSON.stringify({ topic: 'billing', enabled: false }) }),
+  )
+})
+
+it.each([false, true])('opens amoCRM license changes for pro=%s', async (pro) => {
+  api({
+    pro,
+    licenseHistory: [
+      {
+        id: 'change',
+        observed_at: '2026-06-01T12:00:00Z',
+        previous_until: '2026-06-01T12:00:00Z',
+        license_until: '2027-06-01T12:00:00Z',
+        duration_months: 12,
+        renewal_channel: 'direct',
+      },
+    ],
+  })
+  render(<PartnerApp />)
+  await screen.findByText('Проверка')
+  fireEvent.click(screen.getByRole('link', { name: /^Аккаунты/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'история' }))
+  const panel = within(screen.getByRole('dialog', { name: 'История «amoCRM до»' }))
+  expect(panel.getByText('domain · ID 111')).toBeVisible()
+  expect(panel.getByText('+12 мес.')).toBeVisible()
+  expect(panel.getByRole('cell', { name: 'напрямую' })).toBeVisible()
+  fireEvent.click(panel.getByRole('button', { name: 'Закрыть' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+it.each([
+  [[], 'Изменений пока не было.'],
+  [null, 'История пока недоступна.'],
+] as const)('distinguishes license history %j', async (history, message) => {
+  api({ licenseHistory: history ? [] : null })
+  render(<PartnerApp />)
+  await screen.findByText('Проверка')
+  fireEvent.click(screen.getByRole('link', { name: /^Аккаунты/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'история' }))
+  expect(screen.getByText(message)).toBeVisible()
+})
+
+it('covers all TOP installations on the selected account without shortening longer access', async () => {
+  const { examples, simulate } = await import('./practice')
+  const data = examples({
+    id: 'partner',
+    name: 'Демо',
+    inn: '0000000000',
+    phones: [],
+    pro: false,
+    trial_available: true,
+    accounting_email: null,
+  })
+  data.partner.pro = true
+  const { accounts, installations } = data.scope
+  const target = accounts[1]
+  const base = installations[1]
+  const add = (product_id: string, paid_until = base.paid_until) =>
+    installations.push({ ...base, product_id, episode_id: product_id, paid_until })
+  add('deals')
+  add('calls', '2099-01-01')
+  add('activity')
+  add('age')
+  const command = { path: 'subscription', body: { episode_id: 'activity' } } as const
+  const result = simulate(data, command)
+  const updated = result.scope.installations
+  for (const item of [updated[1], updated[7]])
+    expect(item).toMatchObject({
+      status: 'Подписка',
+      paid_until: target.amo_until,
+      price_rub: null,
+      trial_available: false,
+    })
+  expect(updated[8].paid_until).toBe('2099-01-01')
+  expect(updated.slice(9)).toEqual(installations.slice(9))
+  expect(updated[0]).toEqual(installations[0])
+  expect(() => simulate(result, command)).toThrow('Подписка недоступна')
+})
+
+it.each([true, false])('separates stale inventory from missing source (%s)', async (source) => {
+  api({ pro: true, stale: true, source })
+  render(<PartnerApp />)
+  await screen.findByText('Проверка')
+  fireEvent.click(screen.getByRole('link', { name: /^Аккаунты/ }))
+  fireEvent.click(screen.getByText('Показать'))
+  const drawer = within(screen.getByRole('dialog', { name: 'Виджеты в аккаунте' }))
+  expect(drawer.getAllByText('Неизвестно')).toHaveLength(2)
+  expect(drawer.queryByText(/Установлено сейчас/)).toBeNull()
+  expect(drawer.getByText(/Последнее обновление: 01.01.2026/)).toBeVisible()
+  expect(drawer.getByText('09.03.2026')).toBeVisible()
+  expect(!!drawer.queryByText(/нет активного виджета Ракурса/)).toBe(!source)
+})
+
+it('keeps all seven sections named and counted when the menu is collapsed', async () => {
+  api()
+  render(<PartnerApp />)
+  await screen.findByText('Проверка')
+  const nav = within(screen.getByRole('navigation', { name: 'Кабинет партнёра' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Свернуть меню' }))
+  expect(nav.getAllByRole('link')).toHaveLength(7)
+  for (const link of nav.getAllByRole('link')) {
+    expect(link).toHaveAccessibleName(link.title)
+    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  }
+  const accounts = nav.getByRole('link', { name: 'Аккаунты' })
+  expect(accounts.querySelector('em')).toHaveTextContent('1')
+  fireEvent.click(accounts)
+  expect(accounts).toHaveAttribute('aria-current', 'page')
+  fireEvent.click(screen.getByRole('button', { name: 'Развернуть меню' }))
+  expect(screen.getByRole('button', { name: 'Свернуть меню' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  )
 })

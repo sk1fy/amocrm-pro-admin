@@ -11,6 +11,32 @@ export const sections = {
   operations: ['Бонусы и операции', 'начисления, скидки, счета'],
 }
 export type Section = keyof typeof sections
+const sectionIcons: Record<Section, string> = {
+  widgets: 'M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z',
+  accounts: 'M5 21V4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17H5Zm5 0v-5h4v5M8 7h2m4 0h2m-8 4h2m4 0h2',
+  clients:
+    'M16 20v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m16 0v-2a4 4 0 0 0-3-4M14 4a4 4 0 0 1 0 8M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+  promos: 'M3 3h9l9 9-9 9-9-9V3Zm6.5 5A1.5 1.5 0 1 1 6.5 8a1.5 1.5 0 0 1 3 0Z',
+  catalog: 'M12 6Q8 3 3 4v15q5-1 9 2 4-3 9-2V4q-5-1-9 2v15',
+  notifications: 'M4 18h16l-2-3V10a6 6 0 0 0-12 0v5l-2 3Zm6 2a2.5 2.5 0 0 0 4 0M12 4V2',
+  operations:
+    'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M7 15h4',
+}
+export function SectionIcon({ section }: { section: Section }) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      aria-hidden="true"
+    >
+      <path d={sectionIcons[section]} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
 function listen(cb: () => void) {
   window.addEventListener('popstate', cb)
   return () => window.removeEventListener('popstate', cb)
@@ -43,6 +69,7 @@ export function Link({
   return (
     <a
       title={title}
+      aria-label={title}
       className={className}
       href={'?section=' + to}
       aria-current={section === to ? 'page' : undefined}
