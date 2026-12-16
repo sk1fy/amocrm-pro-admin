@@ -108,3 +108,5 @@
 - [Даты виджетов аккаунта](partner-widget-dates.md).
 - [Свежесть состава виджетов](partner-widget-freshness.md).
 - [Меню партнёра](partner-menu-icons.md).
+
+- [История отключения виджета](disconnect-history.md)

@@ -307,6 +307,7 @@ const dictionaries: Record<StateDomain, Record<string, StateEntry>> = {
     unavailable: { tone: 'error', label: 'Недоступно' },
   },
   audit_outcome: {
+    review: { tone: 'attention', label: 'Нужна проверка' },
     ok: { tone: 'ok', label: 'Успех' },
     denied: { tone: 'action', label: 'Отклонено' },
     failed: { tone: 'error', label: 'Ошибка' },

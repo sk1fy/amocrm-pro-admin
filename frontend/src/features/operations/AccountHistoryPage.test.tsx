@@ -58,6 +58,14 @@ describe('historyObjectHref', () => {
 describe('account history feed', () => {
   const now = new Date('2026-11-06T20:00:00')
 
+  it('distinguishes a disconnect notice from an actual removal and a failed check', () => {
+    expect(historyTitle('disconnect.received')).toBe('amoCRM сообщила об отключении виджета')
+    expect(historyTitle('disconnect.review')).toBe('Отключение требует проверки')
+    expect(historyOutcome(event({ action: 'disconnect.review' }))).toBe('review')
+    expect(historyOutcome(event({ action: 'disconnect.superseded' }))).toBeNull()
+    expect(historyTitle('installation.uninstall')).toBe('Установка удалена')
+  })
+
   it('groups events by local day and folds consecutive identical events', () => {
     const days = groupHistory(
       [

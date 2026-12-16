@@ -97,6 +97,9 @@ export function historyOutcome(item: HistoryItem): string | null {
   if (isFailedAudit(item.action, item.outcome)) {
     return item.outcome === 'denied' ? 'denied' : 'failed'
   }
+  if (item.action === 'disconnect.review') {
+    return 'review'
+  }
   return item.outcome && item.outcome !== 'ok' ? item.outcome : null
 }
 
