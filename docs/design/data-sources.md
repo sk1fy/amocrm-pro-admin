@@ -683,3 +683,8 @@ Platform записывает выдачу в `partner_admin_reads`.
 Для удалённого виджета берём closed_at последнего эпизода либо observed_at
 при переходе в неактивное состояние в amoМаркете. Время проверки может
 отличаться от фактического времени удаления.
+
+История отключения берёт время, действие и подключение из аудита Core.
+Действия `disconnect.received`, `disconnect.already_closed`, `disconnect.superseded`,
+`disconnect.access_retained` и `disconnect.review` описывают получение и проверку
+сигнала. Дата удаления в кабинете менеджеров по-прежнему поступает из Platform.
