@@ -28,7 +28,15 @@ type managerInstallationDTO struct {
 	CoreInstallationID          uuid.UUID                           `json:"core_installation_id"`
 	Generation                  int                                 `json:"generation"`
 	Kind                        string                              `json:"kind"`
+	WidgetVersion               *string                             `json:"widget_version,omitempty"`
+	WidgetVersionObservedAt     *time.Time                          `json:"widget_version_observed_at,omitempty"`
 	InstalledAt                 time.Time                           `json:"installed_at"`
+	FirstInstalledAt            *time.Time                          `json:"first_installed_at,omitempty"`
+	LastConnectedAt             *time.Time                          `json:"last_connected_at,omitempty"`
+	DisconnectReceivedAt        *time.Time                          `json:"disconnect_received_at,omitempty"`
+	ReinstallCount              *int                                `json:"reinstall_count,omitempty"`
+	ObservedAt                  *time.Time                          `json:"observed_at,omitempty"`
+	Disconnect                  *managerInstallationDisconnectDTO   `json:"disconnect,omitempty"`
 	RemovedAt                   *time.Time                          `json:"removed_at"`
 	LastLifecycleEvent          string                              `json:"last_lifecycle_event"`
 	Lifecycle                   string                              `json:"lifecycle"`
@@ -48,6 +56,16 @@ type managerInstallationReviewDTO struct {
 	ReviewedBy     *uuid.UUID `json:"reviewed_by,omitempty"`
 	ReviewedAt     *time.Time `json:"reviewed_at,omitempty"`
 	ReviewedByName string     `json:"reviewed_by_name,omitempty"`
+}
+
+type managerInstallationDisconnectDTO struct {
+	Status     string     `json:"status"`
+	Reason     string     `json:"reason,omitempty"`
+	HookReason string     `json:"hook_reason,omitempty"`
+	NextStep   string     `json:"next_step,omitempty"`
+	ReceivedAt *time.Time `json:"received_at,omitempty"`
+	CheckedAt  *time.Time `json:"checked_at,omitempty"`
+	CheckID    *uuid.UUID `json:"check_id,omitempty"`
 }
 
 type managerInstallationAccessDTO struct {
@@ -102,8 +120,29 @@ func toManagerInstallationDTO(row *wire.Installation) managerInstallationDTO {
 	if row.ProductLine != nil {
 		line = string(*row.ProductLine)
 	}
+	var disconnect *managerInstallationDisconnectDTO
+	if row.Disconnect != nil {
+		value := managerInstallationDisconnectDTO{
+			Status: string(row.Disconnect.Status), ReceivedAt: utcPointer(row.Disconnect.ReceivedAt),
+			CheckedAt: utcPointer(row.Disconnect.CheckedAt), CheckID: row.Disconnect.CheckId,
+		}
+		if row.Disconnect.Reason != nil {
+			value.Reason = *row.Disconnect.Reason
+		}
+		if row.Disconnect.HookReason != nil {
+			value.HookReason = string(*row.Disconnect.HookReason)
+		}
+		if row.Disconnect.NextStep != nil {
+			value.NextStep = *row.Disconnect.NextStep
+		}
+		disconnect = &value
+	}
 	return managerInstallationDTO{
 		TrialExtensionDays: row.TrialExtensionDays, ID: row.Id, AccountID: row.AccountId, AmoAccountID: string(row.AmoAccountId),
+		WidgetVersion: row.WidgetVersion, WidgetVersionObservedAt: utcPointer(row.WidgetVersionObservedAt),
+		FirstInstalledAt: utcPointer(row.FirstInstalledAt), LastConnectedAt: utcPointer(row.LastConnectedAt),
+		DisconnectReceivedAt: utcPointer(nullablePointer(row.DisconnectReceivedAt)),
+		ReinstallCount:       row.ReinstallCount, ObservedAt: utcPointer(row.ObservedAt), Disconnect: disconnect,
 		ProductID: row.ProductId, ProductCode: string(row.ProductCode), ProductName: row.ProductName, ProductLine: line,
 		AccountDomain: row.AccountDomain, AccountName: row.AccountName,
 		AccountClass: row.AccountClassification, AccountZone: row.AccountTimeZone,

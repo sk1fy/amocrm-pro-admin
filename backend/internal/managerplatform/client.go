@@ -268,7 +268,8 @@ func (c *Client) review(ctx context.Context, principal auth.Principal, intent in
 		return nil, err
 	}
 	res, err := c.wire.SetInstallationReviewWithResponse(ctx, intent.TargetID, &wire.SetInstallationReviewParams{
-		XPlatformActor: actor, IdempotencyKey: intent.Key, IfMatch: strconv.Quote(strconv.FormatInt(intent.Version, 10)),
+		XPlatformWidgetLifecycle: new("1"),
+		XPlatformActor:           actor, IdempotencyKey: intent.Key, IfMatch: strconv.Quote(strconv.FormatInt(intent.Version, 10)),
 	}, body)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnavailable, err)

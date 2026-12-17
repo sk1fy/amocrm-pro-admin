@@ -914,9 +914,10 @@ paths:
         - $ref: '#/components/parameters/Limit'
         - $ref: '#/components/parameters/Cursor'
         - {name: q, in: query, schema: {type: string, maxLength: 200}}
-        - {name: review, in: query, schema: {type: string, enum: [reviewed, unreviewed]}}
+        - {name: review, in: query, schema: {type: string, enum: [all, reviewed, unreviewed]}}
         - {name: kind, in: query, schema: {type: string, enum: [install, reinstall]}}
-        - {name: state, in: query, schema: {type: string, enum: [current, removed]}}
+        - {name: state, in: query, schema: {type: string, enum: [all, current, installed, removed, reinstalled, reauth_required]}}
+        - {name: authorization, in: query, schema: {type: string, enum: [authorized, reauth_required, disabled, unknown]}}
         - {name: last_lifecycle_event, in: query, schema: {$ref: '#/components/schemas/ManagerInstallationLifecycleEvent'}}
         - {name: product_id, in: query, schema: {type: string, format: uuid}}
         - {name: line, in: query, schema: {type: string, enum: [FREE, TOP, PRO]}}
@@ -924,7 +925,7 @@ paths:
         - {name: access_state, in: query, schema: {type: string, enum: [active, inactive]}}
         - {name: from, in: query, schema: {type: string, format: date}}
         - {name: to, in: query, schema: {type: string, format: date}}
-        - {name: sort, in: query, schema: {type: string, enum: [installed_at, -installed_at]}}
+        - {name: sort, in: query, schema: {type: string, enum: [installed_at, -installed_at, last_connected_at, -last_connected_at]}}
         - name: page
           in: query
           description: Номер страницы текущего снимка. Требует cursor от этого снимка.
@@ -1434,6 +1435,14 @@ paths:
                   properties:
                     product_id: {type: string, format: uuid}
                     left: {type: boolean}
+                offer_confirmation:
+                  type: object
+                  additionalProperties: false
+                  required: [offer_id, product_id, decision]
+                  properties:
+                    offer_id: {type: string, format: uuid}
+                    product_id: {type: string, format: uuid}
+                    decision: {type: string, enum: [confirmed, declined]}
                 partner_name: {type: [string, 'null'], maxLength: 200}
                 reason:
                   type: string
@@ -3554,6 +3563,11 @@ paths:
             - activated
             - installation_reviewed
             - installation_unreviewed
+            - disconnect_received
+            - disconnect_review
+            - disconnect_access_retained
+            - disconnect_oauth_revoked
+            - disconnect_superseded
             - account_profile_updated
             - portrait_updated
             - access_renewed
@@ -3656,6 +3670,11 @@ paths:
             - activated
             - installation_reviewed
             - installation_unreviewed
+            - disconnect_received
+            - disconnect_review
+            - disconnect_access_retained
+            - disconnect_oauth_revoked
+            - disconnect_superseded
             - account_profile_updated
             - portrait_updated
             - access_renewed
@@ -6723,6 +6742,113 @@ components:
           type: string
           format: date-time
           description: Дата amoCRM для действующего или завершившегося пробного периода.
+    FreeWidgetProfile:
+      type: object
+      additionalProperties: false
+      required: [state, source, observed_at, threshold_active_days, observation_days, contact, widgets, offers]
+      properties:
+        state: {type: string, enum: [available, unavailable]}
+        source: {type: string}
+        observed_at: {type: string, format: date-time}
+        error_code: {type: string}
+        domain: {type: string}
+        company: {type: string}
+        active_users: {type: integer, minimum: 0}
+        tariff: {type: string}
+        license_until: {type: string, format: date-time}
+        threshold_active_days: {type: integer, minimum: 1}
+        observation_days: {type: integer, minimum: 1}
+        contact:
+          type: object
+          additionalProperties: false
+          required: [present, contact_allowed, purpose, restriction, installer_separated]
+          properties:
+            present: {type: boolean}
+            contact_allowed: {type: boolean}
+            purpose: {type: string}
+            restriction: {type: string, enum: [none, no_consent, work_blocked, contact_opt_out]}
+            consent_version: {type: string}
+            retention_days: {type: integer, minimum: 0}
+            retention_until: {type: string, format: date-time}
+            installer_separated: {type: boolean}
+        installer:
+          type: object
+          additionalProperties: false
+          properties:
+            employee_id: {type: string, pattern: "^[1-9][0-9]*$"}
+            email: {type: string, maxLength: 320}
+        widgets:
+          type: array
+          items: {$ref: '#/components/schemas/FreeWidgetSummary'}
+        offers:
+          type: array
+          items: {$ref: '#/components/schemas/FreeWidgetOffer'}
+        offer_exclusion: {type: string}
+        offer_source: {type: string}
+        catalog_observed_at: {type: string, format: date-time}
+    FreeWidgetSummary:
+      type: object
+      additionalProperties: false
+      required: [product_id, product_code, product_name, line, status, source, usage_dates, active_days, threshold_active_days, observation_days, observation_complete, reinstall_count, usage_state, cycles]
+      properties:
+        product_id: {type: string, format: uuid}
+        product_code: {$ref: '#/components/schemas/ManagerProductCode'}
+        product_name: {type: string}
+        line: {type: string, enum: [FREE, TOP, PRO]}
+        status: {type: string}
+        source: {type: string}
+        installed_at: {type: string, format: date-time}
+        connected_at: {type: string, format: date-time}
+        last_used_at: {type: string, format: date-time}
+        usage_dates: {type: array, items: {type: string, format: date-time}}
+        active_days: {type: integer, minimum: 0}
+        threshold_active_days: {type: integer, minimum: 1}
+        observation_days: {type: integer, minimum: 1}
+        observation_started_at: {type: string, format: date-time}
+        observation_complete: {type: boolean}
+        reinstall_count: {type: integer, minimum: 0}
+        effective_free_access: {type: boolean}
+        usage_state: {type: string, enum: [confirmed, insufficient_data, no_usage, unconfirmed]}
+        cycles:
+          type: array
+          items: {$ref: '#/components/schemas/FreeWidgetCycle'}
+    FreeWidgetCycle:
+      type: object
+      additionalProperties: false
+      required: [id, installation_id, generation, kind, confirmed, started_at, active_days, reinstalled, usage_dates, source]
+      properties:
+        id: {type: string, format: uuid}
+        installation_id: {type: string, format: uuid}
+        generation: {type: integer, minimum: 1}
+        kind: {type: string, enum: [test, removed, reconnected, reinstalled, continued, unconfirmed]}
+        confirmed: {type: boolean}
+        started_at: {type: string, format: date-time}
+        ended_at: {type: string, format: date-time}
+        returned_at: {type: string, format: date-time}
+        active_days: {type: integer, minimum: 0}
+        reinstalled: {type: boolean}
+        usage_dates: {type: array, items: {type: string, format: date-time}}
+        source: {type: string}
+    FreeWidgetOffer:
+      type: object
+      additionalProperties: false
+      required: [id, product_id, product_code, product_name, offer_kind, line, basis, source, observed_at, freshness, priority, activity, state]
+      properties:
+        id: {type: string, format: uuid}
+        product_id: {type: string, format: uuid}
+        product_code: {$ref: '#/components/schemas/ManagerProductCode'}
+        product_name: {type: string}
+        offer_kind: {type: string, enum: [widget, TOP, PRO]}
+        line: {type: string, enum: [FREE, TOP, PRO]}
+        basis: {type: string}
+        source: {type: string}
+        observed_at: {type: string, format: date-time}
+        fresh_until: {type: string, format: date-time}
+        freshness: {type: string, enum: [fresh, stale]}
+        priority: {type: integer, minimum: 1}
+        activity: {type: string, enum: [returned_active_usage, active_usage]}
+        state: {type: string, enum: [available, confirmed, declined]}
+        decided_at: {type: string, format: date-time}
     ManagerAccountDetail:
       type: object
       additionalProperties: false
@@ -6819,6 +6945,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ManagerCapability'
+        widget_license:
+          type: object
+          description: Наблюдения браузера о тарифе amoCRM. Поля обновляются независимо и не подтверждают оплату.
+          additionalProperties: false
+          required: [source]
+          properties:
+            source: {type: string, enum: [widget]}
+            tariff_name: {type: string, minLength: 1, maxLength: 512}
+            tariff_name_observed_at: {type: string, format: date-time}
+            paid_till: {type: string, format: date-time}
+            paid_till_observed_at: {type: string, format: date-time}
+        free_widget_profile: {$ref: '#/components/schemas/FreeWidgetProfile'}
       required:
       - account_id
       - amo_account_id
@@ -7358,6 +7496,24 @@ components:
         generation: {type: integer, minimum: 0, maximum: 9007199254740991}
         kind: {type: string, enum: [install, reinstall, observed]}
         widget_version: {type: string, minLength: 1, maxLength: 64}
+        widget_version_observed_at: {type: string, format: date-time}
+        first_installed_at: {type: string, format: date-time}
+        last_connected_at: {type: string, format: date-time}
+        disconnect_received_at: {type: [string, 'null'], format: date-time}
+        reinstall_count: {type: integer, minimum: 0, maximum: 9007199254740991}
+        observed_at: {type: string, format: date-time}
+        disconnect:
+          type: object
+          additionalProperties: false
+          required: [status]
+          properties:
+            status: {type: string, enum: [not_reported, received, review, access_retained, oauth_revoked, superseded, confirmed, unknown]}
+            reason: {type: string, maxLength: 200}
+            hook_reason: {type: string, enum: [integration_uninstalled, last_admin_user_access_revoked, unknown, missing]}
+            next_step: {type: string, maxLength: 1000}
+            received_at: {type: string, format: date-time}
+            checked_at: {type: string, format: date-time}
+            check_id: {type: string, format: uuid}
         installed_by: {type: string, pattern: "^[1-9][0-9]*$"}
         installer_email: {type: string, maxLength: 320}
         installed_at: {type: string, format: date-time}
@@ -8490,6 +8646,11 @@ components:
           - activated
           - installation_reviewed
           - installation_unreviewed
+          - disconnect_received
+          - disconnect_review
+          - disconnect_access_retained
+          - disconnect_oauth_revoked
+          - disconnect_superseded
           - account_profile_updated
           - portrait_updated
           - access_renewed

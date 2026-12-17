@@ -1,4 +1,4 @@
-import { WidgetAccessStatus } from './WidgetAccessStatus'
+import { InstallationDetails } from './InstallationDetails'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { isApiError, isForbidden, isUnauthorized } from '../src/api/client'
@@ -18,6 +18,7 @@ import {
   listInstallations,
   retryInstallationDeal,
   type Installation,
+  type InstallationPage,
 } from './installationsApi'
 import { getInstallationSearch, type useManagerLocation } from './installationsLocation'
 import { useInstallationReview } from './useInstallationReview'
@@ -39,6 +40,8 @@ function ObservedTime({ value }: { value: string | null | undefined }) {
 
 const installationDate = new Intl.DateTimeFormat('ru-RU', {
   year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
   month: '2-digit',
   day: '2-digit',
 })
@@ -207,6 +210,52 @@ export function DealCell({
   )
 }
 
+function InstallationMarkers({ row }: { row: Installation }) {
+  const removed = row.lifecycle === 'removed'
+  const repeat = row.kind === 'reinstall'
+  const reauthorized = row.last_lifecycle_event === 'reauthorized'
+  const check = row.disconnect?.status
+  const showCheck = check && check !== 'not_reported' && check !== 'superseded'
+  if (!removed && !repeat && !reauthorized && !showCheck) return null
+  return (
+    <div className={styles.markers}>
+      {(repeat || reauthorized) && (
+        <span className={styles.tags}>
+          {repeat && (
+            <span className={styles.markerTag}>
+              <StatusBadge domain="installation_kind" state="reinstall" />
+            </span>
+          )}
+          {reauthorized && (
+            <StatusBadge domain="installation_event" state="reauthorized" variant="text" />
+          )}
+        </span>
+      )}
+      {showCheck && (
+        <span className={styles.markerTag}>
+          <StatusBadge
+            domain="installation_disconnect"
+            state={check}
+            title={check === 'received' ? undefined : row.disconnect?.next_step}
+          />
+        </span>
+      )}
+      {removed && (
+        <span className={styles.removed}>
+          {!showCheck && (
+            <StatusBadge domain="account_widget_installation" state="removed" variant="label" />
+          )}
+          {row.removed_at ? (
+            <ObservedTime value={row.removed_at} />
+          ) : (
+            <span className={styles.unknownDate}>Дата удаления неизвестна</span>
+          )}
+        </span>
+      )}
+    </div>
+  )
+}
+
 export function ReviewBadge({ row }: { row: Installation }) {
   return (
     <StatusBadge
@@ -251,117 +300,6 @@ export function InstallationReviewFeedback({
   return null
 }
 
-function InstallationDetails({ row, snapshot }: { row: Installation; snapshot: string }) {
-  return (
-    <section className={styles.accountCard} aria-labelledby={'installation-' + row.id}>
-      <h2 id={'installation-' + row.id}>Аккаунт amoCRM {row.amo_account_id}</h2>
-      <div className={styles.cardFacts}>
-        <div>
-          <h3>Установка</h3>
-          <dl>
-            <dt>ID аккаунта в Platform</dt>
-            <dd className={styles.id}>{row.account_id}</dd>
-            <dt>ID установки</dt>
-            <dd className={styles.id}>{row.id}</dd>
-            <dt>Продукт</dt>
-            <dd>{row.product_name}</dd>
-            <dt>Код продукта</dt>
-            <dd>{row.product_code}</dd>
-            <dt>{row.kind === 'observed' ? 'Источник' : 'Эпизод'}</dt>
-            <dd>
-              <StatusBadge domain="installation_kind" state={row.kind} calm />
-              {row.kind === 'observed' ? null : ' № ' + row.generation}
-            </dd>
-            <dt>{row.kind === 'observed' ? 'Зарегистрирована в Core' : 'Установлена'}</dt>
-            <dd>
-              <ObservedTime value={row.installed_at} />
-            </dd>
-            {row.installed_by && (
-              <>
-                <dt>Установил в amoCRM</dt>
-                <dd>ID пользователя {row.installed_by}</dd>
-              </>
-            )}
-            <dt>Удалена</dt>
-            <dd>
-              <ObservedTime value={row.removed_at} />
-            </dd>
-            <dt>Последнее событие</dt>
-            <dd>
-              <StatusBadge domain="installation_event" state={row.last_lifecycle_event} calm />
-            </dd>
-            <dt>Состояние установки</dt>
-            <dd>
-              <StatusBadge domain="installation_lifecycle" state={row.lifecycle} calm />
-            </dd>
-            <dt>Авторизация amoCRM</dt>
-            <dd>
-              <StatusBadge domain="installation_authorization" state={row.authorization} calm />
-            </dd>
-            <dt>Активация</dt>
-            <dd>
-              <StatusBadge domain="installation_activation" state={row.activation_status} calm />
-            </dd>
-          </dl>
-        </div>
-        <div>
-          <h3>Доступ к продукту</h3>
-          <dl>
-            <dt>Категория</dt>
-            <dd>
-              <StatusBadge domain="product_line" state={row.product_line ?? 'uncategorized'} calm />
-            </dd>
-            <dt>Статус</dt>
-            <dd>
-              <WidgetAccessStatus access={row.access} />
-            </dd>
-            <dt>Источник срока</dt>
-            <dd>
-              <StatusBadge domain="product_access_source" state={row.access.source} calm />
-            </dd>
-            <dt>Срок доступа</dt>
-            <dd>
-              {row.access.valid_until === null ? (
-                'Нет даты'
-              ) : (
-                <ObservedTime value={row.access.valid_until} />
-              )}
-            </dd>
-            <dt>Собственный срок</dt>
-            <dd>
-              {row.access.own_until === null ? (
-                'Нет даты'
-              ) : (
-                <ObservedTime value={row.access.own_until} />
-              )}
-            </dd>
-            <dt>Доступ рассчитан</dt>
-            <dd>
-              <ObservedTime value={row.access.computed_at} />
-            </dd>
-          </dl>
-          <h3>Отметка проверки</h3>
-          <dl>
-            <dt>Состояние</dt>
-            <dd>
-              <ReviewBadge row={row} />
-            </dd>
-            <dt>ID проверившего</dt>
-            <dd className={styles.id}>{row.review.reviewed_by ?? EMPTY}</dd>
-            <dt>Проверена в</dt>
-            <dd>
-              <ObservedTime value={row.review.reviewed_at} />
-            </dd>
-          </dl>
-        </div>
-      </div>
-      <p className={styles.provenance}>
-        Platform · снимок на <ObservedTime value={snapshot} />
-      </p>
-    </section>
-  )
-}
-
 export function InstallationsHeading({
   canConfigureDeals,
   refreshControl,
@@ -380,6 +318,28 @@ export function InstallationsHeading({
   )
 }
 
+// The two review queues exclude Core observations. The unfiltered total
+// includes them, so do not infer one count by subtracting the others.
+function reviewSummary(page: InstallationPage | undefined, review: string | null) {
+  if (!page) return undefined
+  const { queue_counts, summary, items } = page
+  if (review === 'all') {
+    return {
+      total: summary.total,
+      reviewed: summary.reviewed,
+      unreviewed:
+        items.length === summary.total
+          ? items.filter((row) => row.kind !== 'observed' && !row.review.reviewed).length
+          : undefined,
+    }
+  }
+  return {
+    reviewed: queue_counts?.reviewed ?? (review === 'reviewed' ? summary.reviewed : undefined),
+    unreviewed:
+      queue_counts?.unreviewed ?? (review === 'unreviewed' ? summary.unreviewed : undefined),
+  }
+}
+
 export function InstallationsPage({
   search,
   updateFilters,
@@ -392,9 +352,8 @@ export function InstallationsPage({
 }: Props) {
   const client = useQueryClient()
   const filters = getInstallationSearch(search)
-  filters.set('state', 'current')
+  if (!filters.has('state')) filters.set('state', 'current')
   if (!filters.has('review')) filters.set('review', 'unreviewed')
-  const activeQueue = filters.get('review') === 'reviewed' ? 'reviewed' : 'unreviewed'
   const searchKey = filters.toString()
   const [denied, setDenied] = useState(false)
   const [selection, setSelection] = useState<{ search: string; id: Installation['id'] } | null>(
@@ -479,16 +438,13 @@ export function InstallationsPage({
       ) : (
         <>
           <p className={styles.intro}>
-            Новые установки идут сверху. Нажмите на аккаунт или ID amoCRM, чтобы открыть карточку
-            клиента. Когда клиент подтвердит, что виджет работает, нажмите «Проверен».
+            Нажмите на аккаунт, чтобы открыть карточку клиента. Подробности установки доступны по
+            кнопке «…» рядом с датой.
           </p>
           <InstallationFilters
             filters={filters}
             apply={updateFilters}
-            summary={
-              snapshot?.queue_counts ??
-              (snapshot ? { [activeQueue]: snapshot.summary[activeQueue] } : undefined)
-            }
+            summary={reviewSummary(snapshot, filters.get('review'))}
           />
           {dealRetry.isError ? (
             <p className={styles.message} role="alert">
@@ -573,7 +529,7 @@ export function InstallationsPage({
                           <th scope="col">Контакт</th>
                           <th scope="col">Сделка в rakurscrm</th>
                           <th scope="col" aria-label="Проверка">
-                            {activeQueue === 'reviewed' ? 'Проверен' : null}
+                            Проверка
                           </th>
                         </tr>
                       </thead>
@@ -581,6 +537,7 @@ export function InstallationsPage({
                         {snapshot.items.map((row) => {
                           const selected =
                             selection?.search === searchKey && selection.id === row.id
+                          const closed = row.lifecycle === 'removed'
                           const link = accountSearch(search, row.account_id)
                           const account = row.account_domain?.split('.')[0]
                           const secondaryName =
@@ -592,7 +549,7 @@ export function InstallationsPage({
                           const zone = moscowOffset(row.account_time_zone, snapshot.snapshot_at)
                           return (
                             <Fragment key={row.id}>
-                              <tr>
+                              <tr data-removed={closed || undefined}>
                                 <td className={styles.dateCell}>
                                   <div className={styles.cellPrimary}>
                                     <time
@@ -607,6 +564,7 @@ export function InstallationsPage({
                                       title="Подробнее об установке"
                                       aria-label={selected ? 'Свернуть' : 'Подробнее'}
                                       aria-expanded={selected}
+                                      aria-controls={selected ? 'details-' + row.id : undefined}
                                       onClick={() =>
                                         setSelection(
                                           selected ? null : { search: searchKey, id: row.id },
@@ -637,20 +595,7 @@ export function InstallationsPage({
                                     ) : null}
                                     <span title={row.product_code}>{row.product_name}</span>
                                   </div>
-                                  {(row.kind === 'reinstall' ||
-                                    row.last_lifecycle_event === 'reauthorized') && (
-                                    <span className={styles.tags}>
-                                      {row.kind === 'reinstall' ? (
-                                        <StatusBadge domain="installation_kind" state="reinstall" />
-                                      ) : null}
-                                      {row.last_lifecycle_event === 'reauthorized' ? (
-                                        <StatusBadge
-                                          domain="installation_event"
-                                          state="reauthorized"
-                                        />
-                                      ) : null}
-                                    </span>
-                                  )}
+                                  <InstallationMarkers row={row} />
                                 </td>
                                 <td>
                                   {account || row.account_name ? (
@@ -717,7 +662,7 @@ export function InstallationsPage({
                                     inQueue
                                     disabled={dealRetry.isPending}
                                     retry={
-                                      canWrite && row.deal
+                                      canWrite && row.lifecycle === 'current' && row.deal
                                         ? () => {
                                             if (row.deal)
                                               dealRetry.mutate({
@@ -746,7 +691,12 @@ export function InstallationsPage({
                                       ) : null}
                                     </div>
                                   ) : null}
-                                  {canWrite && row.kind !== 'observed' ? (
+                                  {closed && !row.review.reviewed && row.kind !== 'observed' && (
+                                    <span className={styles.archivedReview}>{EMPTY}</span>
+                                  )}
+                                  {canWrite &&
+                                  row.lifecycle === 'current' &&
+                                  row.kind !== 'observed' ? (
                                     <button
                                       className={styles.reviewButton}
                                       data-variant={row.review.reviewed ? undefined : 'primary'}
@@ -769,6 +719,15 @@ export function InstallationsPage({
                                 <tr>
                                   <td className={styles.detailCell} colSpan={7}>
                                     <InstallationDetails
+                                      scope={scope}
+                                      onExpired={onExpired}
+                                      onForbidden={onForbidden}
+                                      historySearch={accountSearch(
+                                        search,
+                                        row.account_id,
+                                        'history',
+                                      )}
+                                      navigate={navigate}
                                       row={row}
                                       snapshot={snapshot.source.observed_at}
                                     />

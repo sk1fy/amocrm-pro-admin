@@ -56,6 +56,13 @@ func TestManagerEventsContract(t *testing.T) {
 			}
 		})
 	}
+	// Only the internal schema can carry a renewal actor UUID. The BFF
+	// resolves it to actor_display before sending a page to a manager.
+	actor := owner.Components.Schemas["Event"].Value.Properties["actor_id"]
+	if actor == nil || actor.Value.Format != "uuid" || browser.Components.Schemas["ManagerEvent"].Value.Properties["actor_id"] != nil {
+		t.Fatal("actor ID must stay in Platform's internal contract")
+	}
+	delete(owner.Components.Schemas["Event"].Value.Properties, "actor_id")
 	for _, name := range []string{"Event", "EventList"} {
 		assertManagerProductSchema(t, browser.Components.Schemas["Manager"+name].Value, owner.Components.Schemas[name].Value)
 	}

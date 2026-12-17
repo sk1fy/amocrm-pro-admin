@@ -54,6 +54,7 @@ func (c *Client) listInstallations(ctx context.Context, principal auth.Principal
 		return nil, err
 	}
 	filters.XPlatformActor = actor
+	filters.XPlatformWidgetLifecycle = new("1")
 	res, err := c.wire.ListInstallationsWithResponse(ctx, &filters)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrUnavailable, err)
@@ -185,7 +186,17 @@ func validInstallation(raw []byte, item *wire.Installation) bool {
 		!access.Source.Valid() || !access.ValidUntil.IsSpecified() || !access.OwnUntil.IsSpecified() ||
 		access.ReasonCodes == nil || !validVersion(access.EntitlementVersion) || access.ComputedAt.IsZero() ||
 		(review.ReviewedBy != nil && *review.ReviewedBy == uuid.Nil) ||
-		(review.ReviewedAt != nil && review.ReviewedAt.IsZero()) {
+		(review.ReviewedAt != nil && review.ReviewedAt.IsZero()) ||
+		(item.WidgetVersionObservedAt != nil && item.WidgetVersionObservedAt.IsZero()) ||
+		(item.FirstInstalledAt != nil && item.FirstInstalledAt.IsZero()) ||
+		(item.LastConnectedAt != nil && item.LastConnectedAt.IsZero()) ||
+		(item.ObservedAt != nil && item.ObservedAt.IsZero()) ||
+		(item.ReinstallCount != nil && (*item.ReinstallCount < 0 || *item.ReinstallCount > MaxVersion)) ||
+		(item.WidgetVersion != nil && (len(*item.WidgetVersion) == 0 || len(*item.WidgetVersion) > 64)) ||
+		!validInstallationDisconnect(item.Disconnect) {
+		return false
+	}
+	if t, err := item.DisconnectReceivedAt.Get(); err == nil && t.IsZero() {
 		return false
 	}
 	var members map[string]json.RawMessage
@@ -213,4 +224,25 @@ func validVersion(version int) bool { return version >= 1 && version <= MaxVersi
 func jsonMedia(response *http.Response) bool {
 	media, _, err := mime.ParseMediaType(response.Header.Get("Content-Type"))
 	return err == nil && media == "application/json"
+}
+
+func validInstallationDisconnect(disconnect *wire.InstallationDisconnect) bool {
+	if disconnect == nil {
+		return true
+	}
+	if !disconnect.Status.Valid() || (disconnect.HookReason != nil && !disconnect.HookReason.Valid()) {
+		return false
+	}
+	if disconnect.Reason != nil && utf8.RuneCountInString(*disconnect.Reason) > 200 {
+		return false
+	}
+	if disconnect.NextStep != nil && utf8.RuneCountInString(*disconnect.NextStep) > 1000 {
+		return false
+	}
+	if (disconnect.ReceivedAt != nil && disconnect.ReceivedAt.IsZero()) ||
+		(disconnect.CheckedAt != nil && disconnect.CheckedAt.IsZero()) ||
+		(disconnect.CheckId != nil && *disconnect.CheckId == uuid.Nil) {
+		return false
+	}
+	return true
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 export const installationFilters = [
   'q',
   'review',
+  'state',
   'kind',
   'last_lifecycle_event',
   'product_id',
