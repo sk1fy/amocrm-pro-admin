@@ -377,18 +377,19 @@
 
 .accountMeta {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-columns: auto max-content;
   align-items: center;
   gap: 2px 6px;
-  width: fit-content;
-  max-width: 100%;
   margin-top: 2px;
 }
 
 .accountMeta > :not(.zone) {
   grid-column: 1;
   justify-self: start;
-  min-width: 0;
+}
+
+.accountMeta > .statusHint {
+  min-width: max-content;
 }
 
 .zone {
