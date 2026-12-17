@@ -8,6 +8,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resetApiSession } from '../src/api/client'
 import { ManagerApp } from './ManagerApp'
+import type { Installation } from './installationsApi'
 
 const manager = {
   id: '535dfcc0-062c-42a2-88bd-e8906924da27',
@@ -52,7 +53,8 @@ const reviewed = {
 }
 
 function installationPage(
-  item: Omit<typeof row, 'product_line'> & { product_line?: string },
+  item: Omit<typeof row, 'product_line' | 'access' | 'removed_at'> &
+    Pick<Installation, 'product_line' | 'access' | 'removed_at'>,
   next: string | null = null,
 ) {
   return Response.json({
@@ -128,7 +130,7 @@ it.each([
   {
     active: true,
     category: 'PRO',
-    status: 'Trial',
+    status: 'Пробный период',
     classification: 'Свободный клиент',
     client: 'Свободный клиент',
   },
@@ -522,5 +524,251 @@ describe('manager installation queue', () => {
     expect(screen.getByRole('button', { name: 'Войти' })).toBeVisible()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(new URLSearchParams(window.location.search).get('q')).toBe(accountId)
+  })
+})
+
+describe('expanded installation for managers', () => {
+  const core = 'ec0d0933-4797-484c-a7bc-df6c58382825'
+  const product = 'f38a8cea-6429-4b7d-8f75-110918c9f828'
+  const repeated = {
+    ...row,
+    core_installation_id: core,
+    kind: 'reinstall',
+    generation: 3,
+    reinstall_count: 2,
+    first_installed_at: '2026-11-01T10:00:00Z',
+    installed_at: time,
+    last_lifecycle_event: 'reinstalled',
+  }
+  const old = {
+    ...repeated,
+    id: '272d2d6b-f571-43ae-97e7-aa8963d7441a',
+    generation: 2,
+    product_id: product,
+    installed_at: '2026-11-12T10:00:00Z',
+    removed_at: '2026-11-15T10:00:00Z',
+    lifecycle: 'removed',
+    access: {
+      ...row.access,
+      account_id: row.account_id,
+      product_id: product,
+      entitlement_version: 2,
+    },
+  }
+  async function expand() {
+    openManager('?section=installations')
+    fireEvent.click(await screen.findByRole('button', { name: 'Подробнее' }))
+    return screen.getByRole('region', { name: 'Аккаунт amoCRM ' + accountId })
+  }
+  it('uses the previous generation of the same installation across pages and hides internal IDs', async () => {
+    const requests = replaceFetch((url) => {
+      if (url.pathname.endsWith('/me')) return Response.json(manager)
+      if (!url.pathname.endsWith('/widgets')) return installationPage(repeated)
+      const second = url.searchParams.get('cursor') === 'more'
+      return Response.json({
+        items: [
+          second
+            ? old
+            : { ...old, core_installation_id: product, removed_at: '2026-11-14T10:00:00Z' },
+        ],
+        next_cursor: second ? null : 'more',
+        snapshot_at: time,
+        query_hash: 'same',
+      })
+    })
+    const card = await expand()
+    expect(await within(card).findByText('2 дня')).toBeVisible()
+    expect(within(card).getByText('2 переустановки')).toBeVisible()
+    const badgeCell = screen.getByText('Переустановка', { selector: 'span' }).closest('td')!
+    expect(badgeCell).toHaveTextContent(/^TOPТестовый продуктПереустановка$/)
+    expect(within(badgeCell).queryByText('2')).toBeNull()
+    expect(within(card).getByText(row.account_id)).not.toBeVisible()
+    fireEvent.click(within(card).getByText('Технические данные'))
+    expect(within(card).getByText(row.account_id)).toBeVisible()
+    expect(within(card).getByRole('link', { name: 'История клиента' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('tab=history'),
+    )
+    expect(requests.mock.calls.filter(([path]) => String(path).includes('/widgets?'))).toHaveLength(
+      2,
+    )
+  })
+  it('orders a superseded signal before the new connection and keeps zero distinct from unknown', async () => {
+    const item = {
+      ...row,
+      reinstall_count: 0,
+      last_connected_at: '2026-11-19T10:00:00Z',
+      disconnect: { status: 'superseded', received_at: '2026-11-18T10:00:00Z' },
+      access: { ...row.access, active: false, source: 'none', valid_until: null, own_until: null },
+      product_line: 'FREE',
+    }
+    replaceFetch((url) =>
+      url.pathname.endsWith('/me') ? Response.json(manager) : installationPage(item),
+    )
+    const card = await expand()
+    expect(within(card).getByText('0 переустановок')).toBeVisible()
+    expect(within(card).getByText('Оплата не требуется')).toBeVisible()
+    expect(within(card).queryByText('Не действует')).toBeNull()
+    expect(within(card).getByRole('list')).toHaveTextContent(
+      /Сигнал отключения.*Последнее подключение/,
+    )
+  })
+  it('keeps the current installation visible when the history request fails', async () => {
+    replaceFetch((url) =>
+      url.pathname.endsWith('/me')
+        ? Response.json(manager)
+        : url.pathname.endsWith('/widgets')
+          ? error(503)
+          : installationPage(repeated),
+    )
+    const card = await expand()
+    expect(await within(card).findByText('История временно недоступна')).toBeVisible()
+    expect(within(card).getByText('2 переустановки')).toBeVisible()
+    const badgeCell = screen.getByText('Переустановка', { selector: 'span' }).closest('td')!
+    expect(badgeCell).toHaveTextContent(/^TOPТестовый продуктПереустановка$/)
+    expect(within(badgeCell).queryByText('2')).toBeNull()
+    expect(within(card).queryByText('Перерыв до возврата')).toBeNull()
+  })
+  it('shows confirmed removal without asserting a current trial for the removed installation', async () => {
+    const item = { ...old, disconnect: { status: 'confirmed' } }
+    replaceFetch((url) =>
+      url.pathname.endsWith('/me')
+        ? Response.json(manager)
+        : url.pathname.endsWith('/widgets')
+          ? Response.json({ items: [], snapshot_at: time, query_hash: 'same', next_cursor: null })
+          : installationPage(item),
+    )
+    const card = await expand()
+    expect(await within(card).findByText('Дата предыдущего удаления неизвестна')).toBeVisible()
+    expect(within(card).getByText('Удаление подтверждено')).toBeVisible()
+    expect(within(card).queryByText('Действует до')).toBeNull()
+  })
+})
+
+describe('compact installation filters', () => {
+  it('switches state on the server and resets pagination without losing search or review', async () => {
+    const fetch = replaceFetch((url) =>
+      url.pathname.endsWith('/me') ? Response.json(manager) : installationPage(row),
+    )
+    openManager('?section=installations&q=fixture&review=reviewed&cursor=abc&page=2&kind=install')
+    const select = await screen.findByRole('combobox', { name: 'Состояние установки' })
+    expect(select).toHaveValue('installed')
+    for (const value of ['removed', 'all', 'reinstalled', 'installed']) {
+      fireEvent.change(select, { target: { value } })
+      await waitFor(() =>
+        expect(
+          new URL(String(fetch.mock.calls.at(-1)?.[0]), window.location.href).searchParams.get(
+            'state',
+          ),
+        ).toBe(value),
+      )
+      const params = new URLSearchParams(window.location.search)
+      expect(params.get('review')).toBe('reviewed')
+      expect(params.get('q')).toBe('fixture')
+      for (const key of ['kind', 'page', 'cursor']) expect(params.has(key)).toBe(false)
+    }
+    const period = screen.getByRole('button', { name: 'Период' })
+    expect(period).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(period)
+    fireEvent.change(screen.getByLabelText('Дата установки с'), { target: { value: '2026-11-17' } })
+    expect(window.location.search).toContain('from=2026-11-17')
+    fireEvent.click(screen.getByText('Сбросить даты'))
+    expect(window.location.search).not.toContain('from=')
+    expect(window.location.search).toContain('state=installed')
+  })
+  it('shows removal time and keeps closed rows read only even for a writer', async () => {
+    const item = {
+      ...row,
+      lifecycle: 'removed',
+      removed_at: time,
+      kind: 'reinstall',
+      generation: 2,
+      reinstall_count: 3,
+      last_lifecycle_event: 'uninstalled',
+      deal: { state: 'failed', retry_version: 1, can_retry: true },
+    }
+    replaceFetch((url) =>
+      url.pathname.endsWith('/me') ? Response.json(manager) : installationPage(item),
+    )
+    openManager('?state=removed&review=all')
+    const line = (await screen.findByText(row.product_name)).closest('tr')!
+    expect(within(line).getByText('Удалён').nextElementSibling).toHaveAttribute('datetime', time)
+    expect(within(line).getByText('Переустановка')).toBeVisible()
+    expect(within(line).queryByRole('button', { name: /Проверен|Вернуть|Повторить/ })).toBeNull()
+    expect(within(line).queryByTitle('Всего переустановок этого виджета в аккаунте')).toBeNull()
+  })
+  it('keeps observed imports out of the unreviewed queue count', async () => {
+    const item = { ...row, kind: 'observed', generation: 0, last_lifecycle_event: 'unknown' }
+    replaceFetch((url) =>
+      url.pathname.endsWith('/me') ? Response.json(manager) : installationPage(item),
+    )
+    openManager('?review=all&state=all')
+    await screen.findByText(row.product_name)
+    expect(screen.getByRole('button', { name: /^Все/ })).toHaveTextContent('1')
+    expect(screen.getByRole('button', { name: /^Непроверенные/ })).toHaveTextContent('0')
+  })
+  it.each([undefined, { status: 'unknown' }, { status: 'confirmed' }])(
+    'keeps inventory-only absence unconfirmed in row and details (%j)',
+    async (disconnect) => {
+      const item = { ...row, lifecycle: 'removed', removed_at: null, disconnect }
+      replaceFetch((url) =>
+        url.pathname.endsWith('/me') ? Response.json(manager) : installationPage(item),
+      )
+      openManager('?state=removed')
+      expect(await screen.findByText('Дата удаления неизвестна')).toBeVisible()
+      expect(screen.getByText('Удаление не подтверждено')).toBeVisible()
+      fireEvent.click(screen.getByRole('button', { name: 'Подробнее' }))
+      const card = screen.getByRole('region', { name: 'Аккаунт amoCRM ' + accountId })
+      expect(within(card).getByText('Удаление не подтверждено')).toBeVisible()
+      expect(
+        screen.queryByText(/^(Удалён|Удалена|Удаление подтверждено|Активация до удаления)$/),
+      ).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Проверен' })).toBeNull()
+    },
+  )
+  it.each([
+    ['received', 'Удаление не подтверждено'],
+    ['review', 'Удаление не подтверждено'],
+    ['access_retained', 'Доступ сохранён'],
+    ['oauth_revoked', 'Доступ amoCRM отозван'],
+    ['unknown', 'Удаление не подтверждено'],
+    ['confirmed', 'Удаление не подтверждено'],
+    ['not_reported', null],
+    ['superseded', null],
+  ] as const)('keeps the current installation separate from %s', async (status, expected) => {
+    const item = { ...row, kind: 'reinstall', generation: 2, disconnect: { status } }
+    replaceFetch((url) =>
+      url.pathname.endsWith('/me') ? Response.json(manager) : installationPage(item),
+    )
+    openManager('?state=reinstalled')
+    const line = (await screen.findByText(row.product_name)).closest('tr')!
+    expect(within(line).getByText('Переустановка')).toBeVisible()
+    expect(within(line).queryByText('Удаление подтверждено')).toBeNull()
+    if (status === 'received' || status === 'review') {
+      fireEvent.click(within(line).getByRole('button', { name: 'Подробнее' }))
+      const details = screen.getByRole('region', { name: 'Аккаунт amoCRM ' + accountId })
+      expect(within(details).getByText('Удаление не подтверждено')).toBeVisible()
+    }
+    if (expected) expect(within(line).getByText(expected)).toBeVisible()
+    else expect(line).not.toHaveTextContent(/Сигнал|удален/i)
+  })
+  it('distinguishes a removed reinstall from a return with no current signal', async () => {
+    const item = {
+      ...row,
+      kind: 'reinstall',
+      generation: 2,
+      lifecycle: 'removed',
+      removed_at: time,
+      last_lifecycle_event: 'uninstalled',
+      disconnect: { status: 'confirmed' },
+    }
+    replaceFetch((url) =>
+      url.pathname.endsWith('/me') ? Response.json(manager) : installationPage(item),
+    )
+    openManager('?state=removed')
+    const line = (await screen.findByText(row.product_name)).closest('tr')!
+    expect(within(line).getByText('Переустановка')).toBeVisible()
+    expect(within(line).getByText('Удаление подтверждено')).toBeVisible()
+    expect(within(line).queryByRole('button', { name: 'Проверен' })).toBeNull()
   })
 })

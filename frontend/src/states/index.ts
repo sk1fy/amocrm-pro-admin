@@ -36,6 +36,7 @@ export type StateDomain =
   | 'audit_outcome'
   | 'installation_kind'
   | 'account_widget_installation'
+  | 'installation_disconnect'
   | 'installation_lifecycle'
   | 'installation_event'
   | 'installation_authorization'
@@ -76,6 +77,8 @@ const amoLicense: Record<string, StateEntry> = {
   unpaid: { tone: 'error', label: 'Лицензия не оплачена' },
   paid: { tone: 'ok', label: 'Оплата подтверждена' },
 }
+
+const unconfirmedRemoval: StateEntry = { tone: 'action', label: 'Удаление не подтверждено' }
 
 const dictionaries: Record<StateDomain, Record<string, StateEntry>> = {
   market_presence: {
@@ -322,6 +325,16 @@ const dictionaries: Record<StateDomain, Record<string, StateEntry>> = {
     paused: { tone: 'attention', label: 'Пауза' },
     removed: { tone: 'off', label: 'Удалён' },
     error: { tone: 'error', label: 'Ошибка' },
+  },
+  installation_disconnect: {
+    not_reported: { tone: 'off', label: 'Сигналов не было' },
+    received: unconfirmedRemoval,
+    review: unconfirmedRemoval,
+    access_retained: { tone: 'ok', label: 'Доступ сохранён' },
+    oauth_revoked: { tone: 'action', label: 'Доступ amoCRM отозван' },
+    superseded: { tone: 'off', label: 'Сигнал устарел' },
+    confirmed: { tone: 'off', label: 'Удаление подтверждено' },
+    unknown: unconfirmedRemoval,
   },
   installation_lifecycle: {
     current: { tone: 'ok', label: 'Текущая' },

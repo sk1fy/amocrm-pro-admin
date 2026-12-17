@@ -377,6 +377,13 @@ Summary распределения содержит необязательный
 Поле `amo_account_id` содержит строку с десятичным числом. Счётчики
 `summary` относятся ко всему снимку с выбранными фильтрами.
 
+`review=all|unreviewed|reviewed` задаёт фильтр менеджерской проверки.
+`state` принимает `current`, `installed`, `removed`, `reinstalled`,
+`reauth_required` и `all`. Фильтр `authorization` принимает `authorized`,
+`reauth_required`, `disabled` и `unknown`. Для сортировки по последнему
+подключению используются `last_connected_at` и `-last_connected_at`.
+Данные проверки отключения возвращаются в `disconnect`.
+
 Курсор `next_cursor` связан с сотрудником, его правами, фильтрами,
 сортировкой и размером страницы. Ответ `400` с
 `details.code=invalid_cursor` требует загрузить первую страницу.
@@ -420,6 +427,17 @@ Origin кабинета, `X-Requested-With: admin-ui`, UUID в `Idempotency-Key`
 | `PUT /portrait-template` | `configuration.manage` | Сохранённый шаблон и `ETag` |
 | `POST /portrait-niches`, `PATCH /portrait-niches/{id}`, `POST /portrait-niches/{id}/merge` | `configuration.manage` | Созданная, изменённая или оставшаяся после объединения ниша и `ETag` |
 | `DELETE /portrait-niches/{id}` | `configuration.manage` | `204` после подтверждённого удаления |
+
+При наличии данных Platform запрос карточки клиента возвращает
+`widget_license` и `free_widget_profile`. В квитанции изменения профиля
+и подписки эти сведения не входят. Наблюдение тарифа виджетом само
+по себе не подтверждает платёж. В профиле FREE признак
+`widgets[].effective_free_access` сообщает о бесплатном доступе.
+Он не меняет собственный срок или подписку.
+Решение менеджера о предложении передаётся с `offer_confirmation` через
+действующую команду профиля с проверкой `clients.read`, `clients.write`,
+версии, ключа и причины. Решение отправляют отдельно от редактирования
+карточки. Система не связывается с клиентом автоматически.
 
 Список и поиск поддерживают дерево условий `portrait_filter` в теле
 `POST /accounts/search`. `between` задаёт одну или обе включительные
@@ -493,6 +511,11 @@ Origin кабинета, `X-Requested-With: admin-ui`, UUID в `Idempotency-Key`
 Запрос с `page` возвращает точный `total` событий. С `page=1` без
 курсора создаётся новая выборка. Для следующих страниц нужен курсор
 текущего снимка.
+
+Для получения событий отключения в истории и ленте укажите
+`kind=disconnect_received`, `disconnect_review`,
+`disconnect_access_retained`, `disconnect_oauth_revoked` или
+`disconnect_superseded`. Запрос без фильтра сохраняет прежний набор видов.
 
 ### Сотрудники кабинета менеджеров
 

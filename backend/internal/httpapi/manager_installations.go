@@ -205,6 +205,12 @@ func managerInstallationFilters(raw string) (wire.ListInstallationsParams, error
 				return params, bad
 			}
 			params.State = &choice
+		case "authorization":
+			choice := wire.ListInstallationsParamsAuthorization(value)
+			if !choice.Valid() {
+				return params, bad
+			}
+			params.Authorization = &choice
 		case "last_lifecycle_event":
 			choice := wire.LifecycleKind(value)
 			if !choice.Valid() {

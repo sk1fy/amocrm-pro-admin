@@ -55,6 +55,7 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 	writerCookie, readerCookie := login(writer.Email), login(reader.Email)
 	accountID, foreignAccountID := uuid.New(), uuid.New()
 	profileKey, staleKey, refreshKey, callsKey := uuid.New(), uuid.New(), uuid.New(), uuid.New()
+	offerKey, offerID, offerProduct := uuid.New(), uuid.New(), uuid.New()
 	now := time.Now().UTC().Round(time.Second)
 	var mu sync.Mutex
 	var profileID, refreshID, callReportID uuid.UUID
@@ -143,6 +144,17 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 				"items": []any{summary()}, "next_cursor": "sample-cursor", "snapshot_at": now,
 				"query_hash": strings.Repeat("d", 64), "summary": map[string]int{"total": 2},
 			})
+		case "/accounts/" + accountID.String() + "/history":
+			if r.Header.Get("X-Platform-Widget-Lifecycle") != "1" || actor.Actor.SubjectId != reader.ID {
+				t.Error("BFF did not request the internal lifecycle contract")
+			}
+			httpx.WriteJSON(w, http.StatusOK, map[string]any{
+				"items": []any{map[string]any{
+					"id": uuid.New(), "kind": "access_renewed", "actor_id": writer.ID, "account_id": accountID,
+					"occurred_at": now, "recorded_at": now, "summary": "Fixture renewal", "related_refs": []any{},
+				}},
+				"next_cursor": nil, "snapshot_at": now, "query_hash": strings.Repeat("b", 64),
+			})
 		case "/accounts/" + accountID.String() + "/crm-users":
 			if r.URL.Query().Get("active") == "true" {
 				httpx.WriteJSON(w, http.StatusOK, map[string]any{"state": "stale", "source": "amo", "observed_at": now.Add(-time.Hour),
@@ -191,6 +203,24 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 			}
 			if r.Header.Get("Idempotency-Key") == staleKey.String() {
 				problem(w, http.StatusConflict, "version_conflict", 2)
+				return
+			}
+			if r.Header.Get("Idempotency-Key") == offerKey.String() {
+				var submitted struct {
+					Reason string `json:"reason"`
+					Offer  struct {
+						ID       uuid.UUID `json:"offer_id"`
+						Product  uuid.UUID `json:"product_id"`
+						Decision string    `json:"decision"`
+					} `json:"offer_confirmation"`
+				}
+				if r.Header.Get("X-Platform-Widget-Lifecycle") != "1" ||
+					json.NewDecoder(r.Body).Decode(&submitted) != nil || submitted.Reason != "fixture" ||
+					submitted.Offer.ID != offerID || submitted.Offer.Product != offerProduct || submitted.Offer.Decision != "confirmed" {
+					t.Error("offer decision lost its identity, reason or contract")
+				}
+				w.Header().Set("ETag", `"2"`)
+				httpx.WriteJSON(w, http.StatusOK, detail())
 				return
 			}
 			rawBody, err := io.ReadAll(r.Body)
@@ -333,6 +363,11 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 	}
 	call(http.MethodGet, "/accounts/"+foreignAccountID.String(), readerCookie, "", uuid.Nil, "", false, http.StatusNotFound)
 	accountPath := "/accounts/" + accountID.String()
+	history := call(http.MethodGet, accountPath+"/history", readerCookie, "", uuid.Nil, "", false, http.StatusOK)
+	if !strings.Contains(history.Body.String(), `"actor_display":"Fixture Writer"`) ||
+		strings.Contains(history.Body.String(), writer.ID.String()) || strings.Contains(history.Body.String(), "actor_id") {
+		t.Fatalf("unexpected public renewal actor %s", history.Body.String())
+	}
 	call(http.MethodGet, accountPath+"/crm-users?active=true", readerCookie, "", uuid.Nil, "", false, http.StatusOK)
 	call(http.MethodGet, accountPath+"/crm-users", readerCookie, "", uuid.Nil, "", false, http.StatusServiceUnavailable)
 	call(http.MethodGet, "/accounts?q=grants-version", readerCookie, "", uuid.Nil, "", false, http.StatusServiceUnavailable)
@@ -348,6 +383,13 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 		!strings.Contains(granted.Body.String(), `"trial_end":"`+now.Add(-time.Minute).Format(time.RFC3339)+`"`) {
 		t.Fatalf("amoCRM license status lost in manager response: %s", granted.Body.String())
 	}
+
+	offer := `{"reason":"fixture","offer_confirmation":{"offer_id":"` + offerID.String() + `","product_id":"` + offerProduct.String() + `","decision":"confirmed"}}`
+	call(http.MethodPatch, accountPath+"/profile", readerCookie, offer, uuid.New(), `"2"`, true, http.StatusForbidden)
+	call(http.MethodPatch, accountPath+"/profile", writerCookie, strings.Replace(offer, `"reason"`, `"note":null,"reason"`, 1), uuid.New(), `"2"`, true, http.StatusBadRequest)
+	call(http.MethodPatch, accountPath+"/profile", writerCookie, strings.Replace(offer, "confirmed", "charged", 1), uuid.New(), `"2"`, true, http.StatusBadRequest)
+
+	call(http.MethodPatch, accountPath+"/profile", writerCookie, offer, offerKey, `"1"`, true, http.StatusOK)
 
 	const patch = `{"reason":"fixture","note":null}`
 	call(http.MethodPatch, accountPath+"/profile", readerCookie, patch, profileKey, "\"1\"", true, http.StatusForbidden)
@@ -422,6 +464,11 @@ func TestManagerClientWorkspaceAcrossOwnerBoundary(t *testing.T) {
 	mu.Unlock()
 	call(http.MethodGet, "/operations/"+accepted.ID.String(), writerCookie, "", uuid.Nil, "", false, http.StatusForbidden)
 	call(http.MethodGet, "/operations/"+accepted.ID.String(), writerCookie, "", uuid.Nil, "", false, http.StatusForbidden)
+	deniedKey := uuid.New()
+	call(http.MethodPatch, accountPath+"/profile", writerCookie, offer, deniedKey, `"1"`, true, http.StatusForbidden)
+	if err := pool.QueryRow(ctx, "SELECT count(*) FROM manager_command_intents WHERE idempotency_key=$1", deniedKey).Scan(&intents); err != nil || intents != 0 {
+		t.Fatalf("offer without clients.read created an intent: %d %v", intents, err)
+	}
 	if _, err := pool.Exec(ctx, "INSERT INTO manager_grants(employee_id,grant_code) VALUES($1,'clients.read')", writer.ID); err != nil {
 		t.Fatal(err)
 	}

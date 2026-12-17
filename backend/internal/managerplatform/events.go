@@ -1,10 +1,12 @@
 package managerplatform
 
 import (
+	"context"
 	"encoding/hex"
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	wire "github.com/sk1fy/amocrm-pro-admin/internal/platformwire"
@@ -39,6 +41,8 @@ func validManagerEvents(page *wire.EventList, target uuid.UUID, query url.Values
 	for _, event := range page.Items {
 		if event.Id == uuid.Nil || seen[event.Id] || !event.Kind.Valid() || event.OccurredAt.IsZero() || event.RecordedAt.IsZero() ||
 			event.RelatedRefs == nil || event.Summary == "" ||
+			(event.ActorId != nil && (*event.ActorId == uuid.Nil || event.Kind != wire.EventKindAccessRenewed)) ||
+			(strings.HasPrefix(string(event.Kind), "disconnect_") && len(query["kind"]) == 0) ||
 			(event.AccountId != nil && *event.AccountId == uuid.Nil) ||
 			(event.ProductId != nil && *event.ProductId == uuid.Nil) ||
 			(target != uuid.Nil && (event.AccountId == nil || *event.AccountId != target)) ||
@@ -68,4 +72,29 @@ func validManagerEvents(page *wire.EventList, target uuid.UUID, query url.Values
 		}
 	}
 	return true
+}
+
+// Resolve the internal owner UUID only on the server. A failed directory
+// lookup must never leak that UUID or hide the renewal itself.
+func resolveRenewalActors(ctx context.Context, page *wire.EventList, lookup func(context.Context, []uuid.UUID) (map[uuid.UUID]string, error)) {
+	var ids []uuid.UUID
+	for i := range page.Items {
+		if id := page.Items[i].ActorId; id != nil {
+			ids = append(ids, *id)
+		}
+	}
+	if len(ids) == 0 {
+		return
+	}
+	names, err := lookup(ctx, ids)
+	for i := range page.Items {
+		event := &page.Items[i]
+		if id := event.ActorId; id != nil {
+			event.ActorId = nil
+			event.ActorDisplay = nil
+			if name := strings.TrimSpace(names[*id]); err == nil && name != "" {
+				event.ActorDisplay = &name
+			}
+		}
+	}
 }

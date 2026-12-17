@@ -208,6 +208,21 @@ func (e AccountDetailLicenseRenewalChannel) Valid() bool {
 	}
 }
 
+// Defines values for AccountDetailWidgetLicenseSource.
+const (
+	AccountDetailWidgetLicenseSourceWidget AccountDetailWidgetLicenseSource = "widget"
+)
+
+// Valid indicates whether the value is a known member of the AccountDetailWidgetLicenseSource enum.
+func (e AccountDetailWidgetLicenseSource) Valid() bool {
+	switch e {
+	case AccountDetailWidgetLicenseSourceWidget:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AccountPipelineReportState.
 const (
 	AccountPipelineReportStateFresh       AccountPipelineReportState = "fresh"
@@ -685,6 +700,87 @@ func (e CoreAuthorizationEventSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for CoreDiagnosticEventEvidenceSource.
+const (
+	CoreDisconnect CoreDiagnosticEventEvidenceSource = "core_disconnect"
+)
+
+// Valid indicates whether the value is a known member of the CoreDiagnosticEventEvidenceSource enum.
+func (e CoreDiagnosticEventEvidenceSource) Valid() bool {
+	switch e {
+	case CoreDisconnect:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CoreDiagnosticEventHookReason.
+const (
+	CoreDiagnosticEventHookReasonIntegrationUninstalled     CoreDiagnosticEventHookReason = "integration_uninstalled"
+	CoreDiagnosticEventHookReasonLastAdminUserAccessRevoked CoreDiagnosticEventHookReason = "last_admin_user_access_revoked"
+	CoreDiagnosticEventHookReasonMissing                    CoreDiagnosticEventHookReason = "missing"
+	CoreDiagnosticEventHookReasonUnknown                    CoreDiagnosticEventHookReason = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the CoreDiagnosticEventHookReason enum.
+func (e CoreDiagnosticEventHookReason) Valid() bool {
+	switch e {
+	case CoreDiagnosticEventHookReasonIntegrationUninstalled:
+		return true
+	case CoreDiagnosticEventHookReasonLastAdminUserAccessRevoked:
+		return true
+	case CoreDiagnosticEventHookReasonMissing:
+		return true
+	case CoreDiagnosticEventHookReasonUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CoreDiagnosticEventKind.
+const (
+	CoreDiagnosticEventKindDisconnectAccessRetained CoreDiagnosticEventKind = "disconnect_access_retained"
+	CoreDiagnosticEventKindDisconnectOauthRevoked   CoreDiagnosticEventKind = "disconnect_oauth_revoked"
+	CoreDiagnosticEventKindDisconnectReceived       CoreDiagnosticEventKind = "disconnect_received"
+	CoreDiagnosticEventKindDisconnectReview         CoreDiagnosticEventKind = "disconnect_review"
+	CoreDiagnosticEventKindDisconnectSuperseded     CoreDiagnosticEventKind = "disconnect_superseded"
+)
+
+// Valid indicates whether the value is a known member of the CoreDiagnosticEventKind enum.
+func (e CoreDiagnosticEventKind) Valid() bool {
+	switch e {
+	case CoreDiagnosticEventKindDisconnectAccessRetained:
+		return true
+	case CoreDiagnosticEventKindDisconnectOauthRevoked:
+		return true
+	case CoreDiagnosticEventKindDisconnectReceived:
+		return true
+	case CoreDiagnosticEventKindDisconnectReview:
+		return true
+	case CoreDiagnosticEventKindDisconnectSuperseded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CoreDiagnosticEventSchemaVersion.
+const (
+	CoreDiagnosticEventSchemaVersionN1 CoreDiagnosticEventSchemaVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the CoreDiagnosticEventSchemaVersion enum.
+func (e CoreDiagnosticEventSchemaVersion) Valid() bool {
+	switch e {
+	case CoreDiagnosticEventSchemaVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CoreLifecycleEventEvidenceSource.
 const (
 	CoreOauth     CoreLifecycleEventEvidenceSource = "core_oauth"
@@ -697,6 +793,51 @@ func (e CoreLifecycleEventEvidenceSource) Valid() bool {
 	case CoreOauth:
 		return true
 	case CoreUninstall:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CoreLifecycleEventHookReason.
+const (
+	CoreLifecycleEventHookReasonIntegrationUninstalled     CoreLifecycleEventHookReason = "integration_uninstalled"
+	CoreLifecycleEventHookReasonLastAdminUserAccessRevoked CoreLifecycleEventHookReason = "last_admin_user_access_revoked"
+	CoreLifecycleEventHookReasonMissing                    CoreLifecycleEventHookReason = "missing"
+	CoreLifecycleEventHookReasonUnknown                    CoreLifecycleEventHookReason = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the CoreLifecycleEventHookReason enum.
+func (e CoreLifecycleEventHookReason) Valid() bool {
+	switch e {
+	case CoreLifecycleEventHookReasonIntegrationUninstalled:
+		return true
+	case CoreLifecycleEventHookReasonLastAdminUserAccessRevoked:
+		return true
+	case CoreLifecycleEventHookReasonMissing:
+		return true
+	case CoreLifecycleEventHookReasonUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CoreLifecycleEventOauthSource.
+const (
+	FromWidget     CoreLifecycleEventOauthSource = "from_widget"
+	PrivateInstall CoreLifecycleEventOauthSource = "private_install"
+	State          CoreLifecycleEventOauthSource = "state"
+)
+
+// Valid indicates whether the value is a known member of the CoreLifecycleEventOauthSource enum.
+func (e CoreLifecycleEventOauthSource) Valid() bool {
+	switch e {
+	case FromWidget:
+		return true
+	case PrivateInstall:
+		return true
+	case State:
 		return true
 	default:
 		return false
@@ -720,20 +861,25 @@ func (e CoreLifecycleEventSchemaVersion) Valid() bool {
 
 // Defines values for EventKind.
 const (
-	EventKindAccessRenewed          EventKind = "access_renewed"
-	EventKindAccountProfileUpdated  EventKind = "account_profile_updated"
-	EventKindActivated              EventKind = "activated"
-	EventKindInstallationReviewed   EventKind = "installation_reviewed"
-	EventKindInstallationUnreviewed EventKind = "installation_unreviewed"
-	EventKindInstalled              EventKind = "installed"
-	EventKindPortraitUpdated        EventKind = "portrait_updated"
-	EventKindReauthorized           EventKind = "reauthorized"
-	EventKindReinstalled            EventKind = "reinstalled"
-	EventKindSubscriptionGranted    EventKind = "subscription_granted"
-	EventKindSubscriptionRenewed    EventKind = "subscription_renewed"
-	EventKindSubscriptionRevoked    EventKind = "subscription_revoked"
-	EventKindSubscriptionSeats      EventKind = "subscription_seats"
-	EventKindUninstalled            EventKind = "uninstalled"
+	EventKindAccessRenewed            EventKind = "access_renewed"
+	EventKindAccountProfileUpdated    EventKind = "account_profile_updated"
+	EventKindActivated                EventKind = "activated"
+	EventKindDisconnectAccessRetained EventKind = "disconnect_access_retained"
+	EventKindDisconnectOauthRevoked   EventKind = "disconnect_oauth_revoked"
+	EventKindDisconnectReceived       EventKind = "disconnect_received"
+	EventKindDisconnectReview         EventKind = "disconnect_review"
+	EventKindDisconnectSuperseded     EventKind = "disconnect_superseded"
+	EventKindInstallationReviewed     EventKind = "installation_reviewed"
+	EventKindInstallationUnreviewed   EventKind = "installation_unreviewed"
+	EventKindInstalled                EventKind = "installed"
+	EventKindPortraitUpdated          EventKind = "portrait_updated"
+	EventKindReauthorized             EventKind = "reauthorized"
+	EventKindReinstalled              EventKind = "reinstalled"
+	EventKindSubscriptionGranted      EventKind = "subscription_granted"
+	EventKindSubscriptionRenewed      EventKind = "subscription_renewed"
+	EventKindSubscriptionRevoked      EventKind = "subscription_revoked"
+	EventKindSubscriptionSeats        EventKind = "subscription_seats"
+	EventKindUninstalled              EventKind = "uninstalled"
 )
 
 // Valid indicates whether the value is a known member of the EventKind enum.
@@ -744,6 +890,16 @@ func (e EventKind) Valid() bool {
 	case EventKindAccountProfileUpdated:
 		return true
 	case EventKindActivated:
+		return true
+	case EventKindDisconnectAccessRetained:
+		return true
+	case EventKindDisconnectOauthRevoked:
+		return true
+	case EventKindDisconnectReceived:
+		return true
+	case EventKindDisconnectReview:
+		return true
+	case EventKindDisconnectSuperseded:
 		return true
 	case EventKindInstallationReviewed:
 		return true
@@ -787,6 +943,222 @@ func (e EventRelatedRefsKind) Valid() bool {
 	case EventRelatedRefsKindInstallation:
 		return true
 	case EventRelatedRefsKindProduct:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FreeWidgetCycleKind.
+const (
+	FreeWidgetCycleKindContinued   FreeWidgetCycleKind = "continued"
+	FreeWidgetCycleKindReconnected FreeWidgetCycleKind = "reconnected"
+	FreeWidgetCycleKindReinstalled FreeWidgetCycleKind = "reinstalled"
+	FreeWidgetCycleKindRemoved     FreeWidgetCycleKind = "removed"
+	FreeWidgetCycleKindTest        FreeWidgetCycleKind = "test"
+	FreeWidgetCycleKindUnconfirmed FreeWidgetCycleKind = "unconfirmed"
+)
+
+// Valid indicates whether the value is a known member of the FreeWidgetCycleKind enum.
+func (e FreeWidgetCycleKind) Valid() bool {
+	switch e {
+	case FreeWidgetCycleKindContinued:
+		return true
+	case FreeWidgetCycleKindReconnected:
+		return true
+	case FreeWidgetCycleKindReinstalled:
+		return true
+	case FreeWidgetCycleKindRemoved:
+		return true
+	case FreeWidgetCycleKindTest:
+		return true
+	case FreeWidgetCycleKindUnconfirmed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FreeWidgetOfferActivity.
+const (
+	ActiveUsage         FreeWidgetOfferActivity = "active_usage"
+	ReturnedActiveUsage FreeWidgetOfferActivity = "returned_active_usage"
+)
+
+// Valid indicates whether the value is a known member of the FreeWidgetOfferActivity enum.
+func (e FreeWidgetOfferActivity) Valid() bool {
+	switch e {
+	case ActiveUsage:
+		return true
+	case ReturnedActiveUsage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FreeWidgetOfferFreshness.
+const (
+	FreeWidgetOfferFreshnessFresh FreeWidgetOfferFreshness = "fresh"
+	FreeWidgetOfferFreshnessStale FreeWidgetOfferFreshness = "stale"
+)
+
+// Valid indicates whether the value is a known member of the FreeWidgetOfferFreshness enum.
+func (e FreeWidgetOfferFreshness) Valid() bool {
+	switch e {
+	case FreeWidgetOfferFreshnessFresh:
+		return true
+	case FreeWidgetOfferFreshnessStale:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FreeWidgetOfferLine.
+const (
+	FreeWidgetOfferLineFREE FreeWidgetOfferLine = "FREE"
+	FreeWidgetOfferLinePRO  FreeWidgetOfferLine = "PRO"
+	FreeWidgetOfferLineTOP  FreeWidgetOfferLine = "TOP"
+)
+
+// Valid indicates whether the value is a known member of the FreeWidgetOfferLine enum.
+func (e FreeWidgetOfferLine) Valid() bool {
+	switch e {
+	case FreeWidgetOfferLineFREE:
+		return true
+	case FreeWidgetOfferLinePRO:
+		return true
+	case FreeWidgetOfferLineTOP:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FreeWidgetOfferOfferKind.
+const (
+	FreeWidgetOfferOfferKindPRO    FreeWidgetOfferOfferKind = "PRO"
+	FreeWidgetOfferOfferKindTOP    FreeWidgetOfferOfferKind = "TOP"
+	FreeWidgetOfferOfferKindWidget FreeWidgetOfferOfferKind = "widget"
+)
+
+// Valid indicates whether the value is a known member of the FreeWidgetOfferOfferKind enum.
+func (e FreeWidgetOfferOfferKind) Valid() bool {
+	switch e {
+	case FreeWidgetOfferOfferKindPRO:
+		return true
+	case FreeWidgetOfferOfferKindTOP:
+		return true
+	case FreeWidgetOfferOfferKindWidget:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FreeWidgetOfferState.
+const (
+	FreeWidgetOfferStateAvailable FreeWidgetOfferState = "available"
+	FreeWidgetOfferStateConfirmed FreeWidgetOfferState = "confirmed"
+	FreeWidgetOfferStateDeclined  FreeWidgetOfferState = "declined"
+)
+
+// Valid indicates whether the value is a known member of the FreeWidgetOfferState enum.
+func (e FreeWidgetOfferState) Valid() bool {
+	switch e {
+	case FreeWidgetOfferStateAvailable:
+		return true
+	case FreeWidgetOfferStateConfirmed:
+		return true
+	case FreeWidgetOfferStateDeclined:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FreeWidgetProfileContactRestriction.
+const (
+	FreeWidgetProfileContactRestrictionContactOptOut FreeWidgetProfileContactRestriction = "contact_opt_out"
+	FreeWidgetProfileContactRestrictionNoConsent     FreeWidgetProfileContactRestriction = "no_consent"
+	FreeWidgetProfileContactRestrictionNone          FreeWidgetProfileContactRestriction = "none"
+	FreeWidgetProfileContactRestrictionWorkBlocked   FreeWidgetProfileContactRestriction = "work_blocked"
+)
+
+// Valid indicates whether the value is a known member of the FreeWidgetProfileContactRestriction enum.
+func (e FreeWidgetProfileContactRestriction) Valid() bool {
+	switch e {
+	case FreeWidgetProfileContactRestrictionContactOptOut:
+		return true
+	case FreeWidgetProfileContactRestrictionNoConsent:
+		return true
+	case FreeWidgetProfileContactRestrictionNone:
+		return true
+	case FreeWidgetProfileContactRestrictionWorkBlocked:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FreeWidgetProfileState.
+const (
+	FreeWidgetProfileStateAvailable   FreeWidgetProfileState = "available"
+	FreeWidgetProfileStateUnavailable FreeWidgetProfileState = "unavailable"
+)
+
+// Valid indicates whether the value is a known member of the FreeWidgetProfileState enum.
+func (e FreeWidgetProfileState) Valid() bool {
+	switch e {
+	case FreeWidgetProfileStateAvailable:
+		return true
+	case FreeWidgetProfileStateUnavailable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FreeWidgetSummaryLine.
+const (
+	FreeWidgetSummaryLineFREE FreeWidgetSummaryLine = "FREE"
+	FreeWidgetSummaryLinePRO  FreeWidgetSummaryLine = "PRO"
+	FreeWidgetSummaryLineTOP  FreeWidgetSummaryLine = "TOP"
+)
+
+// Valid indicates whether the value is a known member of the FreeWidgetSummaryLine enum.
+func (e FreeWidgetSummaryLine) Valid() bool {
+	switch e {
+	case FreeWidgetSummaryLineFREE:
+		return true
+	case FreeWidgetSummaryLinePRO:
+		return true
+	case FreeWidgetSummaryLineTOP:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FreeWidgetSummaryUsageState.
+const (
+	FreeWidgetSummaryUsageStateConfirmed        FreeWidgetSummaryUsageState = "confirmed"
+	FreeWidgetSummaryUsageStateInsufficientData FreeWidgetSummaryUsageState = "insufficient_data"
+	FreeWidgetSummaryUsageStateNoUsage          FreeWidgetSummaryUsageState = "no_usage"
+	FreeWidgetSummaryUsageStateUnconfirmed      FreeWidgetSummaryUsageState = "unconfirmed"
+)
+
+// Valid indicates whether the value is a known member of the FreeWidgetSummaryUsageState enum.
+func (e FreeWidgetSummaryUsageState) Valid() bool {
+	switch e {
+	case FreeWidgetSummaryUsageStateConfirmed:
+		return true
+	case FreeWidgetSummaryUsageStateInsufficientData:
+		return true
+	case FreeWidgetSummaryUsageStateNoUsage:
+		return true
+	case FreeWidgetSummaryUsageStateUnconfirmed:
 		return true
 	default:
 		return false
@@ -1048,6 +1420,66 @@ func (e InstallationDealState) Valid() bool {
 	case InstallationDealStateSkipped:
 		return true
 	case InstallationDealStateSucceeded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationDisconnectHookReason.
+const (
+	InstallationDisconnectHookReasonIntegrationUninstalled     InstallationDisconnectHookReason = "integration_uninstalled"
+	InstallationDisconnectHookReasonLastAdminUserAccessRevoked InstallationDisconnectHookReason = "last_admin_user_access_revoked"
+	InstallationDisconnectHookReasonMissing                    InstallationDisconnectHookReason = "missing"
+	InstallationDisconnectHookReasonUnknown                    InstallationDisconnectHookReason = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the InstallationDisconnectHookReason enum.
+func (e InstallationDisconnectHookReason) Valid() bool {
+	switch e {
+	case InstallationDisconnectHookReasonIntegrationUninstalled:
+		return true
+	case InstallationDisconnectHookReasonLastAdminUserAccessRevoked:
+		return true
+	case InstallationDisconnectHookReasonMissing:
+		return true
+	case InstallationDisconnectHookReasonUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InstallationDisconnectStatus.
+const (
+	InstallationDisconnectStatusAccessRetained InstallationDisconnectStatus = "access_retained"
+	InstallationDisconnectStatusConfirmed      InstallationDisconnectStatus = "confirmed"
+	InstallationDisconnectStatusNotReported    InstallationDisconnectStatus = "not_reported"
+	InstallationDisconnectStatusOauthRevoked   InstallationDisconnectStatus = "oauth_revoked"
+	InstallationDisconnectStatusReceived       InstallationDisconnectStatus = "received"
+	InstallationDisconnectStatusReview         InstallationDisconnectStatus = "review"
+	InstallationDisconnectStatusSuperseded     InstallationDisconnectStatus = "superseded"
+	InstallationDisconnectStatusUnknown        InstallationDisconnectStatus = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the InstallationDisconnectStatus enum.
+func (e InstallationDisconnectStatus) Valid() bool {
+	switch e {
+	case InstallationDisconnectStatusAccessRetained:
+		return true
+	case InstallationDisconnectStatusConfirmed:
+		return true
+	case InstallationDisconnectStatusNotReported:
+		return true
+	case InstallationDisconnectStatusOauthRevoked:
+		return true
+	case InstallationDisconnectStatusReceived:
+		return true
+	case InstallationDisconnectStatusReview:
+		return true
+	case InstallationDisconnectStatusSuperseded:
+		return true
+	case InstallationDisconnectStatusUnknown:
 		return true
 	default:
 		return false
@@ -1623,20 +2055,25 @@ func (e SearchAccountsParamsSort) Valid() bool {
 
 // Defines values for ListAccountHistoryParamsKind.
 const (
-	ListAccountHistoryParamsKindAccessRenewed          ListAccountHistoryParamsKind = "access_renewed"
-	ListAccountHistoryParamsKindAccountProfileUpdated  ListAccountHistoryParamsKind = "account_profile_updated"
-	ListAccountHistoryParamsKindActivated              ListAccountHistoryParamsKind = "activated"
-	ListAccountHistoryParamsKindInstallationReviewed   ListAccountHistoryParamsKind = "installation_reviewed"
-	ListAccountHistoryParamsKindInstallationUnreviewed ListAccountHistoryParamsKind = "installation_unreviewed"
-	ListAccountHistoryParamsKindInstalled              ListAccountHistoryParamsKind = "installed"
-	ListAccountHistoryParamsKindPortraitUpdated        ListAccountHistoryParamsKind = "portrait_updated"
-	ListAccountHistoryParamsKindReauthorized           ListAccountHistoryParamsKind = "reauthorized"
-	ListAccountHistoryParamsKindReinstalled            ListAccountHistoryParamsKind = "reinstalled"
-	ListAccountHistoryParamsKindSubscriptionGranted    ListAccountHistoryParamsKind = "subscription_granted"
-	ListAccountHistoryParamsKindSubscriptionRenewed    ListAccountHistoryParamsKind = "subscription_renewed"
-	ListAccountHistoryParamsKindSubscriptionRevoked    ListAccountHistoryParamsKind = "subscription_revoked"
-	ListAccountHistoryParamsKindSubscriptionSeats      ListAccountHistoryParamsKind = "subscription_seats"
-	ListAccountHistoryParamsKindUninstalled            ListAccountHistoryParamsKind = "uninstalled"
+	ListAccountHistoryParamsKindAccessRenewed            ListAccountHistoryParamsKind = "access_renewed"
+	ListAccountHistoryParamsKindAccountProfileUpdated    ListAccountHistoryParamsKind = "account_profile_updated"
+	ListAccountHistoryParamsKindActivated                ListAccountHistoryParamsKind = "activated"
+	ListAccountHistoryParamsKindDisconnectAccessRetained ListAccountHistoryParamsKind = "disconnect_access_retained"
+	ListAccountHistoryParamsKindDisconnectOauthRevoked   ListAccountHistoryParamsKind = "disconnect_oauth_revoked"
+	ListAccountHistoryParamsKindDisconnectReceived       ListAccountHistoryParamsKind = "disconnect_received"
+	ListAccountHistoryParamsKindDisconnectReview         ListAccountHistoryParamsKind = "disconnect_review"
+	ListAccountHistoryParamsKindDisconnectSuperseded     ListAccountHistoryParamsKind = "disconnect_superseded"
+	ListAccountHistoryParamsKindInstallationReviewed     ListAccountHistoryParamsKind = "installation_reviewed"
+	ListAccountHistoryParamsKindInstallationUnreviewed   ListAccountHistoryParamsKind = "installation_unreviewed"
+	ListAccountHistoryParamsKindInstalled                ListAccountHistoryParamsKind = "installed"
+	ListAccountHistoryParamsKindPortraitUpdated          ListAccountHistoryParamsKind = "portrait_updated"
+	ListAccountHistoryParamsKindReauthorized             ListAccountHistoryParamsKind = "reauthorized"
+	ListAccountHistoryParamsKindReinstalled              ListAccountHistoryParamsKind = "reinstalled"
+	ListAccountHistoryParamsKindSubscriptionGranted      ListAccountHistoryParamsKind = "subscription_granted"
+	ListAccountHistoryParamsKindSubscriptionRenewed      ListAccountHistoryParamsKind = "subscription_renewed"
+	ListAccountHistoryParamsKindSubscriptionRevoked      ListAccountHistoryParamsKind = "subscription_revoked"
+	ListAccountHistoryParamsKindSubscriptionSeats        ListAccountHistoryParamsKind = "subscription_seats"
+	ListAccountHistoryParamsKindUninstalled              ListAccountHistoryParamsKind = "uninstalled"
 )
 
 // Valid indicates whether the value is a known member of the ListAccountHistoryParamsKind enum.
@@ -1647,6 +2084,16 @@ func (e ListAccountHistoryParamsKind) Valid() bool {
 	case ListAccountHistoryParamsKindAccountProfileUpdated:
 		return true
 	case ListAccountHistoryParamsKindActivated:
+		return true
+	case ListAccountHistoryParamsKindDisconnectAccessRetained:
+		return true
+	case ListAccountHistoryParamsKindDisconnectOauthRevoked:
+		return true
+	case ListAccountHistoryParamsKindDisconnectReceived:
+		return true
+	case ListAccountHistoryParamsKindDisconnectReview:
+		return true
+	case ListAccountHistoryParamsKindDisconnectSuperseded:
 		return true
 	case ListAccountHistoryParamsKindInstallationReviewed:
 		return true
@@ -1696,6 +2143,24 @@ func (e UpdateAccountProfileJSONBodyClassification) Valid() bool {
 	case НашКлиент:
 		return true
 	case СвободныйКлиент:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateAccountProfileJSONBodyOfferConfirmationDecision.
+const (
+	UpdateAccountProfileJSONBodyOfferConfirmationDecisionConfirmed UpdateAccountProfileJSONBodyOfferConfirmationDecision = "confirmed"
+	UpdateAccountProfileJSONBodyOfferConfirmationDecisionDeclined  UpdateAccountProfileJSONBodyOfferConfirmationDecision = "declined"
+)
+
+// Valid indicates whether the value is a known member of the UpdateAccountProfileJSONBodyOfferConfirmationDecision enum.
+func (e UpdateAccountProfileJSONBodyOfferConfirmationDecision) Valid() bool {
+	switch e {
+	case UpdateAccountProfileJSONBodyOfferConfirmationDecisionConfirmed:
+		return true
+	case UpdateAccountProfileJSONBodyOfferConfirmationDecisionDeclined:
 		return true
 	default:
 		return false
@@ -1785,20 +2250,25 @@ func (e ListAccountWidgetsParamsState) Valid() bool {
 
 // Defines values for ListFeedParamsKind.
 const (
-	ListFeedParamsKindAccessRenewed          ListFeedParamsKind = "access_renewed"
-	ListFeedParamsKindAccountProfileUpdated  ListFeedParamsKind = "account_profile_updated"
-	ListFeedParamsKindActivated              ListFeedParamsKind = "activated"
-	ListFeedParamsKindInstallationReviewed   ListFeedParamsKind = "installation_reviewed"
-	ListFeedParamsKindInstallationUnreviewed ListFeedParamsKind = "installation_unreviewed"
-	ListFeedParamsKindInstalled              ListFeedParamsKind = "installed"
-	ListFeedParamsKindPortraitUpdated        ListFeedParamsKind = "portrait_updated"
-	ListFeedParamsKindReauthorized           ListFeedParamsKind = "reauthorized"
-	ListFeedParamsKindReinstalled            ListFeedParamsKind = "reinstalled"
-	ListFeedParamsKindSubscriptionGranted    ListFeedParamsKind = "subscription_granted"
-	ListFeedParamsKindSubscriptionRenewed    ListFeedParamsKind = "subscription_renewed"
-	ListFeedParamsKindSubscriptionRevoked    ListFeedParamsKind = "subscription_revoked"
-	ListFeedParamsKindSubscriptionSeats      ListFeedParamsKind = "subscription_seats"
-	ListFeedParamsKindUninstalled            ListFeedParamsKind = "uninstalled"
+	ListFeedParamsKindAccessRenewed            ListFeedParamsKind = "access_renewed"
+	ListFeedParamsKindAccountProfileUpdated    ListFeedParamsKind = "account_profile_updated"
+	ListFeedParamsKindActivated                ListFeedParamsKind = "activated"
+	ListFeedParamsKindDisconnectAccessRetained ListFeedParamsKind = "disconnect_access_retained"
+	ListFeedParamsKindDisconnectOauthRevoked   ListFeedParamsKind = "disconnect_oauth_revoked"
+	ListFeedParamsKindDisconnectReceived       ListFeedParamsKind = "disconnect_received"
+	ListFeedParamsKindDisconnectReview         ListFeedParamsKind = "disconnect_review"
+	ListFeedParamsKindDisconnectSuperseded     ListFeedParamsKind = "disconnect_superseded"
+	ListFeedParamsKindInstallationReviewed     ListFeedParamsKind = "installation_reviewed"
+	ListFeedParamsKindInstallationUnreviewed   ListFeedParamsKind = "installation_unreviewed"
+	ListFeedParamsKindInstalled                ListFeedParamsKind = "installed"
+	ListFeedParamsKindPortraitUpdated          ListFeedParamsKind = "portrait_updated"
+	ListFeedParamsKindReauthorized             ListFeedParamsKind = "reauthorized"
+	ListFeedParamsKindReinstalled              ListFeedParamsKind = "reinstalled"
+	ListFeedParamsKindSubscriptionGranted      ListFeedParamsKind = "subscription_granted"
+	ListFeedParamsKindSubscriptionRenewed      ListFeedParamsKind = "subscription_renewed"
+	ListFeedParamsKindSubscriptionRevoked      ListFeedParamsKind = "subscription_revoked"
+	ListFeedParamsKindSubscriptionSeats        ListFeedParamsKind = "subscription_seats"
+	ListFeedParamsKindUninstalled              ListFeedParamsKind = "uninstalled"
 )
 
 // Valid indicates whether the value is a known member of the ListFeedParamsKind enum.
@@ -1809,6 +2279,16 @@ func (e ListFeedParamsKind) Valid() bool {
 	case ListFeedParamsKindAccountProfileUpdated:
 		return true
 	case ListFeedParamsKindActivated:
+		return true
+	case ListFeedParamsKindDisconnectAccessRetained:
+		return true
+	case ListFeedParamsKindDisconnectOauthRevoked:
+		return true
+	case ListFeedParamsKindDisconnectReceived:
+		return true
+	case ListFeedParamsKindDisconnectReview:
+		return true
+	case ListFeedParamsKindDisconnectSuperseded:
 		return true
 	case ListFeedParamsKindInstallationReviewed:
 		return true
@@ -1839,16 +2319,19 @@ func (e ListFeedParamsKind) Valid() bool {
 
 // Defines values for ListInstallationsParamsReview.
 const (
-	Reviewed   ListInstallationsParamsReview = "reviewed"
-	Unreviewed ListInstallationsParamsReview = "unreviewed"
+	ListInstallationsParamsReviewAll        ListInstallationsParamsReview = "all"
+	ListInstallationsParamsReviewReviewed   ListInstallationsParamsReview = "reviewed"
+	ListInstallationsParamsReviewUnreviewed ListInstallationsParamsReview = "unreviewed"
 )
 
 // Valid indicates whether the value is a known member of the ListInstallationsParamsReview enum.
 func (e ListInstallationsParamsReview) Valid() bool {
 	switch e {
-	case Reviewed:
+	case ListInstallationsParamsReviewAll:
 		return true
-	case Unreviewed:
+	case ListInstallationsParamsReviewReviewed:
+		return true
+	case ListInstallationsParamsReviewUnreviewed:
 		return true
 	default:
 		return false
@@ -1875,16 +2358,52 @@ func (e ListInstallationsParamsKind) Valid() bool {
 
 // Defines values for ListInstallationsParamsState.
 const (
-	ListInstallationsParamsStateCurrent ListInstallationsParamsState = "current"
-	ListInstallationsParamsStateRemoved ListInstallationsParamsState = "removed"
+	ListInstallationsParamsStateAll            ListInstallationsParamsState = "all"
+	ListInstallationsParamsStateCurrent        ListInstallationsParamsState = "current"
+	ListInstallationsParamsStateInstalled      ListInstallationsParamsState = "installed"
+	ListInstallationsParamsStateReauthRequired ListInstallationsParamsState = "reauth_required"
+	ListInstallationsParamsStateReinstalled    ListInstallationsParamsState = "reinstalled"
+	ListInstallationsParamsStateRemoved        ListInstallationsParamsState = "removed"
 )
 
 // Valid indicates whether the value is a known member of the ListInstallationsParamsState enum.
 func (e ListInstallationsParamsState) Valid() bool {
 	switch e {
+	case ListInstallationsParamsStateAll:
+		return true
 	case ListInstallationsParamsStateCurrent:
 		return true
+	case ListInstallationsParamsStateInstalled:
+		return true
+	case ListInstallationsParamsStateReauthRequired:
+		return true
+	case ListInstallationsParamsStateReinstalled:
+		return true
 	case ListInstallationsParamsStateRemoved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListInstallationsParamsAuthorization.
+const (
+	ListInstallationsParamsAuthorizationAuthorized     ListInstallationsParamsAuthorization = "authorized"
+	ListInstallationsParamsAuthorizationDisabled       ListInstallationsParamsAuthorization = "disabled"
+	ListInstallationsParamsAuthorizationReauthRequired ListInstallationsParamsAuthorization = "reauth_required"
+	ListInstallationsParamsAuthorizationUnknown        ListInstallationsParamsAuthorization = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ListInstallationsParamsAuthorization enum.
+func (e ListInstallationsParamsAuthorization) Valid() bool {
+	switch e {
+	case ListInstallationsParamsAuthorizationAuthorized:
+		return true
+	case ListInstallationsParamsAuthorizationDisabled:
+		return true
+	case ListInstallationsParamsAuthorizationReauthRequired:
+		return true
+	case ListInstallationsParamsAuthorizationUnknown:
 		return true
 	default:
 		return false
@@ -1932,8 +2451,10 @@ func (e ListInstallationsParamsAccessState) Valid() bool {
 
 // Defines values for ListInstallationsParamsSort.
 const (
-	InstalledAt      ListInstallationsParamsSort = "installed_at"
-	MinusInstalledAt ListInstallationsParamsSort = "-installed_at"
+	InstalledAt          ListInstallationsParamsSort = "installed_at"
+	LastConnectedAt      ListInstallationsParamsSort = "last_connected_at"
+	MinusInstalledAt     ListInstallationsParamsSort = "-installed_at"
+	MinusLastConnectedAt ListInstallationsParamsSort = "-last_connected_at"
 )
 
 // Valid indicates whether the value is a known member of the ListInstallationsParamsSort enum.
@@ -1941,7 +2462,11 @@ func (e ListInstallationsParamsSort) Valid() bool {
 	switch e {
 	case InstalledAt:
 		return true
+	case LastConnectedAt:
+		return true
 	case MinusInstalledAt:
+		return true
+	case MinusLastConnectedAt:
 		return true
 	default:
 		return false
@@ -2106,15 +2631,18 @@ func (e UpdateProductJSONBodyLine) Valid() bool {
 
 // AccessState defines model for AccessState.
 type AccessState struct {
-	AccountId          openapi_types.UUID           `json:"account_id"`
-	Active             bool                         `json:"active"`
-	ComputedAt         time.Time                    `json:"computed_at"`
-	EntitlementVersion int                          `json:"entitlement_version"`
-	OwnUntil           nullable.Nullable[time.Time] `json:"own_until"`
-	ProductId          openapi_types.UUID           `json:"product_id"`
-	ReasonCodes        []string                     `json:"reason_codes"`
-	Source             AccessStateSource            `json:"source"`
-	ValidUntil         nullable.Nullable[time.Time] `json:"valid_until"`
+	AccountId  openapi_types.UUID `json:"account_id"`
+	Active     bool               `json:"active"`
+	ComputedAt time.Time          `json:"computed_at"`
+
+	// EffectiveFreeAccess Opt-in decision for the two FREE widgets independent of commercial terms.
+	EffectiveFreeAccess *bool                        `json:"effective_free_access,omitempty"`
+	EntitlementVersion  int                          `json:"entitlement_version"`
+	OwnUntil            nullable.Nullable[time.Time] `json:"own_until"`
+	ProductId           openapi_types.UUID           `json:"product_id"`
+	ReasonCodes         []string                     `json:"reason_codes"`
+	Source              AccessStateSource            `json:"source"`
+	ValidUntil          nullable.Nullable[time.Time] `json:"valid_until"`
 }
 
 // AccessStateSource defines model for AccessState.Source.
@@ -2187,6 +2715,7 @@ type AccountDetail struct {
 	DisplayName        nullable.Nullable[string]   `json:"display_name"`
 	DomainAliases      nullable.Nullable[[]string] `json:"domain_aliases"`
 	FeedbackProductIds *[]openapi_types.UUID       `json:"feedback_product_ids,omitempty"`
+	FreeWidgetProfile  *FreeWidgetProfile          `json:"free_widget_profile,omitempty"`
 
 	// IdentityObservedAt Время последнего наблюдения домена, имени и часового пояса аккаунта в amoCRM.
 	IdentityObservedAt *time.Time         `json:"identity_observed_at,omitempty"`
@@ -2212,6 +2741,15 @@ type AccountDetail struct {
 	TechnicalTariff *bool                     `json:"technical_tariff,omitempty"`
 	TimeZone        nullable.Nullable[string] `json:"time_zone"`
 	Version         int                       `json:"version"`
+
+	// WidgetLicense Наблюдения браузера о тарифе amoCRM. Поля обновляются независимо и не подтверждают оплату.
+	WidgetLicense *struct {
+		PaidTill             *time.Time                       `json:"paid_till,omitempty"`
+		PaidTillObservedAt   *time.Time                       `json:"paid_till_observed_at,omitempty"`
+		Source               AccountDetailWidgetLicenseSource `json:"source"`
+		TariffName           *string                          `json:"tariff_name,omitempty"`
+		TariffNameObservedAt *time.Time                       `json:"tariff_name_observed_at,omitempty"`
+	} `json:"widget_license,omitempty"`
 }
 
 // AccountDetailClassificationChangeReason defines model for AccountDetail.ClassificationChange.Reason.
@@ -2222,6 +2760,9 @@ type AccountDetailClassificationChangeSource string
 
 // AccountDetailLicenseRenewalChannel defines model for AccountDetail.LicenseRenewalChannel.
 type AccountDetailLicenseRenewalChannel string
+
+// AccountDetailWidgetLicenseSource defines model for AccountDetail.WidgetLicense.Source.
+type AccountDetailWidgetLicenseSource string
 
 // AccountList defines model for AccountList.
 type AccountList struct {
@@ -2590,26 +3131,79 @@ type CoreAuthorizationEventKind string
 // CoreAuthorizationEventSchemaVersion defines model for CoreAuthorizationEvent.SchemaVersion.
 type CoreAuthorizationEventSchemaVersion int
 
+// CoreDiagnosticEvent defines model for CoreDiagnosticEvent.
+type CoreDiagnosticEvent struct {
+	AmoAccountId          AmoID               `json:"amo_account_id"`
+	AuthorizationSequence *int                `json:"authorization_sequence,omitempty"`
+	CheckId               *openapi_types.UUID `json:"check_id,omitempty"`
+	EventId               openapi_types.UUID  `json:"event_id"`
+	Evidence              struct {
+		Ref    openapi_types.UUID                `json:"ref"`
+		Source CoreDiagnosticEventEvidenceSource `json:"source"`
+	} `json:"evidence"`
+	Generation     int                              `json:"generation"`
+	HookReason     *CoreDiagnosticEventHookReason   `json:"hook_reason,omitempty"`
+	InstallationId openapi_types.UUID               `json:"installation_id"`
+	IntegrationId  openapi_types.UUID               `json:"integration_id"`
+	Kind           CoreDiagnosticEventKind          `json:"kind"`
+	OccurredAt     time.Time                        `json:"occurred_at"`
+	Reason         *string                          `json:"reason,omitempty"`
+	ReceivedAt     *time.Time                       `json:"received_at,omitempty"`
+	SchemaVersion  CoreDiagnosticEventSchemaVersion `json:"schema_version"`
+}
+
+// CoreDiagnosticEventEvidenceSource defines model for CoreDiagnosticEvent.Evidence.Source.
+type CoreDiagnosticEventEvidenceSource string
+
+// CoreDiagnosticEventHookReason defines model for CoreDiagnosticEvent.HookReason.
+type CoreDiagnosticEventHookReason string
+
+// CoreDiagnosticEventKind defines model for CoreDiagnosticEvent.Kind.
+type CoreDiagnosticEventKind string
+
+// CoreDiagnosticEventSchemaVersion defines model for CoreDiagnosticEvent.SchemaVersion.
+type CoreDiagnosticEventSchemaVersion int
+
 // CoreLifecycleEvent defines model for CoreLifecycleEvent.
 type CoreLifecycleEvent struct {
-	AmoAccountId       AmoID              `json:"amo_account_id"`
-	CoreInstallationId openapi_types.UUID `json:"core_installation_id"`
-	EventId            openapi_types.UUID `json:"event_id"`
+	// AccountDomain Verified canonical hostname for installed, reinstalled and reauthorized events. Older messages may omit it.
+	AccountDomain *string `json:"account_domain,omitempty"`
+	AmoAccountId  AmoID   `json:"amo_account_id"`
+
+	// CheckId Verification attempt identity for a disconnect hook.
+	CheckId            *openapi_types.UUID `json:"check_id,omitempty"`
+	CoreInstallationId openapi_types.UUID  `json:"core_installation_id"`
+	EventId            openapi_types.UUID  `json:"event_id"`
 	Evidence           struct {
 		Ref    openapi_types.UUID               `json:"ref"`
 		Source CoreLifecycleEventEvidenceSource `json:"source"`
 	} `json:"evidence"`
-	Generation    int                             `json:"generation"`
-	InstalledBy   *string                         `json:"installed_by,omitempty"`
-	IntegrationId openapi_types.UUID              `json:"integration_id"`
-	Kind          LifecycleKind                   `json:"kind"`
-	OccurredAt    time.Time                       `json:"occurred_at"`
+	Generation int `json:"generation"`
+
+	// HookReason Normalized unsigned hook reason; never proves removal alone.
+	HookReason    *CoreLifecycleEventHookReason `json:"hook_reason,omitempty"`
+	InstalledBy   *string                       `json:"installed_by,omitempty"`
+	IntegrationId openapi_types.UUID            `json:"integration_id"`
+	Kind          LifecycleKind                 `json:"kind"`
+
+	// OauthSource Verified OAuth callback shape. Optional for old messages and non-OAuth events.
+	OauthSource *CoreLifecycleEventOauthSource `json:"oauth_source,omitempty"`
+	OccurredAt  time.Time                      `json:"occurred_at"`
+
+	// ReceivedAt Signed disconnect hook receipt time. Optional for old messages.
+	ReceivedAt    *time.Time                      `json:"received_at,omitempty"`
 	SchemaVersion CoreLifecycleEventSchemaVersion `json:"schema_version"`
 	Sequence      int                             `json:"sequence"`
 }
 
 // CoreLifecycleEventEvidenceSource defines model for CoreLifecycleEvent.Evidence.Source.
 type CoreLifecycleEventEvidenceSource string
+
+// CoreLifecycleEventHookReason Normalized unsigned hook reason; never proves removal alone.
+type CoreLifecycleEventHookReason string
+
+// CoreLifecycleEventOauthSource Verified OAuth callback shape. Optional for old messages and non-OAuth events.
+type CoreLifecycleEventOauthSource string
 
 // CoreLifecycleEventSchemaVersion defines model for CoreLifecycleEvent.SchemaVersion.
 type CoreLifecycleEventSchemaVersion int
@@ -2636,11 +3230,14 @@ type Event struct {
 	AccountId *openapi_types.UUID `json:"account_id,omitempty"`
 
 	// AccountSubdomain Current observed account subdomain, available with clients.read.
-	AccountSubdomain *string            `json:"account_subdomain,omitempty"`
-	ActorDisplay     *string            `json:"actor_display,omitempty"`
-	Id               openapi_types.UUID `json:"id"`
-	Kind             EventKind          `json:"kind"`
-	OccurredAt       time.Time          `json:"occurred_at"`
+	AccountSubdomain *string `json:"account_subdomain,omitempty"`
+	ActorDisplay     *string `json:"actor_display,omitempty"`
+
+	// ActorId Внутренний идентификатор исполнителя access_renewed только для нового BFF с clients.read.
+	ActorId    *openapi_types.UUID `json:"actor_id,omitempty"`
+	Id         openapi_types.UUID  `json:"id"`
+	Kind       EventKind           `json:"kind"`
+	OccurredAt time.Time           `json:"occurred_at"`
 
 	// ProductDisplayName Current catalog product name, available with clients.read.
 	ProductDisplayName *string             `json:"product_display_name,omitempty"`
@@ -2668,6 +3265,128 @@ type EventList struct {
 	Total      *int                      `json:"total,omitempty"`
 }
 
+// FreeWidgetCycle defines model for FreeWidgetCycle.
+type FreeWidgetCycle struct {
+	ActiveDays     int                 `json:"active_days"`
+	Confirmed      bool                `json:"confirmed"`
+	EndedAt        *time.Time          `json:"ended_at,omitempty"`
+	Generation     int                 `json:"generation"`
+	Id             openapi_types.UUID  `json:"id"`
+	InstallationId openapi_types.UUID  `json:"installation_id"`
+	Kind           FreeWidgetCycleKind `json:"kind"`
+	Reinstalled    bool                `json:"reinstalled"`
+	ReturnedAt     *time.Time          `json:"returned_at,omitempty"`
+	Source         string              `json:"source"`
+	StartedAt      time.Time           `json:"started_at"`
+	UsageDates     []time.Time         `json:"usage_dates"`
+}
+
+// FreeWidgetCycleKind defines model for FreeWidgetCycle.Kind.
+type FreeWidgetCycleKind string
+
+// FreeWidgetOffer defines model for FreeWidgetOffer.
+type FreeWidgetOffer struct {
+	Activity    FreeWidgetOfferActivity  `json:"activity"`
+	Basis       string                   `json:"basis"`
+	DecidedAt   *time.Time               `json:"decided_at,omitempty"`
+	FreshUntil  *time.Time               `json:"fresh_until,omitempty"`
+	Freshness   FreeWidgetOfferFreshness `json:"freshness"`
+	Id          openapi_types.UUID       `json:"id"`
+	Line        FreeWidgetOfferLine      `json:"line"`
+	ObservedAt  time.Time                `json:"observed_at"`
+	OfferKind   FreeWidgetOfferOfferKind `json:"offer_kind"`
+	Priority    int                      `json:"priority"`
+	ProductCode ProductCode              `json:"product_code"`
+	ProductId   openapi_types.UUID       `json:"product_id"`
+	ProductName string                   `json:"product_name"`
+	Source      string                   `json:"source"`
+	State       FreeWidgetOfferState     `json:"state"`
+}
+
+// FreeWidgetOfferActivity defines model for FreeWidgetOffer.Activity.
+type FreeWidgetOfferActivity string
+
+// FreeWidgetOfferFreshness defines model for FreeWidgetOffer.Freshness.
+type FreeWidgetOfferFreshness string
+
+// FreeWidgetOfferLine defines model for FreeWidgetOffer.Line.
+type FreeWidgetOfferLine string
+
+// FreeWidgetOfferOfferKind defines model for FreeWidgetOffer.OfferKind.
+type FreeWidgetOfferOfferKind string
+
+// FreeWidgetOfferState defines model for FreeWidgetOffer.State.
+type FreeWidgetOfferState string
+
+// FreeWidgetProfile defines model for FreeWidgetProfile.
+type FreeWidgetProfile struct {
+	ActiveUsers       *int       `json:"active_users,omitempty"`
+	CatalogObservedAt *time.Time `json:"catalog_observed_at,omitempty"`
+	Company           *string    `json:"company,omitempty"`
+	Contact           struct {
+		ConsentVersion     *string                             `json:"consent_version,omitempty"`
+		ContactAllowed     bool                                `json:"contact_allowed"`
+		InstallerSeparated bool                                `json:"installer_separated"`
+		Present            bool                                `json:"present"`
+		Purpose            string                              `json:"purpose"`
+		Restriction        FreeWidgetProfileContactRestriction `json:"restriction"`
+		RetentionDays      *int                                `json:"retention_days,omitempty"`
+		RetentionUntil     *time.Time                          `json:"retention_until,omitempty"`
+	} `json:"contact"`
+	Domain    *string `json:"domain,omitempty"`
+	ErrorCode *string `json:"error_code,omitempty"`
+	Installer *struct {
+		Email      *string `json:"email,omitempty"`
+		EmployeeId *string `json:"employee_id,omitempty"`
+	} `json:"installer,omitempty"`
+	LicenseUntil        *time.Time             `json:"license_until,omitempty"`
+	ObservationDays     int                    `json:"observation_days"`
+	ObservedAt          time.Time              `json:"observed_at"`
+	OfferExclusion      *string                `json:"offer_exclusion,omitempty"`
+	OfferSource         *string                `json:"offer_source,omitempty"`
+	Offers              []FreeWidgetOffer      `json:"offers"`
+	Source              string                 `json:"source"`
+	State               FreeWidgetProfileState `json:"state"`
+	Tariff              *string                `json:"tariff,omitempty"`
+	ThresholdActiveDays int                    `json:"threshold_active_days"`
+	Widgets             []FreeWidgetSummary    `json:"widgets"`
+}
+
+// FreeWidgetProfileContactRestriction defines model for FreeWidgetProfile.Contact.Restriction.
+type FreeWidgetProfileContactRestriction string
+
+// FreeWidgetProfileState defines model for FreeWidgetProfile.State.
+type FreeWidgetProfileState string
+
+// FreeWidgetSummary defines model for FreeWidgetSummary.
+type FreeWidgetSummary struct {
+	ActiveDays           int                         `json:"active_days"`
+	ConnectedAt          *time.Time                  `json:"connected_at,omitempty"`
+	Cycles               []FreeWidgetCycle           `json:"cycles"`
+	EffectiveFreeAccess  *bool                       `json:"effective_free_access,omitempty"`
+	InstalledAt          *time.Time                  `json:"installed_at,omitempty"`
+	LastUsedAt           *time.Time                  `json:"last_used_at,omitempty"`
+	Line                 FreeWidgetSummaryLine       `json:"line"`
+	ObservationComplete  bool                        `json:"observation_complete"`
+	ObservationDays      int                         `json:"observation_days"`
+	ObservationStartedAt *time.Time                  `json:"observation_started_at,omitempty"`
+	ProductCode          ProductCode                 `json:"product_code"`
+	ProductId            openapi_types.UUID          `json:"product_id"`
+	ProductName          string                      `json:"product_name"`
+	ReinstallCount       int                         `json:"reinstall_count"`
+	Source               string                      `json:"source"`
+	Status               string                      `json:"status"`
+	ThresholdActiveDays  int                         `json:"threshold_active_days"`
+	UsageDates           []time.Time                 `json:"usage_dates"`
+	UsageState           FreeWidgetSummaryUsageState `json:"usage_state"`
+}
+
+// FreeWidgetSummaryLine defines model for FreeWidgetSummary.Line.
+type FreeWidgetSummaryLine string
+
+// FreeWidgetSummaryUsageState defines model for FreeWidgetSummary.UsageState.
+type FreeWidgetSummaryUsageState string
+
 // Freshness defines model for Freshness.
 type Freshness string
 
@@ -2692,23 +3411,30 @@ type Installation struct {
 	CoreInstallationId          openapi_types.UUID             `json:"core_installation_id"`
 	CrmWorkflow                 InstallationCrmWorkflow        `json:"crm_workflow"`
 	Deal                        *InstallationDeal              `json:"deal,omitempty"`
+	Disconnect                  *InstallationDisconnect        `json:"disconnect,omitempty"`
+	DisconnectReceivedAt        nullable.Nullable[time.Time]   `json:"disconnect_received_at,omitempty"`
+	FirstInstalledAt            *time.Time                     `json:"first_installed_at,omitempty"`
 	Generation                  int                            `json:"generation"`
 	Id                          openapi_types.UUID             `json:"id"`
 	InstalledAt                 time.Time                      `json:"installed_at"`
 	InstalledBy                 *string                        `json:"installed_by,omitempty"`
 	InstallerEmail              *string                        `json:"installer_email,omitempty"`
 	Kind                        InstallationKind               `json:"kind"`
+	LastConnectedAt             *time.Time                     `json:"last_connected_at,omitempty"`
 	LastLifecycleEvent          InstallationLastLifecycleEvent `json:"last_lifecycle_event"`
 	Lifecycle                   InstallationLifecycle          `json:"lifecycle"`
+	ObservedAt                  *time.Time                     `json:"observed_at,omitempty"`
 	ProductCode                 ProductCode                    `json:"product_code"`
 	ProductId                   openapi_types.UUID             `json:"product_id"`
 	ProductLine                 *InstallationProductLine       `json:"product_line,omitempty"`
 	ProductName                 string                         `json:"product_name"`
+	ReinstallCount              *int                           `json:"reinstall_count,omitempty"`
 	RemovedAt                   nullable.Nullable[time.Time]   `json:"removed_at"`
 	Review                      Review                         `json:"review"`
 	TrialExtensionDays          *int                           `json:"trial_extension_days,omitempty"`
 	Version                     int                            `json:"version"`
 	WidgetVersion               *string                        `json:"widget_version,omitempty"`
+	WidgetVersionObservedAt     *time.Time                     `json:"widget_version_observed_at,omitempty"`
 }
 
 // InstallationActivationStatus defines model for Installation.ActivationStatus.
@@ -2771,6 +3497,23 @@ type InstallationDealSettings struct {
 	Owners        *InstallationDealOwners                         `json:"owners,omitempty"`
 	Version       Version                                         `json:"version"`
 }
+
+// InstallationDisconnect defines model for InstallationDisconnect.
+type InstallationDisconnect struct {
+	CheckId    *openapi_types.UUID               `json:"check_id,omitempty"`
+	CheckedAt  *time.Time                        `json:"checked_at,omitempty"`
+	HookReason *InstallationDisconnectHookReason `json:"hook_reason,omitempty"`
+	NextStep   *string                           `json:"next_step,omitempty"`
+	Reason     *string                           `json:"reason,omitempty"`
+	ReceivedAt *time.Time                        `json:"received_at,omitempty"`
+	Status     InstallationDisconnectStatus      `json:"status"`
+}
+
+// InstallationDisconnectHookReason defines model for InstallationDisconnect.HookReason.
+type InstallationDisconnectHookReason string
+
+// InstallationDisconnectStatus defines model for InstallationDisconnect.Status.
+type InstallationDisconnectStatus string
 
 // InstallationList defines model for InstallationList.
 type InstallationList struct {
@@ -3297,11 +4040,17 @@ type TrialPolicyKind string
 // Version defines model for Version.
 type Version = int
 
-// WidgetAccountLicenseHints defines model for WidgetAccountLicenseHints.
+// WidgetAccountLicenseHints Each field is optional. Omit unknown values. Null, empty strings and zero dates are rejected.
 type WidgetAccountLicenseHints struct {
+	// PaidTill Observed end of the amoCRM paid term in Unix seconds. Never used to authorize a product.
+	PaidTill *int `json:"paid_till,omitempty"`
+
 	// PayType Trimmed provider value of up to 64 UTF-8 bytes without control characters.
-	PayType  *string `json:"pay_type,omitempty"`
-	TariffId *int    `json:"tariff_id,omitempty"`
+	PayType *string `json:"pay_type,omitempty"`
+
+	// TariffName Trimmed amoCRM tariff name in up to 512 UTF-8 bytes, without control characters.
+	TariffName *string `json:"tariffName,omitempty"`
+	TariffId   *int    `json:"tariff_id,omitempty"`
 
 	// TrialEnd End of the amoCRM trial in Unix seconds.
 	TrialEnd *int `json:"trial_end,omitempty"`
@@ -3310,7 +4059,10 @@ type WidgetAccountLicenseHints struct {
 // WidgetActivationStatus defines model for WidgetActivationStatus.
 type WidgetActivationStatus struct {
 	Activated bool `json:"activated"`
-	Profile   *struct {
+
+	// Episode Opaque current installation scope returned by widget activation GET and POST.
+	Episode *string `json:"episode,omitempty"`
+	Profile *struct {
 		Email *string `json:"email,omitempty"`
 		Name  string  `json:"name"`
 		Role  *string `json:"role,omitempty"`
@@ -3338,6 +4090,9 @@ type IdempotencyKey = openapi_types.UUID
 
 // IfMatch defines model for IfMatch.
 type IfMatch = string
+
+// WidgetLifecycle defines model for WidgetLifecycle.
+type WidgetLifecycle = string
 
 // Error400 defines model for Error400.
 type Error400 = Error
@@ -3461,7 +4216,9 @@ type SearchAccountsParamsSort string
 
 // GetAccountParams defines parameters for GetAccount.
 type GetAccountParams struct {
-	XPlatformActor Actor `json:"X-Platform-Actor"`
+	// XPlatformWidgetLifecycle Версия BFF с поддержкой расширенных данных установки, карточки и автора продления.
+	XPlatformWidgetLifecycle *WidgetLifecycle `json:"X-Platform-Widget-Lifecycle,omitempty"`
+	XPlatformActor           Actor            `json:"X-Platform-Actor"`
 }
 
 // GetAccountCallReportParams defines parameters for GetAccountCallReport.
@@ -3487,13 +4244,16 @@ type ListAccountHistoryParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Page Номер страницы. Для второй и следующих страниц требуется cursor снимка.
-	Page           *int                            `form:"page,omitempty" json:"page,omitempty"`
-	Cursor         *string                         `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Kind           *[]ListAccountHistoryParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
-	ProductId      *openapi_types.UUID             `form:"product_id,omitempty" json:"product_id,omitempty"`
-	From           *openapi_types.Date             `form:"from,omitempty" json:"from,omitempty"`
-	To             *openapi_types.Date             `form:"to,omitempty" json:"to,omitempty"`
-	XPlatformActor Actor                           `json:"X-Platform-Actor"`
+	Page      *int                            `form:"page,omitempty" json:"page,omitempty"`
+	Cursor    *string                         `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Kind      *[]ListAccountHistoryParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+	ProductId *openapi_types.UUID             `form:"product_id,omitempty" json:"product_id,omitempty"`
+	From      *openapi_types.Date             `form:"from,omitempty" json:"from,omitempty"`
+	To        *openapi_types.Date             `form:"to,omitempty" json:"to,omitempty"`
+
+	// XPlatformWidgetLifecycle Версия BFF с поддержкой расширенных данных установки, карточки и автора продления.
+	XPlatformWidgetLifecycle *WidgetLifecycle `json:"X-Platform-Widget-Lifecycle,omitempty"`
+	XPlatformActor           Actor            `json:"X-Platform-Actor"`
 }
 
 // ListAccountHistoryParamsKind defines parameters for ListAccountHistory.
@@ -3579,11 +4339,16 @@ type CreatePortraitAuditDateParams struct {
 
 // UpdateAccountProfileJSONBody defines parameters for UpdateAccountProfile.
 type UpdateAccountProfileJSONBody struct {
-	Classification nullable.Nullable[UpdateAccountProfileJSONBodyClassification] `json:"classification,omitempty"`
-	DisplayName    nullable.Nullable[string]                                     `json:"display_name,omitempty"`
-	Note           nullable.Nullable[string]                                     `json:"note,omitempty"`
-	PartnerName    nullable.Nullable[string]                                     `json:"partner_name,omitempty"`
-	Reason         string                                                        `json:"reason"`
+	Classification    nullable.Nullable[UpdateAccountProfileJSONBodyClassification] `json:"classification,omitempty"`
+	DisplayName       nullable.Nullable[string]                                     `json:"display_name,omitempty"`
+	Note              nullable.Nullable[string]                                     `json:"note,omitempty"`
+	OfferConfirmation *struct {
+		Decision  UpdateAccountProfileJSONBodyOfferConfirmationDecision `json:"decision"`
+		OfferId   openapi_types.UUID                                    `json:"offer_id"`
+		ProductId openapi_types.UUID                                    `json:"product_id"`
+	} `json:"offer_confirmation,omitempty"`
+	PartnerName    nullable.Nullable[string] `json:"partner_name,omitempty"`
+	Reason         string                    `json:"reason"`
 	WidgetFeedback *struct {
 		Left      bool               `json:"left"`
 		ProductId openapi_types.UUID `json:"product_id"`
@@ -3592,13 +4357,18 @@ type UpdateAccountProfileJSONBody struct {
 
 // UpdateAccountProfileParams defines parameters for UpdateAccountProfile.
 type UpdateAccountProfileParams struct {
-	XPlatformActor Actor          `json:"X-Platform-Actor"`
-	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
-	IfMatch        IfMatch        `json:"If-Match"`
+	// XPlatformWidgetLifecycle Версия BFF с поддержкой расширенных данных установки, карточки и автора продления.
+	XPlatformWidgetLifecycle *WidgetLifecycle `json:"X-Platform-Widget-Lifecycle,omitempty"`
+	XPlatformActor           Actor            `json:"X-Platform-Actor"`
+	IdempotencyKey           IdempotencyKey   `json:"Idempotency-Key"`
+	IfMatch                  IfMatch          `json:"If-Match"`
 }
 
 // UpdateAccountProfileJSONBodyClassification defines parameters for UpdateAccountProfile.
 type UpdateAccountProfileJSONBodyClassification string
+
+// UpdateAccountProfileJSONBodyOfferConfirmationDecision defines parameters for UpdateAccountProfile.
+type UpdateAccountProfileJSONBodyOfferConfirmationDecision string
 
 // RequestAccountRefreshJSONBody defines parameters for RequestAccountRefresh.
 type RequestAccountRefreshJSONBody struct {
@@ -3641,9 +4411,11 @@ type ChangeAccountSubscriptionJSONBody struct {
 
 // ChangeAccountSubscriptionParams defines parameters for ChangeAccountSubscription.
 type ChangeAccountSubscriptionParams struct {
-	XPlatformActor Actor          `json:"X-Platform-Actor"`
-	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
-	IfMatch        IfMatch        `json:"If-Match"`
+	// XPlatformWidgetLifecycle Версия BFF с поддержкой расширенных данных установки, карточки и автора продления.
+	XPlatformWidgetLifecycle *WidgetLifecycle `json:"X-Platform-Widget-Lifecycle,omitempty"`
+	XPlatformActor           Actor            `json:"X-Platform-Actor"`
+	IdempotencyKey           IdempotencyKey   `json:"Idempotency-Key"`
+	IfMatch                  IfMatch          `json:"If-Match"`
 }
 
 // ChangeAccountSubscriptionJSONBodyAction defines parameters for ChangeAccountSubscription.
@@ -3654,11 +4426,14 @@ type ChangeAccountSubscriptionJSONBodyPlan string
 
 // ListAccountWidgetsParams defines parameters for ListAccountWidgets.
 type ListAccountWidgetsParams struct {
-	Limit          *int                           `form:"limit,omitempty" json:"limit,omitempty"`
-	Cursor         *string                        `form:"cursor,omitempty" json:"cursor,omitempty"`
-	State          *ListAccountWidgetsParamsState `form:"state,omitempty" json:"state,omitempty"`
-	ProductId      *openapi_types.UUID            `form:"product_id,omitempty" json:"product_id,omitempty"`
-	XPlatformActor Actor                          `json:"X-Platform-Actor"`
+	Limit     *int                           `form:"limit,omitempty" json:"limit,omitempty"`
+	Cursor    *string                        `form:"cursor,omitempty" json:"cursor,omitempty"`
+	State     *ListAccountWidgetsParamsState `form:"state,omitempty" json:"state,omitempty"`
+	ProductId *openapi_types.UUID            `form:"product_id,omitempty" json:"product_id,omitempty"`
+
+	// XPlatformWidgetLifecycle Версия BFF с поддержкой расширенных данных установки, карточки и автора продления.
+	XPlatformWidgetLifecycle *WidgetLifecycle `json:"X-Platform-Widget-Lifecycle,omitempty"`
+	XPlatformActor           Actor            `json:"X-Platform-Actor"`
 }
 
 // ListAccountWidgetsParamsState defines parameters for ListAccountWidgets.
@@ -3691,14 +4466,17 @@ type ListFeedParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Page Номер страницы. Для второй и следующих страниц требуется cursor снимка.
-	Page           *int                  `form:"page,omitempty" json:"page,omitempty"`
-	Cursor         *string               `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Kind           *[]ListFeedParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
-	ProductId      *openapi_types.UUID   `form:"product_id,omitempty" json:"product_id,omitempty"`
-	From           *openapi_types.Date   `form:"from,omitempty" json:"from,omitempty"`
-	To             *openapi_types.Date   `form:"to,omitempty" json:"to,omitempty"`
-	AccountId      *openapi_types.UUID   `form:"account_id,omitempty" json:"account_id,omitempty"`
-	XPlatformActor Actor                 `json:"X-Platform-Actor"`
+	Page      *int                  `form:"page,omitempty" json:"page,omitempty"`
+	Cursor    *string               `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Kind      *[]ListFeedParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+	ProductId *openapi_types.UUID   `form:"product_id,omitempty" json:"product_id,omitempty"`
+	From      *openapi_types.Date   `form:"from,omitempty" json:"from,omitempty"`
+	To        *openapi_types.Date   `form:"to,omitempty" json:"to,omitempty"`
+	AccountId *openapi_types.UUID   `form:"account_id,omitempty" json:"account_id,omitempty"`
+
+	// XPlatformWidgetLifecycle Версия BFF с поддержкой расширенных данных установки, карточки и автора продления.
+	XPlatformWidgetLifecycle *WidgetLifecycle `json:"X-Platform-Widget-Lifecycle,omitempty"`
+	XPlatformActor           Actor            `json:"X-Platform-Actor"`
 }
 
 // ListFeedParamsKind defines parameters for ListFeed.
@@ -3721,21 +4499,25 @@ type ListInstallationsParams struct {
 	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 
 	// Page Номер страницы текущего снимка. Требует cursor от этого снимка.
-	Page               *int                                `form:"page,omitempty" json:"page,omitempty"`
-	Cursor             *string                             `form:"cursor,omitempty" json:"cursor,omitempty"`
-	Q                  *string                             `form:"q,omitempty" json:"q,omitempty"`
-	Review             *ListInstallationsParamsReview      `form:"review,omitempty" json:"review,omitempty"`
-	Kind               *ListInstallationsParamsKind        `form:"kind,omitempty" json:"kind,omitempty"`
-	State              *ListInstallationsParamsState       `form:"state,omitempty" json:"state,omitempty"`
-	LastLifecycleEvent *LifecycleKind                      `form:"last_lifecycle_event,omitempty" json:"last_lifecycle_event,omitempty"`
-	ProductId          *openapi_types.UUID                 `form:"product_id,omitempty" json:"product_id,omitempty"`
-	Line               *ListInstallationsParamsLine        `form:"line,omitempty" json:"line,omitempty"`
-	Activation         *string                             `form:"activation,omitempty" json:"activation,omitempty"`
-	AccessState        *ListInstallationsParamsAccessState `form:"access_state,omitempty" json:"access_state,omitempty"`
-	From               *openapi_types.Date                 `form:"from,omitempty" json:"from,omitempty"`
-	To                 *openapi_types.Date                 `form:"to,omitempty" json:"to,omitempty"`
-	Sort               *ListInstallationsParamsSort        `form:"sort,omitempty" json:"sort,omitempty"`
-	XPlatformActor     Actor                               `json:"X-Platform-Actor"`
+	Page               *int                                  `form:"page,omitempty" json:"page,omitempty"`
+	Cursor             *string                               `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Q                  *string                               `form:"q,omitempty" json:"q,omitempty"`
+	Review             *ListInstallationsParamsReview        `form:"review,omitempty" json:"review,omitempty"`
+	Kind               *ListInstallationsParamsKind          `form:"kind,omitempty" json:"kind,omitempty"`
+	State              *ListInstallationsParamsState         `form:"state,omitempty" json:"state,omitempty"`
+	Authorization      *ListInstallationsParamsAuthorization `form:"authorization,omitempty" json:"authorization,omitempty"`
+	LastLifecycleEvent *LifecycleKind                        `form:"last_lifecycle_event,omitempty" json:"last_lifecycle_event,omitempty"`
+	ProductId          *openapi_types.UUID                   `form:"product_id,omitempty" json:"product_id,omitempty"`
+	Line               *ListInstallationsParamsLine          `form:"line,omitempty" json:"line,omitempty"`
+	Activation         *string                               `form:"activation,omitempty" json:"activation,omitempty"`
+	AccessState        *ListInstallationsParamsAccessState   `form:"access_state,omitempty" json:"access_state,omitempty"`
+	From               *openapi_types.Date                   `form:"from,omitempty" json:"from,omitempty"`
+	To                 *openapi_types.Date                   `form:"to,omitempty" json:"to,omitempty"`
+	Sort               *ListInstallationsParamsSort          `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// XPlatformWidgetLifecycle Версия BFF с поддержкой расширенных данных установки, карточки и автора продления.
+	XPlatformWidgetLifecycle *WidgetLifecycle `json:"X-Platform-Widget-Lifecycle,omitempty"`
+	XPlatformActor           Actor            `json:"X-Platform-Actor"`
 }
 
 // ListInstallationsParamsReview defines parameters for ListInstallations.
@@ -3746,6 +4528,9 @@ type ListInstallationsParamsKind string
 
 // ListInstallationsParamsState defines parameters for ListInstallations.
 type ListInstallationsParamsState string
+
+// ListInstallationsParamsAuthorization defines parameters for ListInstallations.
+type ListInstallationsParamsAuthorization string
 
 // ListInstallationsParamsLine defines parameters for ListInstallations.
 type ListInstallationsParamsLine string
@@ -3776,9 +4561,11 @@ type SetInstallationReviewJSONBody struct {
 
 // SetInstallationReviewParams defines parameters for SetInstallationReview.
 type SetInstallationReviewParams struct {
-	XPlatformActor Actor          `json:"X-Platform-Actor"`
-	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
-	IfMatch        IfMatch        `json:"If-Match"`
+	// XPlatformWidgetLifecycle Версия BFF с поддержкой расширенных данных установки, карточки и автора продления.
+	XPlatformWidgetLifecycle *WidgetLifecycle `json:"X-Platform-Widget-Lifecycle,omitempty"`
+	XPlatformActor           Actor            `json:"X-Platform-Actor"`
+	IdempotencyKey           IdempotencyKey   `json:"Idempotency-Key"`
+	IfMatch                  IfMatch          `json:"If-Match"`
 }
 
 // GetOperationParams defines parameters for GetOperation.
@@ -6043,14 +6830,25 @@ func NewGetAccountRequest(server string, id openapi_types.UUID, params *GetAccou
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.XPlatformWidgetLifecycle != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Widget-Lifecycle", *params.XPlatformWidgetLifecycle, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Platform-Widget-Lifecycle", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("X-Platform-Actor", headerParam0)
+		req.Header.Set("X-Platform-Actor", headerParam1)
 
 	}
 
@@ -6378,14 +7176,25 @@ func NewListAccountHistoryRequest(server string, id openapi_types.UUID, params *
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.XPlatformWidgetLifecycle != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Widget-Lifecycle", *params.XPlatformWidgetLifecycle, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Platform-Widget-Lifecycle", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("X-Platform-Actor", headerParam0)
+		req.Header.Set("X-Platform-Actor", headerParam1)
 
 	}
 
@@ -7088,32 +7897,43 @@ func NewUpdateAccountProfileRequestWithBody(server string, id openapi_types.UUID
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.XPlatformWidgetLifecycle != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Widget-Lifecycle", *params.XPlatformWidgetLifecycle, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Platform-Widget-Lifecycle", headerParam0)
 		}
-
-		req.Header.Set("X-Platform-Actor", headerParam0)
 
 		var headerParam1 string
 
-		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("Idempotency-Key", headerParam1)
+		req.Header.Set("X-Platform-Actor", headerParam1)
 
 		var headerParam2 string
 
-		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("If-Match", headerParam2)
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+		var headerParam3 string
+
+		headerParam3, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam3)
 
 	}
 
@@ -7313,32 +8133,43 @@ func NewChangeAccountSubscriptionRequestWithBody(server string, id openapi_types
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.XPlatformWidgetLifecycle != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Widget-Lifecycle", *params.XPlatformWidgetLifecycle, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Platform-Widget-Lifecycle", headerParam0)
 		}
-
-		req.Header.Set("X-Platform-Actor", headerParam0)
 
 		var headerParam1 string
 
-		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("Idempotency-Key", headerParam1)
+		req.Header.Set("X-Platform-Actor", headerParam1)
 
 		var headerParam2 string
 
-		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("If-Match", headerParam2)
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+		var headerParam3 string
+
+		headerParam3, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam3)
 
 	}
 
@@ -7441,14 +8272,25 @@ func NewListAccountWidgetsRequest(server string, id openapi_types.UUID, params *
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.XPlatformWidgetLifecycle != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Widget-Lifecycle", *params.XPlatformWidgetLifecycle, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Platform-Widget-Lifecycle", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("X-Platform-Actor", headerParam0)
+		req.Header.Set("X-Platform-Actor", headerParam1)
 
 	}
 
@@ -7790,14 +8632,25 @@ func NewListFeedRequest(server string, params *ListFeedParams) (*http.Request, e
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.XPlatformWidgetLifecycle != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Widget-Lifecycle", *params.XPlatformWidgetLifecycle, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Platform-Widget-Lifecycle", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("X-Platform-Actor", headerParam0)
+		req.Header.Set("X-Platform-Actor", headerParam1)
 
 	}
 
@@ -8027,6 +8880,18 @@ func NewListInstallationsRequest(server string, params *ListInstallationsParams)
 
 		}
 
+		if params.Authorization != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "authorization", *params.Authorization, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.LastLifecycleEvent != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "last_lifecycle_event", *params.LastLifecycleEvent, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -8136,14 +9001,25 @@ func NewListInstallationsRequest(server string, params *ListInstallationsParams)
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.XPlatformWidgetLifecycle != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Widget-Lifecycle", *params.XPlatformWidgetLifecycle, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Platform-Widget-Lifecycle", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("X-Platform-Actor", headerParam0)
+		req.Header.Set("X-Platform-Actor", headerParam1)
 
 	}
 
@@ -8274,32 +9150,43 @@ func NewSetInstallationReviewRequestWithBody(server string, id openapi_types.UUI
 
 	if params != nil {
 
-		var headerParam0 string
+		if params.XPlatformWidgetLifecycle != nil {
+			var headerParam0 string
 
-		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-		if err != nil {
-			return nil, err
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Widget-Lifecycle", *params.XPlatformWidgetLifecycle, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Platform-Widget-Lifecycle", headerParam0)
 		}
-
-		req.Header.Set("X-Platform-Actor", headerParam0)
 
 		var headerParam1 string
 
-		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("Idempotency-Key", headerParam1)
+		req.Header.Set("X-Platform-Actor", headerParam1)
 
 		var headerParam2 string
 
-		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
 		if err != nil {
 			return nil, err
 		}
 
-		req.Header.Set("If-Match", headerParam2)
+		req.Header.Set("Idempotency-Key", headerParam2)
+
+		var headerParam3 string
+
+		headerParam3, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam3)
 
 	}
 

@@ -19,6 +19,7 @@ import (
 
 	"github.com/sk1fy/amocrm-pro-admin/internal/apicontract"
 	"github.com/sk1fy/amocrm-pro-admin/internal/auth"
+	"github.com/sk1fy/amocrm-pro-admin/internal/employees"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/jsonbody"
 	wire "github.com/sk1fy/amocrm-pro-admin/internal/platformwire"
 )
@@ -283,6 +284,9 @@ func (s *Service) ReadAccount(ctx context.Context, endpoint AccountEndpoint, tar
 		return AccountResponse{}, err
 	}
 	response, err := s.client.clientAccountRequest(ctx, actor, operation, endpoint, target, query, body, intent{})
+	if page, ok := response.Data.(*wire.EventList); ok {
+		resolveRenewalActors(ctx, page, employees.NewStore(s.pool, s.timeout).DisplayNames)
+	}
 	current, accessErr := s.snapshot(context.WithoutCancel(ctx), actor.SessionID, actor.EmployeeID, endpoint.Grant())
 	if accessErr != nil {
 		return AccountResponse{}, accessErr
@@ -312,6 +316,28 @@ func (s *Service) MutateAccount(ctx context.Context, endpoint AccountEndpoint, m
 	if err != nil {
 		return Result{}, err
 	}
+	var requiresClientRead bool
+	if endpoint.kind == kindProfile {
+		var fields map[string]json.RawMessage
+		if json.Unmarshal(body, &fields) != nil {
+			return Result{}, ErrInvalid
+		}
+		if _, ok := fields["offer_confirmation"]; ok {
+			// A decision cannot be combined with an edit that changes its eligibility.
+			if len(fields) != 2 {
+				return Result{}, ErrInvalid
+			}
+			// Reject before creating an intent, then recheck the current grants at dispatch.
+			identity, ok := auth.PrincipalFromContext(ctx)
+			if !ok || identity.Audience != auth.Managers {
+				return Result{}, auth.ErrUnauthenticated
+			}
+			if !hasGrant(identity, auth.GrantClientsRead) {
+				return Result{}, ErrForbidden
+			}
+			requiresClientRead = true
+		}
+	}
 	if endpoint.kind.policy().related {
 		var targets struct {
 			ProductID uuid.UUID `json:"product_id"`
@@ -330,6 +356,9 @@ func (s *Service) MutateAccount(ctx context.Context, endpoint AccountEndpoint, m
 		hashBody = json.RawMessage("{}")
 	}
 	return s.send(ctx, endpoint.kind, meta, hashBody, func(ctx context.Context, actor auth.Principal, item intent) (Result, error) {
+		if requiresClientRead && !hasGrant(actor, auth.GrantClientsRead) {
+			return Result{}, ErrForbidden
+		}
 		response, err := s.client.clientAccountRequest(ctx, actor, operation, endpoint, meta.TargetID, nil, body, item)
 		result := Result{ID: item.ID, State: ReceiptDone, Response: response}
 		if op, ok := response.Data.(*wire.Operation); ok {
@@ -378,9 +407,13 @@ func (c *Client) clientAccountRequest(ctx context.Context, principal auth.Princi
 	if json.Unmarshal(raw, dto) != nil || !validManagerAccountDTO(dto, target, query, raw, response, item) {
 		return AccountResponse{}, ErrUnavailable
 	}
+	if detail, ok := dto.(*wire.AccountDetail); ok && !hasGrant(principal, auth.GrantClientsRead) &&
+		(detail.FreeWidgetProfile != nil || detail.WidgetLicense != nil) {
+		return AccountResponse{}, ErrUnavailable
+	}
 	if page, ok := dto.(*wire.EventList); ok && !hasGrant(principal, auth.GrantClientsRead) {
 		for _, event := range page.Items {
-			if event.AccountSubdomain != nil || event.ProductDisplayName != nil {
+			if event.AccountSubdomain != nil || event.ProductDisplayName != nil || event.ActorId != nil || event.ActorDisplay != nil {
 				return AccountResponse{}, ErrUnavailable
 			}
 		}
@@ -555,7 +588,7 @@ func validManagerAccountDTO(
 			seen[account.AccountId] = true
 		}
 	case *wire.AccountDetail:
-		if model.AccountId != target || model.Version <= 0 {
+		if model.AccountId != target || model.Version <= 0 || !validWidgetLicense(model) {
 			return false
 		}
 		summary := model.CrmUsersSummary
@@ -622,4 +655,20 @@ func validManagerAccountDTO(
 		return validOperation(model, item) && response.Header.Get("Location") == "/internal/platform/v1/managers/operations/"+item.ID.String()
 	}
 	return true
+}
+
+func validWidgetLicense(model *wire.AccountDetail) bool {
+	hint := model.WidgetLicense
+	if hint == nil {
+		return true
+	}
+	if !hint.Source.Valid() || (hint.TariffName == nil && hint.PaidTill == nil) ||
+		(hint.TariffName == nil) != (hint.TariffNameObservedAt == nil) ||
+		(hint.PaidTill == nil) != (hint.PaidTillObservedAt == nil) {
+		return false
+	}
+	if hint.TariffName != nil && (strings.TrimSpace(*hint.TariffName) == "" || hint.TariffNameObservedAt.IsZero()) {
+		return false
+	}
+	return hint.PaidTill == nil || (hint.PaidTill.Unix() > 0 && !hint.PaidTillObservedAt.IsZero())
 }

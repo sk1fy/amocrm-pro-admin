@@ -30,6 +30,14 @@ export type Installation = {
   amo_account_id: AmoAccountId
   product_code: string
   product_name: string
+  core_installation_id?: string
+  first_installed_at?: string
+  last_connected_at?: string
+  reinstall_count?: number
+  observed_at?: string
+  disconnect_received_at?: string
+  disconnect?: { status: string; received_at?: string; checked_at?: string; next_step?: string }
+  widget_version_observed_at?: string
   widget_version?: string
   product_line?: string
   account_name?: string
@@ -207,6 +215,31 @@ export function retryInstallationDeal(installation: InstallationId, version: num
   })
 }
 
+function optionalDate(value: unknown) {
+  return value == null ? undefined : date(value)
+}
+
+function parseDisconnect(item: Record<string, unknown>): Installation['disconnect'] {
+  const absent = item.lifecycle === 'removed'
+  const closed = absent && item.removed_at != null
+  const info = item.disconnect === undefined ? undefined : record(item.disconnect)
+  // Inventory-only absence is not proof of deletion, including on older snapshots.
+  if ((absent && !closed) || (info?.status === 'confirmed' && !closed)) {
+    return {
+      status: 'unknown',
+      received_at: optionalDate(info?.received_at),
+      checked_at: optionalDate(info?.checked_at),
+    }
+  }
+  if (!info) return undefined
+  return {
+    status: string(info.status),
+    received_at: optionalDate(info.received_at),
+    checked_at: optionalDate(info.checked_at),
+    next_step: optionalString(info.next_step),
+  }
+}
+
 export function parseInstallation(value: unknown): Installation {
   const item = record(value)
   const review = record(item.review)
@@ -227,6 +260,19 @@ export function parseInstallation(value: unknown): Installation {
     amo_account_id: item.amo_account_id,
     product_code: string(item.product_code),
     product_name: string(item.product_name),
+    core_installation_id:
+      item.core_installation_id === undefined
+        ? undefined
+        : isUUID(item.core_installation_id)
+          ? item.core_installation_id
+          : invalidResponse(),
+    first_installed_at: optionalDate(item.first_installed_at),
+    last_connected_at: optionalDate(item.last_connected_at),
+    reinstall_count: item.reinstall_count == null ? undefined : integer(item.reinstall_count, 0),
+    observed_at: optionalDate(item.observed_at),
+    disconnect_received_at: optionalDate(item.disconnect_received_at),
+    disconnect: parseDisconnect(item),
+    widget_version_observed_at: optionalDate(item.widget_version_observed_at),
     widget_version: optionalString(item.widget_version),
     product_line: optionalString(item.product_line),
     account_name: optionalString(item.account_name),

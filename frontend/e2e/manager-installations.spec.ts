@@ -291,9 +291,9 @@ async function openAccount(page: Page) {
   await expect(card.getByText('Авторизована', { exact: true })).toBeVisible()
   await expect(card.getByText('Нет сведений об активации', { exact: true })).toBeVisible()
   await expect(card.getByText('Пробный период', { exact: true })).toBeVisible()
-  await expect(card.getByText('Trial', { exact: true })).toBeVisible()
+  await expect(card.getByRole('link', { name: 'История клиента' })).toBeVisible()
   await expect(
-    card.getByText('Срок доступа', { exact: true }).locator('xpath=following-sibling::dd[1]/time'),
+    card.getByText('Действует до', { exact: true }).locator('xpath=following-sibling::dd[1]/time'),
   ).toHaveAttribute('datetime', /T/)
   await expect(card.getByText('Platform · снимок на').locator('time')).toHaveAttribute(
     'datetime',
@@ -420,11 +420,13 @@ test('the review and account details survive Admin and Platform restart', async 
   const row = installationRow(page)
   await expect(row.getByRole('button', { name: 'Вернуть' })).toBeVisible()
   const card = await openAccount(page)
+  await expect(card.getByText('ID проверившего', { exact: true })).toBeHidden()
+  await card.getByText('Технические данные', { exact: true }).click()
   await expect(
     card.getByText('ID проверившего', { exact: true }).locator('xpath=following-sibling::dd[1]'),
   ).toHaveText(/^[a-f0-9-]{36}$/)
   await expect(
-    card.getByText('Проверена в', { exact: true }).locator('xpath=following-sibling::dd[1]/time'),
+    card.getByText('Дата проверки', { exact: true }).locator('xpath=following-sibling::dd[1]/time'),
   ).toHaveAttribute('datetime', /T/)
 
   const put = page.waitForResponse(

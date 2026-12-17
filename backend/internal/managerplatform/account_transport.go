@@ -25,9 +25,9 @@ func (c *Client) callAccount(ctx context.Context, action accountAction, actor st
 	}
 	switch action {
 	case "listFeed":
-		return c.wire.ListFeed(ctx, &wire.ListFeedParams{XPlatformActor: actor}, editQuery)
+		return c.wire.ListFeed(ctx, &wire.ListFeedParams{XPlatformWidgetLifecycle: new("1"), XPlatformActor: actor}, editQuery)
 	case "listAccountHistory":
-		return c.wire.ListAccountHistory(ctx, target, &wire.ListAccountHistoryParams{XPlatformActor: actor}, editQuery)
+		return c.wire.ListAccountHistory(ctx, target, &wire.ListAccountHistoryParams{XPlatformWidgetLifecycle: new("1"), XPlatformActor: actor}, editQuery)
 	case "getCompanyWorkflowMetadata":
 		return c.wire.GetCompanyWorkflowMetadata(ctx, &wire.GetCompanyWorkflowMetadataParams{XPlatformActor: actor}, editQuery)
 	case "getAmoMarketSettings":
@@ -59,11 +59,11 @@ func (c *Client) callAccount(ctx context.Context, action accountAction, actor st
 	case "searchAccounts":
 		return c.wire.SearchAccountsWithBody(ctx, &wire.SearchAccountsParams{XPlatformActor: actor}, media, bytes.NewReader(body), editQuery)
 	case "getAccount":
-		return c.wire.GetAccount(ctx, target, &wire.GetAccountParams{XPlatformActor: actor}, editQuery)
+		return c.wire.GetAccount(ctx, target, &wire.GetAccountParams{XPlatformWidgetLifecycle: new("1"), XPlatformActor: actor}, editQuery)
 	case "updateAccountProfile":
-		return c.wire.UpdateAccountProfileWithBody(ctx, target, &wire.UpdateAccountProfileParams{XPlatformActor: actor, IdempotencyKey: item.Key, IfMatch: etag}, media, bytes.NewReader(body), editQuery)
+		return c.wire.UpdateAccountProfileWithBody(ctx, target, &wire.UpdateAccountProfileParams{XPlatformWidgetLifecycle: new("1"), XPlatformActor: actor, IdempotencyKey: item.Key, IfMatch: etag}, media, bytes.NewReader(body), editQuery)
 	case "changeAccountSubscription":
-		return c.wire.ChangeAccountSubscriptionWithBody(ctx, target, &wire.ChangeAccountSubscriptionParams{XPlatformActor: actor, IdempotencyKey: item.Key, IfMatch: etag}, media, bytes.NewReader(body), editQuery)
+		return c.wire.ChangeAccountSubscriptionWithBody(ctx, target, &wire.ChangeAccountSubscriptionParams{XPlatformWidgetLifecycle: new("1"), XPlatformActor: actor, IdempotencyKey: item.Key, IfMatch: etag}, media, bytes.NewReader(body), editQuery)
 	case "requestAccountRefresh":
 		return c.wire.RequestAccountRefreshWithBody(ctx, target, &wire.RequestAccountRefreshParams{XPlatformActor: actor, IdempotencyKey: item.Key}, media, bytes.NewReader(body), editQuery)
 	case "listSavedPipelineReports":
@@ -89,7 +89,7 @@ func (c *Client) callAccount(ctx context.Context, action accountAction, actor st
 	case "getAccountLicenseHistory":
 		return c.wire.GetAccountLicenseHistory(ctx, target, &wire.GetAccountLicenseHistoryParams{XPlatformActor: actor}, editQuery)
 	case "listAccountWidgets":
-		return c.wire.ListAccountWidgets(ctx, target, &wire.ListAccountWidgetsParams{XPlatformActor: actor}, editQuery)
+		return c.wire.ListAccountWidgets(ctx, target, &wire.ListAccountWidgetsParams{XPlatformWidgetLifecycle: new("1"), XPlatformActor: actor}, editQuery)
 	case "getAccountCRMUsers":
 		return c.wire.GetAccountCRMUsers(ctx, target, &wire.GetAccountCRMUsersParams{XPlatformActor: actor}, editQuery)
 	case "createAccountRenewal":

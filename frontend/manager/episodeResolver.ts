@@ -1,8 +1,16 @@
 import { isUUID } from './installationsApi'
-import { listWidgets, type AccountId } from './accountsApi'
+import { listWidgets, type AccountId, type AccountWidget } from './accountsApi'
 
 export async function resolveEpisode(account: AccountId, episode: string, signal: AbortSignal) {
   if (!isUUID(episode)) throw new Error('Некорректный ID установки.')
+  return findEpisode(account, (item) => item.id === episode, signal)
+}
+
+export async function findEpisode(
+  account: AccountId,
+  matches: (item: AccountWidget) => boolean,
+  signal: AbortSignal,
+) {
   const deadline = AbortSignal.timeout(30_000)
   const combined = AbortSignal.any([signal, deadline])
   let cursor = '',
@@ -18,7 +26,7 @@ export async function resolveEpisode(account: AccountId, episode: string, signal
     snapshot = result.snapshot_at
     hash = result.query_hash
     if (result.items.length > 100) throw new Error('Превышен размер страницы установок.')
-    const row = result.items.find((item) => item.id === episode)
+    const row = result.items.find(matches)
     if (row) return row
     if (!result.next_cursor) return null
     if (cursors.has(result.next_cursor)) throw new Error('Источник повторил курсор установок.')

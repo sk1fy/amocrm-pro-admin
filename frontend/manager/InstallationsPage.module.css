@@ -28,52 +28,130 @@
   background: var(--color-surface);
 }
 
-.toolbar,
-.primaryFields {
+.toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.toolbar {
-  align-items: center;
+  gap: 8px 12px;
   justify-content: space-between;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  container-type: inline-size;
 }
-
 .toolbar [role='group'] {
-  border-bottom: 0;
+  border: 0;
+  min-width: 0;
+  max-width: 100%;
 }
-
+.toolbar [role='group'] button {
+  padding: 7px 9px;
+  gap: 5px;
+  font-size: 13px;
+  min-height: 34px;
+}
 .toolbar [role='group'] button[aria-pressed='true'] {
   background: transparent;
 }
-
 .primaryFields {
-  flex: 1 1 auto;
+  display: flex;
   align-items: center;
   justify-content: flex-end;
-  column-gap: var(--space-2);
-}
-
-.primaryFields label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--color-muted);
-  font-size: 13px;
-}
-
-.primaryFields input[type='date'] {
+  gap: 6px;
+  flex: 1 1 30rem;
   min-width: 0;
-  width: 9rem;
-}
-
-.search {
-  min-width: 0;
-  width: 16rem;
   max-width: 100%;
 }
-
+.primaryFields select,
+.primaryFields input,
+.periodButton,
+.periodFields input {
+  height: 34px;
+  min-height: 0;
+  min-width: 0;
+  padding: 5px 9px;
+  font-size: 13px;
+}
+.primaryFields select {
+  max-width: 100%;
+  width: 10.5rem;
+  cursor: pointer;
+}
+.search {
+  flex: 1 1 12rem;
+  max-width: 16rem;
+}
+.periodButton {
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.periodButton[aria-expanded='true'],
+.periodButton[data-filtered='true'] {
+  color: var(--color-link);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+.periodMark {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+.periodFields:not([hidden]) {
+  display: flex;
+  flex: 1 0 100%;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.periodFields label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+.periodFields input {
+  width: 9rem;
+  max-width: 100%;
+}
+@container (max-width: 56rem) {
+  .primaryFields {
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
+  .search {
+    max-width: none;
+  }
+  .periodFields:not([hidden]) {
+    justify-content: flex-start;
+  }
+}
+@container (max-width: 31rem) {
+  .primaryFields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .primaryFields select {
+    width: 100%;
+  }
+  .search {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+  .toolbar [role='group'] button {
+    padding-inline: 5px;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .toolbar .count {
+    min-width: 15px;
+    padding-inline: 3px;
+  }
+}
 .count {
   min-width: 20px;
   padding: 1px 5px;
@@ -124,25 +202,25 @@
 }
 
 .dateColumn {
-  width: 126px;
+  width: 168px;
 }
 .productColumn {
   width: 17%;
 }
 .accountColumn {
-  width: 21%;
+  width: auto;
 }
 .idColumn {
-  width: 8%;
+  width: 112px;
 }
 .contactColumn {
-  width: 17%;
+  width: 16%;
 }
 .dealColumn {
-  width: 18%;
+  width: 13%;
 }
 .reviewColumn {
-  width: 11%;
+  width: 124px;
 }
 
 .table th,
@@ -180,6 +258,7 @@
 }
 
 .dateCell time {
+  font-size: 14px;
   white-space: nowrap;
 }
 
@@ -191,8 +270,54 @@
   gap: 4px 6px;
 }
 
-.tags {
-  margin-top: 2px;
+.markers {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  margin-top: 3px;
+}
+.markerTag {
+  display: inline-flex;
+}
+.markerTag > span {
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  line-height: 1.15;
+}
+.removed {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--tone-error);
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+.unknownDate,
+.removed time {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+.archivedReview {
+  color: var(--color-muted);
+}
+.table tr[data-removed='true'] td {
+  background: var(--color-surface-2);
+}
+.dateCell button.detailButton {
+  width: 20px;
+  height: 22px;
+  min-height: 0;
+  line-height: 1;
+  border-radius: var(--radius-sm);
+  color: var(--color-link);
+}
+.dateCell button.detailButton:hover,
+.dateCell button.detailButton[aria-expanded='true'] {
+  background: var(--color-accent-soft);
+  text-decoration: none;
 }
 
 .statusHint {
@@ -225,7 +350,6 @@
 
 .accountMeta > span:not(.zone),
 .accountMeta .statusHintTrigger > span,
-.tags span,
 .productLine span {
   border-radius: 4px;
   line-height: 1.15;
@@ -252,22 +376,25 @@
 }
 
 .accountMeta {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto max-content;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
   margin-top: 2px;
 }
 
-.accountMeta > small {
-  min-width: 0;
+.accountMeta > :not(.zone) {
+  grid-column: 1;
+  justify-self: start;
 }
 
-.accountMeta > span,
 .accountMeta > .statusHint {
-  flex-shrink: 0;
+  min-width: max-content;
 }
 
 .zone {
+  grid-column: 2;
+  grid-row: 1 / span 2;
   padding: 1px 5px;
   border-radius: var(--radius-sm);
   color: var(--tone-attention);
@@ -336,16 +463,9 @@
   background: var(--color-accent-soft);
 }
 
-.id,
 .accountLink {
   font-family: var(--mono);
-}
-
-.id {
-  overflow-wrap: anywhere;
-}
-
-.accountLink {
+  font-size: 14px;
   font-weight: 500;
 }
 
@@ -384,65 +504,16 @@
   margin-bottom: 3px;
 }
 
-.table .detailCell {
+.table tbody td.detailCell {
   text-align: left;
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   background: var(--color-surface-2);
 }
 
-.accountCard {
-  max-width: min(68rem, calc(100vw - 5rem));
-}
-
-.accountCard h2 {
-  margin: 0 0 var(--space-3);
-}
-
-.accountCard h3 {
-  margin: 0 0 var(--space-2);
-  font-size: 1rem;
-}
-
-.cardFacts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
-  gap: var(--space-4);
-}
-
-.cardFacts dl {
-  display: grid;
-  grid-template-columns: minmax(min-content, 10rem) minmax(0, 1fr);
-  gap: var(--space-1) var(--space-3);
-  margin: 0 0 var(--space-3);
-}
-
-.cardFacts dt,
 .provenance {
   color: var(--color-muted);
-}
-
-.cardFacts dd {
-  margin: 0;
-}
-
-.accountCard .provenance {
-  margin: 0;
-}
-
-.provenance {
   margin: var(--space-2) 0 0;
   font-size: 12.5px;
-}
-
-@media (max-width: 780px) {
-  .primaryFields {
-    justify-content: flex-start;
-  }
-
-  .primaryFields input[type='date'] {
-    width: 7.5rem;
-    padding-inline: var(--space-2);
-  }
 }
 
 .heading {
