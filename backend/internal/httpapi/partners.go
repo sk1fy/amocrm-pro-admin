@@ -77,7 +77,7 @@ func writePartnerResponse(w http.ResponseWriter, r *http.Request, data any, err 
 		httpx.WriteJSON(w, http.StatusOK, data)
 		return
 	case errors.Is(err, partners.ErrGroupRights):
-		safe = httpx.Conflict("Проверьте название группы, свои права администратора и возможность бота отправлять сообщения.")
+		safe = httpx.Conflict("Проверьте название группы и разрешение боту писать в неё. Telegram может скрывать от бота права анонимного администратора. Получатель не изменился.")
 	case errors.Is(err, errGroupUnavailable):
 		safe = httpx.BackendUnavailable("Telegram временно недоступен. Повторите проверку позже.")
 	case errors.Is(err, errPromoUnavailable):

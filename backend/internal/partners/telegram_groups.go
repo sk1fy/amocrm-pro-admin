@@ -5,7 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"math/big"
-	"slices"
+
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -63,7 +63,7 @@ func (s *Service) BotOwner(ctx context.Context, user int64) (BotOwner, error) {
 	if err != nil {
 		return BotOwner{}, err
 	}
-	if !slices.Contains(s.telegramUsers[id], user) {
+	if !s.allowsOwner(id, user) {
 		return BotOwner{}, ErrNotFound
 	}
 	p, err := s.scanPartner(s.pool.QueryRow(ctx, partnerSelect+`WHERE p.id=$1 AND p.archived_at IS NULL AND EXISTS(
@@ -211,7 +211,7 @@ func (s *Service) verifyChoice(ctx context.Context, partner, key, id uuid.UUID) 
 	if err != nil {
 		return err
 	}
-	if !slices.Contains(s.telegramUsers[partner], proof.Owner) || s.verifyGroup == nil {
+	if !s.allowsOwner(partner, proof.Owner) || s.verifyGroup == nil {
 		return ErrConflict
 	}
 	return s.verifyGroup(ctx, proof)
@@ -229,7 +229,7 @@ func (s *Service) changeDestination(ctx context.Context, tx pgx.Tx, partner uuid
 	if err != nil {
 		return err
 	}
-	if !slices.Contains(s.telegramUsers[partner], owner) {
+	if !s.allowsOwner(partner, owner) {
 		return ErrConflict
 	}
 	if in.Action == "private" {

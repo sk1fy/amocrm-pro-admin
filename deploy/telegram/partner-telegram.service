@@ -1,0 +1,12 @@
+[Unit]
+Description=Forward private Telegram requests to the local webhook
+Requires=partner-telegram.socket
+After=partner-telegram.socket
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:9087
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

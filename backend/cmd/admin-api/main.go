@@ -173,7 +173,17 @@ func run() error {
 	management := httpapi.Management(pool, cfg.DatabaseTimeout, logger)
 	bot, relay := os.Getenv("PARTNER_TELEGRAM_BOT"), os.Getenv("PARTNER_TELEGRAM_RELAY_SECRET")
 	if bot != "" || relay != "" {
-		if len(relay) < 32 || directory.ConfigureTelegram(bot, os.Getenv("PARTNER_TELEGRAM_TEST_ROUTES")) != nil {
+		mode, routes := os.Getenv("PARTNER_TELEGRAM_MODE"), os.Getenv("PARTNER_TELEGRAM_TEST_ROUTES")
+		policy, configErr := partnernotify.Configuration(mode, bot, cfg.PartnerPublicOrigin, routes, os.Getenv("PARTNER_TELEGRAM_PARTNERS"), os.Getenv("PARTNER_TELEGRAM_TOPICS"))
+		if configErr != nil {
+			return configErr
+		}
+		if mode == "production" {
+			configErr = directory.ConfigureRegistered(bot, policy.Partners)
+		} else {
+			configErr = directory.ConfigureTelegram(bot, routes)
+		}
+		if len(relay) < 32 || configErr != nil {
 			return fmt.Errorf("invalid partner Telegram configuration")
 		}
 		if origin := os.Getenv("PARTNER_TELEGRAM_VERIFY_ORIGIN"); origin != "" {
@@ -189,20 +199,20 @@ func run() error {
 		}
 
 		directory.SetDeliveryEnabled(deliver)
-		if deliver && (!collect || bot != "rkrs_partners_testik_bot") {
-			return fmt.Errorf("test delivery requires active collection and test bot")
+		if deliver && !collect {
+			return fmt.Errorf("delivery requires active collection")
 		}
 		if collect {
 			if partnerClient == nil {
 				return fmt.Errorf("notice collection requires Platform")
 			}
-			worker := &partnernotify.Worker{Pool: pool, Directory: directory, Reader: billing, Bot: bot, Now: time.Now}
+			worker := &partnernotify.Worker{Policy: policy, Pool: pool, Directory: directory, Reader: billing, Bot: bot, Now: time.Now}
 			if deliver {
-				send, err := partnernotify.Relay(os.Getenv("PARTNER_TELEGRAM_VERIFY_ORIGIN"), relay)
+				send, err := partnernotify.BotRelay(os.Getenv("PARTNER_TELEGRAM_VERIFY_ORIGIN"), relay, bot)
 				if err != nil {
 					return err
 				}
-				dispatcher := partnernotify.Dispatch{Worker: worker, Send: send, Base: "https://test-admin.rkrs.ru/part/"}
+				dispatcher := partnernotify.Dispatch{Worker: worker, Send: send, Base: policy.Base}
 				sendCtx, stopSend := context.WithCancel(ctx)
 				sent := make(chan struct{})
 				go func() { defer close(sent); dispatcher.Run(sendCtx, logger) }()

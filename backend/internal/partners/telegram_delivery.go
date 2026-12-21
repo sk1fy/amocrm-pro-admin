@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"slices"
+
 	"time"
 
 	"github.com/google/uuid"
@@ -57,7 +57,7 @@ func (s *Service) ResolveDelivery(parent context.Context, partner, binding, vers
 	if err != nil {
 		return Delivery{}, err
 	}
-	if !slices.Contains(s.telegramUsers[partner], proof.Owner) {
+	if !s.allowsOwner(partner, proof.Owner) {
 		return Delivery{}, ErrNotFound
 	}
 	d.partner, d.final, d.Owner = partner, final, proof.Owner

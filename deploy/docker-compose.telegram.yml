@@ -1,0 +1,33 @@
+# Explicit production overlay for the partners stack. Bot runs on the host.
+services:
+  admin-api:
+    environment:
+      PARTNER_TELEGRAM_MODE: production
+      PARTNER_TELEGRAM_BOT: "${PARTNER_TELEGRAM_BOT:?set production username}"
+      PARTNER_TELEGRAM_PARTNERS: "${PARTNER_TELEGRAM_PARTNERS:?set pilot UUIDs}"
+      PARTNER_TELEGRAM_TOPICS: "${PARTNER_TELEGRAM_TOPICS:-none}"
+      PARTNER_TELEGRAM_COLLECT: "${PARTNER_TELEGRAM_COLLECT:-false}"
+      PARTNER_TELEGRAM_DELIVER: "${PARTNER_TELEGRAM_DELIVER:-false}"
+      PARTNER_TELEGRAM_VERIFY_ORIGIN: "http://127.0.0.1:9088"
+      PARTNER_TELEGRAM_RELAY_SECRET: "${PARTNER_TELEGRAM_RELAY_SECRET:?set dedicated relay secret}"
+    ports:
+      - "127.0.0.1:${MANAGEMENT_PORT:-8092}:8092"
+  telegram-relay:
+    image: "${TELEGRAM_RELAY_IMAGE:?set pinned nginx image}"
+    network_mode: service:admin-api
+    user: "101:${TELEGRAM_RELAY_GID:?set dedicated socket group numeric id}"
+    cap_drop: [ALL]
+    depends_on:
+      admin-api: {condition: service_healthy, restart: true}
+    entrypoint: [nginx, -g, "daemon off;"]
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:size=8m,mode=1777"]
+    volumes:
+      - ./telegram/relay.conf:/etc/nginx/nginx.conf:ro
+      - type: bind
+        source: /run/partner-telegram
+        target: /run/partner-telegram
+        read_only: true
+        bind: {create_host_path: false}
+    restart: unless-stopped
