@@ -20,7 +20,11 @@ import (
 	"github.com/sk1fy/amocrm-pro-admin/internal/auth"
 )
 
+// SetDeliveryEnabled is called during composition before serving any requests.
+func (s *Service) SetDeliveryEnabled(enabled bool) { s.deliveryEnabled = enabled }
+
 type Telegram struct {
+	DeliveryEnabled bool `json:"delivery_enabled"`
 	TelegramDestination
 	CanReconnect bool       `json:"can_reconnect,omitempty"`
 	Replacing    bool       `json:"replacing,omitempty"`
@@ -118,6 +122,7 @@ func (s *Service) Telegram(ctx context.Context, partner uuid.UUID, cookie string
 				return err
 			}
 		}
+		out.DeliveryEnabled = s.deliveryEnabled
 		out.State = "disconnected"
 		if len(s.telegramUsers[partner]) == 0 {
 			out.State = "disabled"
@@ -128,7 +133,7 @@ func (s *Service) Telegram(ctx context.Context, partner uuid.UUID, cookie string
 		var bot, name, username string
 		var expires *time.Time
 		err := tx.QueryRow(ctx, `SELECT id,bot,confirmed_at IS NOT NULL,COALESCE(session_id=$2,false),
- coalesce(expires_at<=clock_timestamp(),false),expires_at,display_name,username,COALESCE(telegram_id=ANY($3::bigint[]),true)
+ coalesce(expires_at<=clock_timestamp(),false),expires_at,display_name,username,(NOT delivery_blocked AND COALESCE(telegram_id=ANY($3::bigint[]),true))
   ,(confirmed_at IS NULL AND EXISTS(SELECT FROM partner_telegram current_binding WHERE current_binding.partner_id=$1 AND current_binding.confirmed_at IS NOT NULL))
  FROM partner_telegram WHERE partner_id=$1
  ORDER BY CASE WHEN confirmed_at IS NULL AND session_id=$2 AND expires_at>clock_timestamp() AND bot=$4

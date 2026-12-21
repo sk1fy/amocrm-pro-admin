@@ -143,6 +143,9 @@ export function TelegramCard({ partner }: { partner: Partner }) {
           error={mutation.error?.message}
         />
       )}
+      {!demo && data?.delivery_enabled === false && (
+        <span>Автоматическая отправка выключена. Выбранные настройки сохраняются.</span>
+      )}
       {!open && !groups && problem}
       {query.isError ? (
         retry

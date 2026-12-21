@@ -5740,6 +5740,7 @@ components:
         id: {type: string, format: uuid}
         destination: {type: string, enum: [private, group, paused]}
         destination_id: {type: string, format: uuid}
+        delivery_enabled: {type: boolean, description: Background sending enabled on this server}
         group_name: {type: string}
         proposed_group: {type: string}
         proposal_id: {type: string, format: uuid}

@@ -267,8 +267,7 @@ export function Notifications({
   return (
     <>
       <Heading title="Уведомления">
-        Выберите события для уведомлений. Настройки сохраняются в кабинете. Отправка уведомлений
-        пока выключена.
+        Выберите события для уведомлений. Настройки сохраняются в кабинете.
       </Heading>
       <div className={s.cards}>
         <TelegramCard key={partner.id} partner={partner} />

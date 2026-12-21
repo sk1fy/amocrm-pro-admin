@@ -15,6 +15,7 @@ import (
 var ErrPurchaseRejected = errors.New("purchase definitively rejected")
 
 type PartnerRequest struct {
+	NoticeSnapshot    bool       `json:"notice_snapshot,omitempty"`
 	InventorySnapshot bool       `json:"inventory_snapshot,omitempty"`
 	IncludeAdmins     bool       `json:"include_admins,omitempty"`
 	Active            bool       `json:"active,omitempty"`
@@ -62,6 +63,7 @@ type PartnerAdmin struct {
 }
 
 type PartnerWidget struct {
+	Code              string `json:"code,omitempty"`
 	StatusUnknown     bool   `json:"status_unknown,omitempty"`
 	FirstSeenAt       string `json:"first_seen_at,omitempty"`
 	RemovalObservedAt string `json:"removal_observed_at,omitempty"`
@@ -87,6 +89,10 @@ type PartnerRemoval struct {
 }
 
 type PartnerAccount struct {
+	MarketEpoch           string                 `json:"market_epoch,omitempty"`
+	MarketCoverage        string                 `json:"market_coverage,omitempty"`
+	MarketExclusions      []string               `json:"market_exclusions,omitempty"`
+	LicenseFresh          bool                   `json:"license_fresh,omitempty"`
 	SubscriptionUntil     *time.Time             `json:"subscription_until,omitempty"`
 	SubscriptionSeats     int                    `json:"subscription_seats,omitempty"`
 	SuspensionAt          *time.Time             `json:"suspension_at,omitempty"`
@@ -116,7 +122,17 @@ type PartnerAccount struct {
 	Reason                string                 `json:"subscription_reason,omitempty"`
 }
 
+type NoticeFact struct {
+	Connected                              time.Time
+	Before, After                          int
+	Episode                                uuid.UUID
+	Account, Product, Topic, Client, Phone string
+	At                                     time.Time
+	Version                                int64
+}
+
 type PartnerScope struct {
+	NoticeFacts   []NoticeFact          `json:"notice_facts,omitempty"`
 	LastPaymentAt *time.Time            `json:"last_payment_at,omitempty"`
 	PaymentActive *bool                 `json:"payment_active,omitempty"`
 	ObservedAt    string                `json:"observed_at"`
@@ -147,12 +163,12 @@ func (c *Client) PartnerCall(ctx context.Context, input PartnerRequest, key uuid
 	if err := c.partnerPost(ctx, path, input, key, &result); err != nil {
 		return result, err
 	}
-	if result.ObservedAt == "" || result.Products == nil || result.Accounts == nil || result.Installations == nil {
+	if (input.NoticeSnapshot && result.NoticeFacts == nil) || result.ObservedAt == "" || result.Products == nil || result.Accounts == nil || result.Installations == nil {
 		return PartnerScope{}, ErrUnavailable
 	}
 	if !input.Pro {
 		for i, a := range result.Accounts {
-			result.Accounts[i] = PartnerAccount{ID: a.ID, Domain: a.Domain, Name: a.Name,
+			result.Accounts[i] = PartnerAccount{ID: a.ID, Domain: a.Domain, Name: a.Name, LicenseFresh: a.LicenseFresh,
 				OverLimit: a.OverLimit, Users: a.Users, RosterState: a.RosterState, RosterObservedAt: a.RosterObservedAt,
 				OwnHistory: a.OwnHistory, HistoryComplete: a.HistoryComplete,
 				LicenseHistory: a.LicenseHistory,

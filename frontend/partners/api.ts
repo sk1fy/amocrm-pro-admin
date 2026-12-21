@@ -292,6 +292,7 @@ export async function submit({ path, body }: Action, owner?: string) {
 }
 
 export type TelegramState = {
+  delivery_enabled?: boolean
   destination?: 'private' | 'group' | 'paused'
   destination_id?: string
   group_name?: string

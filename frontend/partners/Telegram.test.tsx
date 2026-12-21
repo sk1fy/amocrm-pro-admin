@@ -141,3 +141,19 @@ it('confirms a demo group, cancels a replacement and switches back to personal',
   expect(await screen.findByText('Личный чат')).toBeVisible()
   expect(req).not.toHaveBeenCalled()
 })
+
+it('distinguishes a connected account from an enabled sender', async () => {
+  vi.stubGlobal('fetch', async () =>
+    Response.json({
+      state: 'connected',
+      id: 'fixture-binding',
+      name: 'Тест',
+      destination: 'private',
+      delivery_enabled: false,
+      observed_at: new Date().toISOString(),
+    }),
+  )
+  view()
+  expect(await screen.findByText(/Автоматическая отправка выключена/)).toBeVisible()
+  expect(screen.getByText('Личный чат')).toBeVisible()
+})
