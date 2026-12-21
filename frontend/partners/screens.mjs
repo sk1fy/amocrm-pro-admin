@@ -227,8 +227,17 @@ try {
         true,
         section + ' overflows ' + width,
       )
-      if (section === 'notifications')
-        assert.equal(await page.locator('main [role=switch]:disabled').count(), 5)
+      if (section === 'notifications') {
+        assert.equal(await page.locator('main [role=switch]:disabled').count(), 4)
+        assert.equal(await page.getByRole('switch').count(), 10)
+        await page.getByText('Всегда', { exact: true }).waitFor()
+        const hint = page.getByRole('button', { name: /Подробнее — Новый клиент/ })
+        await hint.focus()
+        await hint.press('Enter')
+        await page.getByText(/Доступно с PRO. Имя/).waitFor()
+        await hint.press('Escape')
+        assert.equal(await hint.getAttribute('aria-expanded'), 'false')
+      }
       await page.screenshot({
         fullPage: true,
         path: 'test-results/partners/' + width + '-' + section + '.png',

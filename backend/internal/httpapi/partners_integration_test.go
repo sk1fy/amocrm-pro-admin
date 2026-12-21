@@ -316,12 +316,20 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	key = uuid.NewString()
 	notice := `{"topic":"seats","enabled":true}`
 	call(portal, routes.PartnerNotifications, session, notice, uuid.NewString(), 403)
+	call(portal, routes.PartnerNotifications, session, `{"topic":"pro_expiry","enabled":false}`, uuid.NewString(), 400)
+	if !strings.Contains(call(portal, routes.PartnerMe, session, "", "", 200).Body.String(), `"pro_expiry":true`) {
+		t.Fatal("missing mandatory reminder")
+	}
 	call(portal, routes.PartnerNotifications, session, `{"topic":"unknown","enabled":true}`, uuid.NewString(), 400)
 	call(portal, routes.PartnerProTrial, session, "{}", key, 403, noHeader)
 	call(portal, routes.PartnerProTrial, session, "{}", key, 200)
 	call(portal, routes.PartnerProTrial, session, "{}", key, 200)
 	call(portal, routes.PartnerProTrial, session, "{}", uuid.NewString(), 409)
 	call(portal, routes.PartnerNotifications, session, notice, uuid.NewString(), 200)
+	call(portal, routes.PartnerNotifications, session, `{"topic":"pro_expiry","enabled":false}`, uuid.NewString(), 400)
+	if !strings.Contains(call(portal, routes.PartnerMe, session, "", "", 200).Body.String(), `"pro_expiry":true`) {
+		t.Fatal("missing mandatory reminder")
+	}
 	detail := call(managers, routes.ManagerPartnerDetail, manager, "", "", 200)
 	if !strings.Contains(detail.Body.String(), portal) {
 		t.Fatal("partner origin not from configured environment")

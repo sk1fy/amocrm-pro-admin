@@ -1,3 +1,4 @@
+import { notices } from './notices'
 import { TelegramCard } from './Telegram'
 import { DetailDrawer } from '../src/components/DetailDrawer'
 import { useEffect, useRef, useState } from 'react'
@@ -222,47 +223,42 @@ export function Promos({ wallet, partner, run }: Props) {
     </>
   )
 }
-const notices = [
-  { topic: 'referral', pro: true, text: 'Новый клиент по промокоду' },
-  { topic: 'phone', pro: false, text: 'Установка виджета с вашим номером' },
-  {
-    topic: 'expiring',
-    pro: false,
-    text: 'У клиента заканчивается срок виджета — за 14, 3 и 1 день',
-  },
-  { topic: 'removed', pro: false, text: 'Виджет у клиента истёк или удалён' },
-  {
-    topic: 'discovery',
-    pro: true,
-    text: 'Найден новый виджет у клиента — в любом аккаунте, где стоит ваш виджет',
-  },
-  {
-    topic: 'renewal',
-    pro: false,
-    text: 'Скоро продление amoCRM у клиента — за 1 месяц и за 2 недели',
-  },
-  {
-    topic: 'seats',
-    pro: true,
-    text: 'Изменилось число пользователей amoCRM у клиента — докупили или убрали',
-  },
-  {
-    topic: 'subscription',
-    pro: false,
-    text: 'Доступна партнёрская подписка — клиенту продлили amoCRM',
-  },
-  { topic: 'billing', pro: true, text: 'Начисления и списания бонусов, счета и оплаты' },
-  {
-    topic: 'pro_expiry',
-    pro: true,
-    text: 'Заканчивается PRO-кабинет — за 14, 7 и 3 дня и в день отключения; тестовый PRO — за 3 дня и в день отключения.',
-  },
-  {
-    topic: 'quiet',
-    pro: false,
-    text: 'Не беспокоить ночью: с 21:00 до 9:00 копим и присылаем утром одним сообщением',
-  },
-]
+
+function NoticeHint({
+  topic,
+  text,
+  hint,
+  locked,
+}: {
+  topic: string
+  text: string
+  hint: string
+  locked: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const id = 'hint-' + topic
+  return (
+    <>
+      <button
+        type="button"
+        className={s.noticeHint}
+        aria-label={'Подробнее — ' + text}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setOpen(false)
+        }}
+      >
+        i
+      </button>{' '}
+      {locked && <Lock />}
+      <span id={id} hidden={!open} className={s.noticeDetail}>
+        {hint}
+      </span>
+    </>
+  )
+}
 export function Notifications({
   partner,
   run,
@@ -290,30 +286,40 @@ export function Notifications({
         <div className={s.title}>
           <h2>О чём сообщать</h2>в каждом сообщении — кнопка «Открыть в кабинете»
         </div>
-        {notices.map(({ topic, text, pro }) => {
+        {notices.map(({ topic, text, pro, hint }) => {
           const locked = pro && !partner.pro
-          const checked = !locked && (partner.notifications?.[topic] ?? true)
+          const checked = !locked && (partner.notifications?.[topic] ?? !pro)
           return (
-            <div key={topic} className={s.setting}>
+            <div key={topic} className={s.setting} data-locked={locked}>
               <span>
-                {text} {pro && <Lock />}
+                <span className={s.noticeText}>{text}</span>{' '}
+                <NoticeHint
+                  topic={topic}
+                  text={text}
+                  hint={locked ? 'Доступно с PRO. ' + hint : hint}
+                  locked={locked}
+                />
               </span>
               <span className={s.push}>
-                <button
-                  className={s.toggle}
-                  role="switch"
-                  disabled={locked || pending}
-                  aria-checked={checked}
-                  aria-label={text}
-                  onClick={() =>
-                    run(
-                      { path: 'notifications', body: { topic, enabled: !checked } },
-                      'Настройки уведомлений сохранены.',
-                    )
-                  }
-                >
-                  {checked ? 'вкл' : 'выкл'}
-                </button>
+                {topic === 'pro_expiry' ? (
+                  <strong className={s.always}>Всегда</strong>
+                ) : (
+                  <button
+                    className={s.toggle}
+                    role="switch"
+                    disabled={locked || pending}
+                    aria-checked={checked}
+                    aria-label={text}
+                    onClick={() =>
+                      run(
+                        { path: 'notifications', body: { topic, enabled: !checked } },
+                        'Настройки уведомлений сохранены.',
+                      )
+                    }
+                  >
+                    {checked ? 'вкл' : 'выкл'}
+                  </button>
+                )}
               </span>
             </div>
           )

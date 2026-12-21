@@ -179,6 +179,10 @@ function Portal() {
         await client.resetQueries({ queryKey: ['me'] })
         return
       }
+      if (!demo && command.path === 'notifications') {
+        await client.invalidateQueries({ queryKey: ['me'] })
+        return
+      }
       if (!demo) await client.invalidateQueries()
     },
   })
