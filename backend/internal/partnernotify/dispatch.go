@@ -194,11 +194,18 @@ func (d Dispatch) Once(ctx context.Context) error {
 		_, err = d.Pool.Exec(ctx, `UPDATE partner_notices SET status='pending',claim=NULL,reason='',due_at=$2,digest_at=coalesce(digest_at,$3) WHERE claim=$1 AND status='sending'`, b.id, due, digest)
 		return err
 	}
+	// Wait together for one digest. On exhaustion fail only the stale
+	// entries and allow the remaining confirmed events to proceed.
+	var stale []string
 	var valid []partners.Notice
 	var excluded, reasons []string
 	for _, e := range b.events {
 		n, ok := s.resolve(e)
 		if !ok {
+			if settings[e.Topic] && s.awaitingEvidence(e) {
+				stale = append(stale, e.Key)
+				continue
+			}
 			excluded = append(excluded, e.Key)
 			reasons = append(reasons, skipReason(e, settings))
 			continue
@@ -209,6 +216,14 @@ func (d Dispatch) Once(ctx context.Context) error {
 		if _, err = d.Pool.Exec(ctx, `UPDATE partner_notices n SET status='cancelled',claim=NULL,reason=x.reason,
  attempts=attempts+1 FROM unnest($2::text[],$3::text[]) AS x(k,reason)
  WHERE n.claim=$1 AND n.status='sending' AND n.event_key=x.k`, b.id, excluded, reasons); err != nil {
+			return err
+		}
+	}
+	if len(stale) > 0 {
+		if b.attempts < 4 {
+			return retry("source", time.Minute)
+		}
+		if _, err = d.Pool.Exec(ctx, `UPDATE partner_notices SET status='failed',claim=NULL,reason='source',attempts=attempts+1 WHERE claim=$1 AND status='sending' AND event_key=ANY($2)`, b.id, stale); err != nil {
 			return err
 		}
 	}

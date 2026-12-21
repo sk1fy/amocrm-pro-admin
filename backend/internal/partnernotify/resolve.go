@@ -25,7 +25,10 @@ func (s sources) resolve(e entry) (partners.Notice, bool) {
 	case "pro_expiry":
 		until, trial := proDeadline(p)
 		n.Expired = !until.After(s.now)
-		return n, day(s.now).Equal(day(e.At)) && until.Equal(e.Deadline) && trial == e.Trial && (e.Final || (!n.Expired && p.Pro))
+		// A queued final can cross midnight during quiet hours. Keep only
+		// the first morning window and still require the original deadline.
+		onTime := day(s.now).Equal(day(e.At)) || e.Final && s.now.After(e.At) && s.now.Before(day(e.At).Add(34*time.Hour))
+		return n, onTime && until.Equal(e.Deadline) && trial == e.Trial && (e.Final || (!n.Expired && p.Pro))
 	}
 	if s.scope.NoticeFacts == nil {
 		return n, false
@@ -132,4 +135,30 @@ func schedule(when time.Time, quiet, final bool) (time.Time, *time.Time) {
 		return morning, nil
 	}
 	return morning, &morning
+}
+
+// A missing account or revoked access remains a hard denial. Incomplete
+// evidence for a still accessible account is not proof of cancellation.
+func (s sources) awaitingEvidence(e entry) bool {
+	switch e.Topic {
+	case "renewal", "subscription", "seats", "discovery":
+	default:
+		return false
+	}
+	for _, a := range s.scope.Accounts {
+		if a.ID != e.Account || a.OverLimit {
+			continue
+		}
+		switch e.Topic {
+		case "renewal":
+			return day(s.now).Equal(day(e.At)) && !a.LicenseFresh
+		case "subscription":
+			return !a.LicenseFresh
+		case "seats":
+			return a.RosterState != "fresh" || a.Users == nil
+		case "discovery":
+			return !validInventory(a)
+		}
+	}
+	return false
 }

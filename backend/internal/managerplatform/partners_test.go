@@ -90,3 +90,25 @@ func TestPartnerDefinitiveRefusal(t *testing.T) {
 		}
 	}
 }
+
+func TestNoticeWire(t *testing.T) {
+	id := uuid.New()
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req map[string]any
+		if r.URL.Path != "/internal/platform/v1/managers/partner/scope" || json.NewDecoder(r.Body).Decode(&req) != nil || req["notice_snapshot"] != true || req["partner_id"] != id.String() || req["action"] != "read" || req["include_admins"] != nil {
+			t.Error("invalid snapshot request")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"observed_at":"2026-12-21T10:00:00Z","accounts":[{"id":"12","market_coverage":"v1","market_epoch":"one","license_fresh":true,"roster_state":"fresh","users":5}],"installations":[],"products":[],"notice_facts":[{"account":"12","topic":"seats","version":3,"before":2,"after":5,"at":"2026-12-21T09:59:00Z"}]}`))
+	}))
+	defer srv.Close()
+	c := &Client{origin: srv.URL, httpClient: srv.Client()}
+	scope, err := c.PartnerCall(t.Context(), PartnerRequest{Action: "read", PartnerID: id, NoticeSnapshot: true, Pro: true}, uuid.Nil)
+	if err != nil || len(scope.NoticeFacts) != 1 || len(scope.Accounts) != 1 {
+		t.Fatal(err)
+	}
+	f, a := scope.NoticeFacts[0], scope.Accounts[0]
+	if f.Topic != "seats" || f.Before != 2 || f.After != 5 || f.Version != 3 || f.At.IsZero() || a.MarketCoverage != "v1" || a.MarketEpoch != "one" || !a.LicenseFresh || a.Users == nil || *a.Users != 5 {
+		t.Fatal("incomplete wire mapping")
+	}
+}

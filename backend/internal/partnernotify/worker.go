@@ -167,7 +167,7 @@ func (w *Worker) collect(ctx context.Context, r route) error {
 			if s.scope.NoticeFacts == nil && ref.Topic != "pro_expiry" && ref.Topic != "billing" {
 				continue
 			}
-			if _, valid := s.resolve(ref); !valid {
+			if _, valid := s.resolve(ref); !valid && !s.awaitingEvidence(ref) {
 				obsolete["superseded"] = append(obsolete["superseded"], id)
 			}
 		}

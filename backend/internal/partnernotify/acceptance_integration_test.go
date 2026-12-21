@@ -8,8 +8,27 @@ import (
 
 	"github.com/google/uuid"
 	mp "github.com/sk1fy/amocrm-pro-admin/internal/managerplatform"
+	"github.com/sk1fy/amocrm-pro-admin/internal/partnerbilling"
 	"github.com/sk1fy/amocrm-pro-admin/internal/partners"
 )
+
+type noticePlatform struct {
+	source *sources
+}
+
+func (f noticePlatform) Promos(_ context.Context, in mp.PromoInput) (mp.PromoResult, error) {
+	if in.PartnerID != f.source.p.ID {
+		return mp.PromoResult{}, mp.ErrUnavailable
+	}
+	return mp.PromoResult{}, nil
+}
+
+func (f noticePlatform) PartnerCall(_ context.Context, in mp.PartnerRequest, key uuid.UUID) (mp.PartnerScope, error) {
+	if !in.NoticeSnapshot || in.Action != "read" || in.IncludeAdmins || !in.Pro || in.PartnerID != f.source.p.ID || key != uuid.Nil {
+		return mp.PartnerScope{}, mp.ErrUnavailable
+	}
+	return f.source.scope, nil
+}
 
 // Platform evidence and Telegram are simulated; the Admin DB, queue, partner
 // checks, templates, handoff and receipt transitions are real.
@@ -22,6 +41,10 @@ func TestAllSourcesToReceipt(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.Policy = policy
+	if _, err = w.Pool.Exec(ctx, `UPDATE partners SET phones_pending=false,plan_synced_at=now() WHERE id=$1`, s.p.ID); err != nil {
+		t.Fatal(err)
+	}
+	w.Reader = partnerbilling.New(w.Pool, 3*time.Second, noticePlatform{source: s})
 	if err = w.Directory.ConfigureRegistered(w.Bot, policy.Partners); err != nil {
 		t.Fatal(err)
 	}
@@ -54,9 +77,15 @@ func TestAllSourcesToReceipt(t *testing.T) {
 	collect(t, w)
 	collect(t, w)
 	state(t, w, "pending", 11)
+	want := map[string]string{
+		"Новый клиент по промокоду": "clients", "Установка виджета с вашим номером": "widgets", "Заканчивается срок виджета": "widgets", "Виджет удалён": "widgets", "Новый виджет у клиента": "widgets", "Скоро продление amoCRM": "accounts", "Изменилось число пользователей amoCRM": "accounts", "Клиенту продлили amoCRM": "accounts", "Бонусы начислены": "operations", "PRO скоро закончится": "accounts", "Подключён новый аккаунт": "accounts",
+	}
 	calls := 0
 	d := Dispatch{Worker: w, Base: policy.Base, Send: func(_ context.Context, id uuid.UUID, r partners.Delivery, m partners.TelegramMessage) Result {
-		if id != s.p.ID || r.Chat != 54 || !strings.HasPrefix(m.URL, policy.Base+"?section=") || m.Text == "" {
+		title, _, _ := strings.Cut(m.Text, "\n")
+		section := want[title]
+		delete(want, title)
+		if id != s.p.ID || r.Chat != 54 || section == "" || m.URL != policy.Base+"?section="+section {
 			t.Fatal("invalid handoff")
 		}
 		calls++
@@ -99,4 +128,55 @@ func TestMissingMarketCoverage(t *testing.T) {
 		s.advance(time.Minute)
 		a.MarketAt = stamp(s.now)
 	}
+}
+
+func TestStaleRosterRecovers(t *testing.T) {
+	w, s, _ := setup(t)
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE partners SET notification_settings='{"seats":true}'`); err != nil {
+		t.Fatal(err)
+	}
+	s.advance(time.Minute)
+	s.install("1", "", false)
+	s.advance(time.Minute)
+	a := &s.scope.Accounts[0]
+	a.RosterObservedAt = stamp(s.now)
+	*a.Users = 5
+	s.scope.NoticeFacts = append(s.scope.NoticeFacts, mp.NoticeFact{Account: "1", Topic: "seats", Before: 3, After: 5, At: s.now, Version: 2})
+	collect(t, w)
+	state(t, w, "pending", 1)
+	a.RosterState = "stale"
+	s.advance(time.Minute)
+	collect(t, w)
+	once(t, Dispatch{Worker: w, Base: testBase})
+	state(t, w, "pending", 1)
+	a.RosterState = "fresh"
+	s.advance(time.Minute)
+	collect(t, w)
+	once(t, Dispatch{Worker: w, Base: testBase, Send: func(context.Context, uuid.UUID, partners.Delivery, partners.TelegramMessage) Result {
+		return Result{Status: "sent"}
+	}})
+	state(t, w, "sent", 1)
+}
+
+func TestEveningFinalSurvivesMidnight(t *testing.T) {
+	w, s, _ := setup(t)
+	s.advance(10 * time.Hour)
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE partners SET paid_pro_until=$1`, s.now.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Pool.Exec(t.Context(), `UPDATE partner_telegram_destinations SET chat_id=-25,group_name='Group',paused=true`); err != nil {
+		t.Fatal(err)
+	}
+	collect(t, w)
+	once(t, Dispatch{Worker: w, Base: testBase})
+	state(t, w, "pending", 1)
+	s.advance(11 * time.Hour)
+	collect(t, w)
+	once(t, Dispatch{Worker: w, Base: testBase, Send: func(_ context.Context, _ uuid.UUID, r partners.Delivery, m partners.TelegramMessage) Result {
+		if r.Chat != 54 || r.Group || !strings.Contains(m.Text, "завершён") {
+			t.Fatal("wrong owner")
+		}
+		return Result{Status: "sent"}
+	}})
+	state(t, w, "sent", 1)
 }
