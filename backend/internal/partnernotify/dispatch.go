@@ -118,6 +118,24 @@ func (d Dispatch) Once(ctx context.Context) error {
 		return d.finish(ctx, b, "pending", reason, max(wait, time.Second*15<<min(b.attempts, 4)))
 	}
 	cancel := func(reason string) error { return d.finish(ctx, b, "cancelled", reason, 0) }
+	var kept []entry
+	var blocked []string
+	for _, e := range b.events {
+		if d.Policy.permits(b.partner, e.Topic) {
+			kept = append(kept, e)
+		} else {
+			blocked = append(blocked, e.Key)
+		}
+	}
+	if len(kept) == 0 {
+		return cancel("disabled")
+	}
+	if len(blocked) > 0 {
+		if _, err = d.Pool.Exec(ctx, `UPDATE partner_notices SET status='cancelled',claim=NULL,reason='disabled',attempts=attempts+1 WHERE claim=$1 AND status='sending' AND event_key=ANY($2)`, b.id, blocked); err != nil {
+			return err
+		}
+		b.events = kept
+	}
 	platform := false
 	for _, e := range b.events {
 		if e.Topic != "pro_expiry" && e.Topic != "billing" {

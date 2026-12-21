@@ -27,6 +27,8 @@ type Service struct {
 	deliveryEnabled               bool
 	verifyGroup                   GroupVerifier
 	telegramBot                   string
+	registeredTelegram            bool
+	telegramPilot                 map[uuid.UUID]bool
 	telegramUsers                 map[uuid.UUID][]int64
 	pool                          *pgxpool.Pool
 	timeout, absoluteTTL, idleTTL time.Duration

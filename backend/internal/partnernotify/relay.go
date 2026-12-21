@@ -18,6 +18,9 @@ import (
 // Only the local bot holds Telegram credentials. A proxy failure is not
 // evidence that Telegram rejected the message.
 func Relay(origin, secret string) (Sender, error) {
+	return BotRelay(origin, secret, "")
+}
+func BotRelay(origin, secret, bot string) (Sender, error) {
 	u, err := url.Parse(origin)
 	if err != nil || u.Scheme != "http" || u.Hostname() != "127.0.0.1" || u.Port() == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.ForceQuery || len(secret) < 32 {
 		return nil, errors.New("invalid private delivery relay")
@@ -38,6 +41,9 @@ func Relay(origin, secret string) (Sender, error) {
 			return Result{Status: "rejected"}
 		}
 		req.Header.Set("Authorization", "Bearer "+secret)
+		if bot != "" && bot != TestBot {
+			req.Header.Set("X-Partner-Bot", bot)
+		}
 		req.Header.Set("Content-Type", "application/json")
 		resp, err := client.Do(req)
 		if err != nil {

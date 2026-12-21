@@ -17,6 +17,7 @@ type ScopeReader interface {
 	NoticeScope(context.Context, partners.Partner) (mp.PartnerScope, error)
 }
 type Worker struct {
+	Policy    Policy
 	Pool      *pgxpool.Pool
 	Directory *partners.Service
 	Reader    ScopeReader
@@ -68,6 +69,9 @@ func (w *Worker) Collect(ctx context.Context) error {
 	for _, r := range routes {
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		if w.Policy.Partners != nil && !w.Policy.Partners[r.Partner] {
+			continue
 		}
 		child, cancel := context.WithTimeout(ctx, 20*time.Second)
 		if err := w.collect(child, r); err != nil {
@@ -156,7 +160,7 @@ func (w *Worker) collect(ctx context.Context, r route) error {
 				rows.Close()
 				return e
 			}
-			if skipReason(ref, settings) == "disabled" {
+			if !w.Policy.permits(r.Partner, ref.Topic) || skipReason(ref, settings) == "disabled" {
 				obsolete["disabled"] = append(obsolete["disabled"], id)
 				continue
 			}
@@ -182,6 +186,8 @@ func (w *Worker) collect(ctx context.Context, r route) error {
 				kind = "group"
 			}
 			switch {
+			case !w.Policy.permits(r.Partner, event.Topic):
+				status, reason = "cancelled", "disabled"
 			case !event.Final && (r.Paused || old.Destination != uuid.Nil && old.Destination != r.Destination && event.At.Before(r.Changed)):
 				status, reason = "cancelled", "route_changed"
 			case !event.Final && event.At.Before(r.Changed) && event.Topic != "renewal" && event.Topic != "expiring" && event.Topic != "pro_expiry":

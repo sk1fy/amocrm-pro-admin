@@ -50,19 +50,41 @@ type TelegramStart struct {
 var telegramName = regexp.MustCompile("^[A-Za-z0-9_]{1,32}$")
 
 func (s *Service) ConfigureTelegram(bot, routes string) error {
+	return s.configureTelegram(bot, routes, false, nil)
+}
+
+func (s *Service) ConfigureRegistered(bot string, pilot map[uuid.UUID]bool) error {
+	if strings.EqualFold(bot, "rkrs_partners_testik_bot") {
+		return ErrInvalid
+	}
+	return s.configureTelegram(bot, "", true, pilot)
+}
+func (s *Service) registered(id uuid.UUID) bool {
+	return s.registeredTelegram && id != uuid.Nil && (s.telegramPilot == nil || s.telegramPilot[id])
+}
+func (s *Service) eligible(id uuid.UUID) bool {
+	return s.registered(id) || len(s.telegramUsers[id]) != 0
+}
+func (s *Service) allowsOwner(id uuid.UUID, user int64) bool {
+	return user > 0 && (s.registered(id) || slices.Contains(s.telegramUsers[id], user))
+}
+func (s *Service) configureTelegram(bot, routes string, registered bool, pilot map[uuid.UUID]bool) error {
 	if len(bot) < 5 || !telegramName.MatchString(bot) || !strings.HasSuffix(strings.ToLower(bot), "bot") {
 		return ErrInvalid
 	}
 	users := make(map[uuid.UUID][]int64)
-	for pair := range strings.SplitSeq(routes, ",") {
-		owner, value, ok := strings.Cut(strings.TrimSpace(pair), "=")
-		partner, err := uuid.Parse(owner)
-		user, parseErr := strconv.ParseInt(value, 10, 64)
-		if !ok || err != nil || partner == uuid.Nil || parseErr != nil || user <= 0 || slices.Contains(users[partner], user) {
-			return ErrInvalid
+	if !registered {
+		for pair := range strings.SplitSeq(routes, ",") {
+			owner, value, ok := strings.Cut(strings.TrimSpace(pair), "=")
+			partner, err := uuid.Parse(owner)
+			user, parseErr := strconv.ParseInt(value, 10, 64)
+			if !ok || err != nil || partner == uuid.Nil || parseErr != nil || user <= 0 || slices.Contains(users[partner], user) {
+				return ErrInvalid
+			}
+			users[partner] = append(users[partner], user)
 		}
-		users[partner] = append(users[partner], user)
 	}
+	s.registeredTelegram, s.telegramPilot = registered, pilot
 	s.telegramUsers = users
 	s.telegramBot = bot
 	return nil
@@ -124,7 +146,7 @@ func (s *Service) Telegram(ctx context.Context, partner uuid.UUID, cookie string
 		}
 		out.DeliveryEnabled = s.deliveryEnabled
 		out.State = "disconnected"
-		if len(s.telegramUsers[partner]) == 0 {
+		if !s.eligible(partner) {
 			out.State = "disabled"
 		}
 		out.Observed = time.Now().UTC()
@@ -133,12 +155,12 @@ func (s *Service) Telegram(ctx context.Context, partner uuid.UUID, cookie string
 		var bot, name, username string
 		var expires *time.Time
 		err := tx.QueryRow(ctx, `SELECT id,bot,confirmed_at IS NOT NULL,COALESCE(session_id=$2,false),
- coalesce(expires_at<=clock_timestamp(),false),expires_at,display_name,username,(NOT delivery_blocked AND COALESCE(telegram_id=ANY($3::bigint[]),true))
+ coalesce(expires_at<=clock_timestamp(),false),expires_at,display_name,username,(NOT delivery_blocked AND ($5 OR telegram_id IS NULL OR coalesce(telegram_id=ANY($3::bigint[]),false)))
   ,(confirmed_at IS NULL AND EXISTS(SELECT FROM partner_telegram current_binding WHERE current_binding.partner_id=$1 AND current_binding.confirmed_at IS NOT NULL))
  FROM partner_telegram WHERE partner_id=$1
  ORDER BY CASE WHEN confirmed_at IS NULL AND session_id=$2 AND expires_at>clock_timestamp() AND bot=$4
- AND (telegram_id IS NULL OR telegram_id=ANY($3::bigint[])) AND cardinality($3::bigint[])>0 THEN 0
- WHEN confirmed_at IS NOT NULL THEN 1 ELSE 2 END LIMIT 1`, partner, session, s.telegramUsers[partner], s.telegramBot).Scan(&id, &bot, &confirmed, &own, &expired, &expires, &name, &username, &permitted, &out.Replacing)
+ AND ($5 OR ((telegram_id IS NULL OR telegram_id=ANY($3::bigint[])) AND cardinality($3::bigint[])>0)) THEN 0
+ WHEN confirmed_at IS NOT NULL THEN 1 ELSE 2 END LIMIT 1`, partner, session, s.telegramUsers[partner], s.telegramBot, s.registered(partner)).Scan(&id, &bot, &confirmed, &own, &expired, &expires, &name, &username, &permitted, &out.Replacing)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -147,15 +169,15 @@ func (s *Service) Telegram(ctx context.Context, partner uuid.UUID, cookie string
 		}
 		out.ID = &id
 		switch {
-		case confirmed && (!permitted || bot != s.telegramBot || len(s.telegramUsers[partner]) == 0):
+		case confirmed && (!permitted || bot != s.telegramBot || !s.eligible(partner)):
 			out.State = "reconnect"
-			out.CanReconnect = len(s.telegramUsers[partner]) > 0
+			out.CanReconnect = s.eligible(partner)
 		case confirmed:
 			out.State = "connected"
 			out.Name = name
 			out.Username = username
 			return s.readDestination(ctx, tx, &out)
-		case len(s.telegramUsers[partner]) == 0:
+		case !s.eligible(partner):
 			out.ID = nil
 		case !permitted || !own || expired || bot != s.telegramBot:
 			out.State = "expired"
@@ -206,7 +228,7 @@ func (s *Service) telegramCommand(ctx context.Context, tx pgx.Tx, partner, sessi
 	case "group", "dismiss", "private":
 		return s.changeDestination(ctx, tx, partner, in)
 	case "issue":
-		if len(s.telegramUsers[partner]) == 0 {
+		if !s.eligible(partner) {
 			return ErrConflict
 		}
 		id := uuid.New()
@@ -232,7 +254,7 @@ func (s *Service) telegramCommand(ctx context.Context, tx pgx.Tx, partner, sessi
 			return err
 		}
 		tag, err = tx.Exec(ctx, `UPDATE partner_telegram SET confirmed_at=clock_timestamp(),session_id=NULL,expires_at=NULL
- WHERE partner_id=$1 AND id=$2 AND session_id=$3 AND bot=$4 AND telegram_id=ANY($5::bigint[]) AND expires_at>clock_timestamp()`, partner, in.ID, session, s.telegramBot, s.telegramUsers[partner])
+ WHERE partner_id=$1 AND id=$2 AND session_id=$3 AND bot=$4 AND telegram_id>0 AND ($6 OR telegram_id=ANY($5::bigint[])) AND expires_at>clock_timestamp()`, partner, in.ID, session, s.telegramBot, s.telegramUsers[partner], s.registered(partner))
 		if err == nil && tag.RowsAffected() == 1 {
 			_, err = tx.Exec(ctx, `INSERT INTO partner_telegram_destinations(binding_id,chat_id)
  SELECT id,telegram_id FROM partner_telegram WHERE id=$1`, in.ID)
@@ -276,7 +298,7 @@ func (s *Service) StartTelegram(ctx context.Context, in TelegramStart) error {
 	if err != nil {
 		return err
 	}
-	if !slices.Contains(s.telegramUsers[owner], in.User) {
+	if !s.allowsOwner(owner, in.User) {
 		return ErrConflict
 	}
 	tag, err := s.pool.Exec(ctx, `UPDATE partner_telegram t SET telegram_id=$2,display_name=$3,username=$4,challenge_hash=NULL

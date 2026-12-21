@@ -80,3 +80,4 @@
 - [0064. Настройки и текст Telegram](0064-partner-notice-templates.md).
 - [0065. События Telegram](0065-partner-notices.md).
 - [0066. Доставка Telegram](0066-partner-dispatch.md).
+- [0067. Окружения Telegram](0067-telegram-environments.md).

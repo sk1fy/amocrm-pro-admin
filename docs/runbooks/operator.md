@@ -596,3 +596,24 @@ PARTNER_TELEGRAM_DELIVER=false. Перезапустите Admin штатно с
 Верните DELIVER=true через тот же механизм. Диспетчер проверяет актуальность
 при выдаче. Не сбрасывайте unknown, отправка могла состояться.
 Уже переданное боту сообщение остановкой отозвать нельзя.
+
+### Подготовка пилота Telegram
+
+Поверх release и partners подключить docker-compose.telegram.yml.
+Нужен отдельный мост из loopback admin-api в loopback процесса бота
+для двух POST /internal/verify-group и /internal/send. Снаружи только
+POST /telegram. Не использовать учётные данные и БД стенда.
+
+В обоих процессах PARTNER_TELEGRAM_MODE=production, одинаковые
+PARTNER_TELEGRAM_BOT (без @), PARTNER_TELEGRAM_PARTNERS (UUID через
+запятую либо явно all), отдельный PARTNER_TELEGRAM_RELAY_SECRET.
+PARTNERS_PUBLIC_ORIGIN в Admin строго https://part.rkrs.ru.
+PARTNER_TELEGRAM_VERIFY_ORIGIN указывает на локальный мост.
+Начать с выключенных COLLECT и DELIVER. Для пробного сбора включить
+PARTNER_TELEGRAM_COLLECT, PARTNER_TELEGRAM_TOPICS=billing.
+Допустимые темы через запятую без пробелов либо none (по умолчанию).
+Перед отправкой сверить очередь и разрешения. Включать
+PARTNER_TELEGRAM_DELIVER сначала на боте, затем в Admin.
+Ставить на паузу в обратном порядке, дождаться окончания попыток.
+Снятие темы отменяет события, включая ожидающие, с причиной disabled.
+Пауза сохраняет очередь. Не использовать смену тем вместо паузы.

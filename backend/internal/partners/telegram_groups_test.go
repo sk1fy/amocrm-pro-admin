@@ -179,3 +179,48 @@ func TestTelegramGroupRouting(t *testing.T) {
 		t.Fatal("revoked")
 	}
 }
+
+func TestRegisteredPilot(t *testing.T) {
+	ctx := t.Context()
+	pool := testkit.Postgres(t)
+	testkit.Reset(t, pool)
+	s := NewService(pool, 4*time.Second, time.Hour, time.Hour, true)
+	pass := uuid.NewString()
+	p, err := s.Save(ctx, uuid.New(), uuid.Nil, Input{Name: "Fixture", Contact: "A", Email: "fixture@example.invalid", INN: "9900000017", Phones: []string{"70000000001"}, Enabled: true, Password: pass}, uuid.NewString())
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, cookie, err := s.Login(ctx, p.Phones[0], pass, "127.0.0.1", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = s.ConfigureRegistered("fixture_bot", map[uuid.UUID]bool{p.ID: true}); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := s.Telegram(ctx, p.ID, cookie.Value, uuid.New(), TelegramCommand{Action: "issue"})
+	if err != nil || pending.State != "pending" {
+		t.Fatal(err, pending.State)
+	}
+	confirm := func() (Telegram, error) {
+		return s.Telegram(ctx, p.ID, cookie.Value, uuid.New(), TelegramCommand{"confirm", *pending.ID})
+	}
+	if _, err = confirm(); err == nil {
+		t.Fatal("missing claim")
+	}
+	if err = s.StartTelegram(ctx, TelegramStart{Challenge: challenge(cookie.Value, *pending.ID), User: 52, Name: "Fixture"}); err != nil {
+		t.Fatal(err)
+	}
+	out, err := confirm()
+	if err != nil || out.State != "connected" {
+		t.Fatal(err, out.State)
+	}
+	if _, err = s.BotOwner(ctx, 52); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.ConfigureRegistered("fixture_bot", map[uuid.UUID]bool{uuid.New(): true}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.BotOwner(ctx, 52); err == nil {
+		t.Fatal("removed pilot")
+	}
+}

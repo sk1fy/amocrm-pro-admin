@@ -1,0 +1,14 @@
+# Explicit production overlay for the partners stack. Bot runs on the host.
+services:
+  admin-api:
+    environment:
+      PARTNER_TELEGRAM_MODE: production
+      PARTNER_TELEGRAM_BOT: "${PARTNER_TELEGRAM_BOT:?set production username}"
+      PARTNER_TELEGRAM_PARTNERS: "${PARTNER_TELEGRAM_PARTNERS:?set pilot UUIDs}"
+      PARTNER_TELEGRAM_TOPICS: "${PARTNER_TELEGRAM_TOPICS:-none}"
+      PARTNER_TELEGRAM_COLLECT: "${PARTNER_TELEGRAM_COLLECT:-false}"
+      PARTNER_TELEGRAM_DELIVER: "${PARTNER_TELEGRAM_DELIVER:-false}"
+      PARTNER_TELEGRAM_VERIFY_ORIGIN: "${PARTNER_TELEGRAM_VERIFY_ORIGIN:?set private loopback bridge}"
+      PARTNER_TELEGRAM_RELAY_SECRET: "${PARTNER_TELEGRAM_RELAY_SECRET:?set dedicated relay secret}"
+    ports:
+      - "127.0.0.1:${MANAGEMENT_PORT:-8092}:8092"
