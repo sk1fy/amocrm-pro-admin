@@ -117,11 +117,16 @@ func partnerKey(r *http.Request) (uuid.UUID, error) {
 }
 
 func profile(p partners.Partner) any {
+	legalName := ""
+	if p.Legal != nil {
+		legalName = p.Legal.Name
+	}
 	until := p.PaidProUntil
 	if until == nil || p.TrialUntil != nil && p.TrialUntil.After(*until) {
 		until = p.TrialUntil
 	}
 	return struct {
+		LegalName       string               `json:"legal_name,omitempty"`
 		Notifications   map[string]bool      `json:"notifications"`
 		TracksActivity  bool                 `json:"tracks_activity"`
 		CabinetType     partners.CabinetType `json:"cabinet_type"`
@@ -133,7 +138,7 @@ func profile(p partners.Partner) any {
 		Pro             bool                 `json:"pro"`
 		Until           *time.Time           `json:"pro_until"`
 		Trial           bool                 `json:"trial_available"`
-	}{p.Notifications, p.TracksActivity, p.CabinetType, p.ID, p.Name, p.Phones, p.INN, p.AccountingEmail, p.Pro, until, p.CabinetType == partners.Simple && !p.TrialUsed}
+	}{legalName, p.Notifications, p.TracksActivity, p.CabinetType, p.ID, p.Name, p.Phones, p.INN, p.AccountingEmail, p.Pro, until, p.CabinetType == partners.Simple && !p.TrialUsed}
 }
 
 func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route routes.Route) (any, error) {
@@ -250,15 +255,24 @@ func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route rou
 		}
 	case routes.PartnerOrder:
 		var in struct {
-			Episode *uuid.UUID `json:"episode_id"`
-			Price   int        `json:"price_rub"`
-			Bonus   *int       `json:"bonus"`
-			Method  string     `json:"method"`
+			Places      *int       `json:"places"`
+			PlacesUntil *time.Time `json:"places_until"`
+			Episode     *uuid.UUID `json:"episode_id"`
+			Price       int        `json:"price_rub"`
+			Bonus       *int       `json:"bonus"`
+			Method      string     `json:"method"`
 		}
 		if decodeJSON(r, &in) != nil || in.Bonus == nil {
 			return nil, partners.ErrInvalid
 		}
-		err = h.billing.Execute(ctx, p, partnerbilling.Command{Actor: p.ID, Key: key, Kind: "order", Episode: in.Episode, Price: in.Price, Bonus: *in.Bonus, Method: in.Method})
+		places := 0
+		if in.Places != nil {
+			places = *in.Places
+			if places != 3 && places != 5 {
+				return nil, partners.ErrInvalid
+			}
+		}
+		err = h.billing.Execute(ctx, p, partnerbilling.Command{Actor: p.ID, Key: key, Kind: "order", Places: places, PlacesUntil: in.PlacesUntil, Episode: in.Episode, Price: in.Price, Bonus: *in.Bonus, Method: in.Method})
 	case routes.PartnerCancel:
 		var in struct {
 			ID uuid.UUID `json:"id"`

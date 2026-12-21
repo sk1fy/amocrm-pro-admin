@@ -20,6 +20,8 @@ import (
 )
 
 type Command struct {
+	Places          int        `json:"places,omitempty"`
+	PlacesUntil     *time.Time `json:"places_until,omitempty"`
 	Until           *time.Time `json:"paid_until,omitempty"`
 	Actor, Key      uuid.UUID  `json:"-"`
 	ActorName, Kind string     `json:"-"`
@@ -45,13 +47,18 @@ func (s *Service) quote(ctx context.Context, p partners.Partner, episode *uuid.U
 	if episode == nil {
 		return quote{title: "PRO-кабинет партнёра на год", price: 20000}, nil
 	}
-	p.Pro = false // pricing does not require disclosure of account administrators
-	scope, err := s.Scope(ctx, p)
+	// Preserve the tariff when checking the place, without requesting contacts.
+	if err := s.ready(ctx, p.ID); err != nil {
+		return quote{}, err
+	}
+	in := scopeRequest(p, "read")
+	in.InventorySnapshot = p.Pro
+	scope, err := s.platform.PartnerCall(ctx, in, uuid.Nil)
 	if err != nil {
 		return quote{}, err
 	}
 	for _, item := range scope.Installations {
-		if item.EpisodeID == *episode && item.Price != nil && *item.Price > 0 {
+		if !item.OverLimit && item.EpisodeID == *episode && item.Price != nil && *item.Price > 0 {
 			for _, product := range scope.Products {
 				if product.ID == item.ProductID {
 					return quote{title: product.Name + " · ID " + item.AccountID, price: *item.Price, approval: item.ApprovalRequired}, nil
@@ -65,6 +72,11 @@ func (s *Service) quote(ctx context.Context, p partners.Partner, episode *uuid.U
 func (s *Service) Execute(ctx context.Context, p partners.Partner, c Command) error {
 	if p.CabinetType == partners.Demo {
 		return partners.ErrDemo
+	}
+	if c.Places != 0 || c.PlacesUntil != nil {
+		if c.Kind != "order" || c.Episode != nil || c.PlacesUntil == nil || (c.Places != 3 && c.Places != 5) {
+			return partners.ErrInvalid
+		}
 	}
 	body, err := json.Marshal(c)
 	if err != nil || c.Key == uuid.Nil || c.Actor == uuid.Nil {
@@ -93,7 +105,7 @@ func (s *Service) Execute(ctx context.Context, p partners.Partner, c Command) er
 		}
 	}
 	var q quote
-	if c.Kind == "order" || c.Kind == "request" {
+	if (c.Kind == "order" || c.Kind == "request") && c.Places == 0 {
 		q, err = s.quote(ctx, p, c.Episode)
 		if err != nil {
 			return err
@@ -207,13 +219,26 @@ func expiry(now time.Time, method string) time.Time {
 }
 
 func reserve(ctx context.Context, tx pgx.Tx, id uuid.UUID, c Command, q quote) (*uuid.UUID, error) {
+	if c.Places != 0 {
+		// Pin both price and deadline to the displayed offer under the partner lock.
+		err := tx.QueryRow(ctx, `SELECT price_rub FROM partner_place_offers,partners
+ WHERE partners.id=$1 AND enabled AND places=$2 AND paid_pro_until=$3 AND paid_pro_until>now()
+ FOR SHARE OF partner_place_offers`, id, c.Places, c.PlacesUntil).Scan(&q.price)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, partners.ErrConflict
+		}
+		if err != nil {
+			return nil, err
+		}
+		q.title = map[int]string{3: "+3 аккаунта", 5: "+5 аккаунтов"}[c.Places] + " до " + c.PlacesUntil.In(time.FixedZone("MSK", 10800)).Format("02.01.2006 15:04") + " МСК"
+	}
 	if c.Method != "invoice" && c.Method != "card" || c.Bonus < 0 || c.Bonus > q.price {
 		return nil, partners.ErrInvalid
 	}
 	if c.Price != q.price {
 		return nil, partners.ErrConflict
 	}
-	if _, err := tx.Exec(ctx, `UPDATE partner_orders SET status='expired' WHERE partner_id=$1 AND status='pending' AND expires_at<=now()`, id); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE partner_orders SET status='expired' WHERE partner_id=$1 AND status='pending' AND least(expires_at,places_until)<=now()`, id); err != nil {
 		return nil, err
 	}
 	var balance int64
@@ -229,8 +254,8 @@ func reserve(ctx context.Context, tx pgx.Tx, id uuid.UUID, c Command, q quote) (
 	if q.price == c.Bonus {
 		status = "processing"
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO partner_orders(id,partner_id,episode_id,title,price,bonus,method,expires_at,status)
- VALUES($1,$2,$3,$4,$5,$6,$7,NULL,$8)`, order, id, c.Episode, q.title, q.price, c.Bonus, c.Method, status)
+	_, err := tx.Exec(ctx, `INSERT INTO partner_orders(id,partner_id,episode_id,title,price,bonus,method,expires_at,status,places,places_until)
+ VALUES($1,$2,$3,$4,$5,$6,$7,NULL,$8,NULLIF($9::integer,0),$10)`, order, id, c.Episode, q.title, q.price, c.Bonus, c.Method, status, c.Places, c.PlacesUntil)
 	if err != nil || status == "pending" {
 		return nil, err
 	}
@@ -258,15 +283,16 @@ func payment(ctx context.Context, tx pgx.Tx, partner uuid.UUID, c Command) (*uui
 			return nil, err
 		}
 		return nil, changed(tx.Exec(ctx, `UPDATE partner_orders SET url=$3,issued_at=coalesce(issued_at,$4),
-   expires_at=coalesce(expires_at, CASE WHEN method='card' THEN $5::timestamptz ELSE $6::timestamptz END)
-   WHERE partner_id=$1 AND id=$2 AND status='pending'
+   expires_at=least(places_until,coalesce(expires_at, CASE WHEN method='card' THEN $5::timestamptz ELSE $6::timestamptz END))
+   WHERE partner_id=$1 AND id=$2 AND status='pending' AND (places IS NULL OR places_until>now())
      AND (expires_at>now() OR (expires_at IS NULL AND bonus<=(`+balanceSQL+`)))`,
 			partner, c.ID, c.URL, issued, expiry(issued, "card"), expiry(issued, "invoice")))
 	case "confirm":
 		// Expired invoices may be settled later. Reacquire the entire original
 		// discount under the owner lock, never taking another order's reservation.
 		err := changed(tx.Exec(ctx, `UPDATE partner_orders o SET status='processing'
-    WHERE o.partner_id=$1 AND o.id=$2 AND (
+    WHERE o.partner_id=$1 AND o.id=$2 AND (o.places IS NULL OR o.status='processing' OR
+ (o.places_until>now() AND EXISTS(SELECT FROM partners WHERE id=$1 AND enabled AND paid_pro_until>=o.places_until))) AND (
       o.status='processing' OR
       (o.status='pending' AND o.expires_at>now()) OR
       (o.method='invoice' AND o.status IN ('pending','expired') AND o.expires_at<=now()
@@ -284,14 +310,14 @@ func (s *Service) fulfill(ctx context.Context, p partners.Partner, id uuid.UUID)
 		return partners.ErrDemo
 	}
 	var episode *uuid.UUID
-	var price int
+	var price, places int
 	var approved bool
 	var status string
 	dbctx, cancel := context.WithTimeout(ctx, s.timeout)
-	err := s.pool.QueryRow(dbctx, `SELECT o.episode_id,o.price,o.status,coalesce(a.status='approved',false) FROM partner_orders o
+	err := s.pool.QueryRow(dbctx, `SELECT o.episode_id,o.price,coalesce(o.places,0),o.status,coalesce(a.status='approved',false) FROM partner_orders o
  JOIN partners owner ON owner.id=o.partner_id AND NOT owner.is_demo AND owner.archived_at IS NULL
  LEFT JOIN partner_approvals a ON a.partner_id=o.partner_id AND a.episode_id=o.episode_id
- WHERE o.partner_id=$1 AND o.id=$2`, p.ID, id).Scan(&episode, &price, &status, &approved)
+ WHERE o.partner_id=$1 AND o.id=$2`, p.ID, id).Scan(&episode, &price, &places, &status, &approved)
 	cancel()
 	if err != nil || status == "paid" {
 		return err
@@ -342,7 +368,12 @@ func (s *Service) fulfill(ctx context.Context, p partners.Partner, id uuid.UUID)
 		if err != nil || tag.RowsAffected() == 0 {
 			return err
 		}
-		if episode == nil {
+		if places != 0 {
+			// Publish an absolute snapshot through the existing revisioned outbox.
+			if _, err = tx.Exec(finish, `UPDATE partners SET plan_revision=greatest(clock_timestamp(),plan_revision+interval '1 microsecond'),plan_synced_at=NULL WHERE id=$1`, p.ID); err != nil {
+				return err
+			}
+		} else if episode == nil {
 			if _, err = tx.Exec(finish, `UPDATE partners SET paid_pro_until=greatest(now(),paid_pro_until,trial_until)+interval '1 year' WHERE id=$1`, p.ID); err != nil {
 				return err
 			}

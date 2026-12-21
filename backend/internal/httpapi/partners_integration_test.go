@@ -273,6 +273,9 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	payment("cancel", "", uuid.NewString(), 409)
 	const document = "https://pay.example.invalid/document"
 	payment("document", document, uuid.NewString(), 200)
+	if strings.Contains(call(portal, routes.PartnerWallet, other, "", "", 200).Body.String(), document) {
+		t.Fatal("foreign document exposed")
+	}
 	decodeBody(t, call(portal, routes.PartnerWallet, session, "", "", 200), &wallet)
 	if wallet.Balance != 2000 || len(wallet.Orders) != 2 || wallet.Orders[0].Status != "paid" || wallet.Orders[0].Document != document {
 		t.Fatal("incorrect wallet after manual confirmation")
