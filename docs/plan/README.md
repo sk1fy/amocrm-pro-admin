@@ -7,6 +7,8 @@
 
 ## Открытые проверки перед выпуском
 
+- [Получатель и меню Telegram](partner-telegram-53.md).
+
 - [Личный Telegram](partner-telegram-52.md).
 
 - [Кабинет партнёра. Этапы 3 и 4](partner-cabinet-stage-3-4.md).

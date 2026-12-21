@@ -76,3 +76,4 @@
 
 - [0061. Пакеты мест в кабинете партнёра](0061-partner-packages.md).
 - [0062. Личный Telegram](0062-partner-telegram.md).
+- [0063. Группы и личное меню Telegram](0063-partner-telegram-group.md).
