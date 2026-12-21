@@ -978,3 +978,55 @@
     left: 8px;
   }
 }
+
+.tgName {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.tgPanel {
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.tgPanel h3,
+.tgPanel p {
+  margin: 0;
+}
+.tgPanel button {
+  justify-self: start;
+}
+.tgLink {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 12px;
+}
+.tgLink div {
+  flex: 1 1 165px;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.tgLink svg {
+  max-width: 100%;
+  height: auto;
+}
+@media (max-width: 560px) {
+  .tgDesktop,
+  .tgLink svg {
+    display: none;
+  }
+  .tgPanel {
+    padding: 12px;
+  }
+}
+.tgButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

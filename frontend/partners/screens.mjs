@@ -183,7 +183,8 @@ try {
     if (pathname.startsWith('/api/')) {
       if (me.cabinet_type === 'test' && pathname !== '/api/v1/partners/me')
         errors.push('Live request in test mode ' + pathname)
-      const payload = { me, scope, wallet }[pathname.split('/').pop()]
+      const telegram = { state: 'disconnected', observed_at: '2026-11-09T00:00:00Z' }
+      const payload = { me, scope, wallet, telegram }[pathname.split('/').pop()]
       if (!payload || route.request().method() !== 'GET') {
         errors.push(pathname)
         return route.abort()
