@@ -25,7 +25,7 @@ func (s *sources) install(id, topic string, locked bool) {
 	s.scope.NoticeFacts = append(s.scope.NoticeFacts, mp.NoticeFact{Episode: ep, Connected: s.now, Account: id, Product: "widget", Topic: topic, At: s.now, Client: "Private", Phone: "secret", Version: 1})
 	s.scope.Installations = append(s.scope.Installations, mp.PartnerInstallation{EpisodeID: ep, ProductID: "widget", AccountID: id, OverLimit: locked})
 	users, ok := 3, true
-	s.scope.Accounts = append(s.scope.Accounts, mp.PartnerAccount{ID: id, Domain: "fixture.amocrm.test", RosterState: "fresh", RosterObservedAt: stamp(s.now), Users: &users, OverLimit: locked, HasWidgetSource: &ok, MarketEpoch: "source", MarketAt: stamp(s.now)})
+	s.scope.Accounts = append(s.scope.Accounts, mp.PartnerAccount{ID: id, Domain: "fixture.amocrm.test", RosterState: "fresh", RosterObservedAt: stamp(s.now), Users: &users, OverLimit: locked, HasWidgetSource: &ok, MarketEpoch: "source", MarketCoverage: "fixture", MarketAt: stamp(s.now)})
 }
 func (s *sources) advance(d time.Duration) { s.now = s.now.Add(d); s.scope.ObservedAt = stamp(s.now) }
 func find(t *testing.T, events []entry, topic string) entry {

@@ -246,7 +246,7 @@ func accountEvents(a mp.PartnerAccount, old observation, current *observation, n
 }
 
 func validInventory(a mp.PartnerAccount) bool {
-	if a.MarketEpoch == "" || a.InventoryStale || a.HasWidgetSource == nil || !*a.HasWidgetSource || instant(a.MarketAt).IsZero() {
+	if a.MarketEpoch == "" || a.MarketCoverage == "" || a.InventoryStale || a.HasWidgetSource == nil || !*a.HasWidgetSource || instant(a.MarketAt).IsZero() {
 		return false
 	}
 	for _, w := range a.Inventory {
