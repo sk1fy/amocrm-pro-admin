@@ -12,6 +12,7 @@ const crumbLabels: Record<string, string> = {
   employees: 'Сотрудники',
   sessions: 'Сессии',
   audit: 'Аудит',
+  telegram: 'Telegram',
   settings: 'Настройки',
   stats: 'Статистика',
   history: 'История',

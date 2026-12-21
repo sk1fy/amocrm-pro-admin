@@ -17,6 +17,9 @@ export function SystemNav() {
     { to: '/system/employees', label: 'Сотрудники', adminOnly: true },
     { to: '/system/sessions', label: 'Сессии' },
     { to: '/system/audit', label: 'Аудит' },
+    ...(me.data?.permissions.includes('partner_notices:read')
+      ? [{ to: '/system/telegram', label: 'Telegram' }]
+      : []),
   ]
   return (
     <nav className={page.tabs} aria-label="Система">

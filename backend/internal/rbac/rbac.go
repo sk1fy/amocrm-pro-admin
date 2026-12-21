@@ -19,6 +19,7 @@ const (
 	ConnectionsRead          = "connections:read"
 	IntegrationsRead         = "integrations:read"
 	OperationsRead           = "operations:read"
+	NoticeRead               = "partner_notices:read"
 	SystemRead               = "system:read"
 	AuditRead                = "audit:read"
 	SessionsSelf             = "sessions:self"
@@ -49,6 +50,7 @@ var AllPermissions = []string{
 	ConnectionsRead,
 	IntegrationsRead,
 	OperationsRead,
+	NoticeRead,
 	SystemRead,
 	AuditRead,
 	SessionsSelf,
@@ -80,6 +82,7 @@ var matrix = map[string]map[string]bool{
 		SystemRead: true, AuditRead: true, SessionsSelf: true, StatsRead: true,
 	},
 	RoleOperator: {
+		NoticeRead:   true,
 		AccountsRead: true, ConnectionsRead: true, IntegrationsRead: true, OperationsRead: true,
 		SystemRead: true, AuditRead: true, SessionsSelf: true,
 		ConnectionsCheck: true, ConnectionsEnable: true, ConnectionsDisable: true, ConnectionsRevoke: true,

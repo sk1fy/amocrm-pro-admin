@@ -4580,6 +4580,30 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/system/partner-notices:
+    get:
+      tags: [System]
+      operationId: partnerNoticeJournal
+      summary: Support only. Current queue, outcomes in 24 hours and 25 newest receipts.
+      parameters:
+        - $ref: '#/components/parameters/RequestID'
+        - { in: query, name: cursor, schema: { type: string, format: uuid } }
+        - { in: query, name: status, schema: { type: string, enum: [pending, sending, sent, failed, cancelled, unknown] } }
+      responses:
+        '200':
+          description: Redacted journal.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoticeReport'
+        '400':
+          $ref: '#/components/responses/InvalidArgument'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
   /api/v1/system/backends:
     get:
       tags: [System]
@@ -8507,6 +8531,38 @@ components:
         checked_at: {type: string, format: date-time}
         error:
           $ref: '#/components/schemas/BackendRegistryError'
+    NoticeReport:
+      type: object
+      additionalProperties: false
+      required: [observed_at, collect, deliver, pending, sending, failed, cancelled, unknown, oldest_at, next_cursor, items]
+      properties:
+        observed_at: { type: string, format: date-time }
+        collect: { type: boolean }
+        deliver: { type: boolean }
+        pending: { type: integer }
+        sending: { type: integer }
+        failed: { type: integer }
+        cancelled: { type: integer }
+        unknown: { type: integer }
+        oldest_at: { type: [string, 'null'], format: date-time }
+        next_cursor: { type: [string, 'null'], format: uuid }
+        items: { type: array, items: { $ref: '#/components/schemas/NoticeReceipt' } }
+    NoticeReceipt:
+      type: object
+      additionalProperties: false
+      required: [id, binding_id, topic, chat, status, reason, attempts, occurred_at, created_at, updated_at, due_at]
+      properties:
+        id: { type: string, format: uuid }
+        binding_id: { type: string, format: uuid }
+        topic: { type: string }
+        chat: { type: string }
+        status: { type: string }
+        reason: { type: string }
+        attempts: { type: integer }
+        occurred_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        due_at: { type: string, format: date-time }
     BackendList:
       type: object
       required: [items, observability]

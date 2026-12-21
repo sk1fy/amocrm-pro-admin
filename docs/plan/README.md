@@ -7,6 +7,8 @@
 
 ## Открытые проверки перед выпуском
 
+- [Журнал и проверка Telegram](partner-telegram-57-58.md).
+
 - [События и доставка Telegram](partner-telegram-55-56.md).
 
 - [Настройки и шаблоны Telegram](partner-telegram-54.md).

@@ -149,6 +149,19 @@ bench-admin: ## Run the large-list account benchmarks (10^4/10^5, no DB, not in 
 	@test -d backend || { echo "backend/ is not created yet (stage 1, part 1.2)" >&2; exit 1; }
 	$(DOCKER_GO) go test -run '^$$' -bench 'BenchmarkListAccountsLarge' -benchtime=3x -count=1 ./internal/accounts/
 
+.PHONY: notice-load-test
+notice-load-test: ## Compare partner API latency with and without the notification worker
+	@set -eu; \
+	project="notice-load-$$$$"; \
+	compose() { $(COMPOSE) -p "$$project" -f deploy/docker-compose.test.yml "$$@"; }; \
+	cleanup() { compose down --volumes --remove-orphans; }; \
+	trap cleanup EXIT; \
+	compose build migrate integration-test; \
+	compose up --detach --wait postgres; \
+	compose run --rm --no-deps migrate up; \
+	compose run --rm --no-deps -e NOTICE_LOAD_TEST=1 integration-test \
+		-count=3 -v -run '^TestNoticeQueueLatency$$' ./internal/httpapi
+
 integration-test: ## Migrations up/down and *_integration_test.go against disposable PostgreSQL
 	@test -f deploy/docker-compose.test.yml || { echo "deploy/docker-compose.test.yml is not created yet (stage 1, part 1.2)" >&2; exit 1; }
 	@set -eu; \

@@ -32,6 +32,7 @@ import { SystemPage } from '../features/system/SystemPage'
 import { EmployeesPage } from '../features/system/EmployeesPage'
 import { SessionsPage } from '../features/system/SessionsPage'
 import { AuditPage } from '../features/system/AuditPage'
+import { NoticePage } from '../features/system/NoticePage'
 import {
   accountsSearch,
   connectionSearch,
@@ -228,6 +229,12 @@ const sessionsRoute = createRoute({
   component: SessionsPage,
 })
 
+const noticeRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/system/telegram',
+  validateSearch: cursorSearch,
+  component: NoticePage,
+})
 const auditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/system/audit',
@@ -259,6 +266,7 @@ const routeTree = rootRoute.addChildren([
     employeesRoute,
     sessionsRoute,
     auditRoute,
+    noticeRoute,
   ]),
 ])
 

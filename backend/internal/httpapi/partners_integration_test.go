@@ -135,6 +135,8 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	call(portal, routes.PartnerLogin, nil, login, uuid.NewString(), 403, noHeader)
 	call(portal, routes.PartnerLogin, nil, strings.Replace(login, "80000000001", "70000000002", 1), uuid.NewString(), 401)
 	session := cookie(call(portal, routes.PartnerLogin, nil, login, uuid.NewString(), 200), partners.CookieName)
+	call(portal, routes.NoticeJournal, session, "", "", 404)
+	call(admin, routes.NoticeJournal, session, "", "", 401)
 	if session.MaxAge != 12*3600 || !strings.Contains(call(portal, routes.PartnerMe, session, "", "", 200).Body.String(), `"tracks_activity":false`) {
 		t.Fatal("legacy partner session changed")
 	}

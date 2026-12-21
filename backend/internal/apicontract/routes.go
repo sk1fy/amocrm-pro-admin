@@ -140,6 +140,7 @@ var (
 	Integration              = Route{Method: http.MethodGet, Path: "/api/v1/integrations/{backend}/{integration_id}"}
 	OperationsJobs           = Route{Method: http.MethodGet, Path: "/api/v1/operations/jobs"}
 	OperationsJob            = Route{Method: http.MethodGet, Path: "/api/v1/operations/jobs/{backend}/{job_id}"}
+	NoticeJournal            = Route{Method: http.MethodGet, Path: "/api/v1/system/partner-notices"}
 	SystemBackends           = Route{Method: http.MethodGet, Path: "/api/v1/system/backends"}
 	ActivitySettings         = Route{Method: http.MethodGet, Path: "/api/v1/connections/{backend}/{connection_id}/activity/settings"}
 	ActivityStatus           = Route{Method: http.MethodGet, Path: "/api/v1/connections/{backend}/{connection_id}/activity/status"}
@@ -213,6 +214,7 @@ var (
 		Integration,
 		OperationsJobs,
 		OperationsJob,
+		NoticeJournal,
 		SystemBackends,
 		ActivitySettings,
 		ActivityStatus,

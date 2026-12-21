@@ -326,3 +326,30 @@ func TestStage3SharedViewsAdminOnly(t *testing.T) {
 		t.Fatalf("operator delete own=%d %s", deleteOwn.Code, deleteOwn.Body.String())
 	}
 }
+
+func TestNoticeJournalRoles(t *testing.T) {
+	pool := testkit.Postgres(t)
+	testkit.Reset(t, pool)
+	router := testRouter(t, pool, 10)
+	store := employees.NewStore(pool, 2*time.Second)
+	const path = "/api/v1/system/partner-notices"
+	for role, status := range map[string]int{"viewer": 403, "operator": 200, "admin": 200} {
+		employee := createEmployee(t, t.Context(), store, role+"@example.invalid", "Fixture", role)
+		cookie := sessionCookie(t, doJSON(t, router, http.MethodPost, "/api/v1/auth/login", loginBody(employee.Email, testPassword), ""))
+		rec := doJSON(t, router, http.MethodGet, path, "", cookie)
+		if rec.Code != status {
+			t.Fatalf("%s: %d", role, rec.Code)
+		}
+		if status == 200 {
+			assertNoSecretJSONKeys(t, rec.Body.Bytes())
+			if rec.Header().Get("Cache-Control") != "no-store" || !strings.Contains(rec.Body.String(), `"items":[]`) {
+				t.Fatal(rec.Body.String())
+			}
+			for _, q := range []string{"?status=raw", "?status=sent&status=pending", "?cursor=bad", "?reference=x"} {
+				if doJSON(t, router, http.MethodGet, path+q, "", cookie).Code != 400 {
+					t.Fatal(q)
+				}
+			}
+		}
+	}
+}
