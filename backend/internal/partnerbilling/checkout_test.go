@@ -16,6 +16,8 @@ import (
 )
 
 type platformStub struct {
+	overLimit   bool
+	lastRead    managerplatform.PartnerRequest
 	episode     uuid.UUID
 	approval    bool
 	firstKey    uuid.UUID
@@ -31,9 +33,10 @@ func (p *platformStub) PartnerCall(_ context.Context, in managerplatform.Partner
 	}
 	price := 5000
 	if in.Action == "read" {
+		p.lastRead = in
 		return managerplatform.PartnerScope{
 			Products:      []managerplatform.PartnerProduct{{ID: "fixture", Name: "Тест"}},
-			Installations: []managerplatform.PartnerInstallation{{EpisodeID: p.episode, AccountID: "123", ProductID: "fixture", Price: &price, ApprovalRequired: p.approval}},
+			Installations: []managerplatform.PartnerInstallation{{EpisodeID: p.episode, OverLimit: p.overLimit, AccountID: "123", ProductID: "fixture", Price: &price, ApprovalRequired: p.approval}},
 		}, nil
 	}
 	if in.Action != "purchase" || in.OrderID == nil || *in.OrderID != key || in.EpisodeID == nil || *in.EpisodeID != p.episode || in.Price != price || (p.approval && !in.Approved) || in.Phones[0] != "+70000000001" {
@@ -102,6 +105,14 @@ func TestHoldAndConfirmedPurchase(t *testing.T) {
 	grant.Amount++
 	run(grant, partners.ErrConflict)
 	wallet(4000)
+	stub.overLimit = true
+	partner.Pro = true
+	run(Command{Kind: "request", Actor: partner.ID, Key: uuid.New(), Episode: &stub.episode}, partners.ErrConflict)
+	if !stub.lastRead.Pro || !stub.lastRead.InventorySnapshot || stub.lastRead.IncludeAdmins {
+		t.Fatal("quote lost PRO or fetched contacts")
+	}
+	stub.overLimit = false
+	partner.Pro = false
 	order := Command{Kind: "order", Actor: partner.ID, Key: uuid.New(), Episode: &stub.episode, Price: 5000, Bonus: 3000, Method: "invoice"}
 	run(order, partners.ErrConflict)
 	run(Command{Kind: "request", Actor: partner.ID, Key: uuid.New(), Episode: &stub.episode}, nil)
@@ -135,8 +146,23 @@ func TestHoldAndConfirmedPurchase(t *testing.T) {
 	if stub.calls != 2 || wallet(1000)[0].Status != "paid" {
 		t.Fatal("duplicate charge")
 	}
-	if active, err := s.active(ctx, partner.ID); err != nil || !active {
+	if _, active, err := s.activity(ctx, partner.ID); err != nil || !active {
 		t.Fatal("payment must count for active partner")
+	}
+	for _, tc := range []struct {
+		age   string
+		bonus int
+		want  bool
+	}{
+		{"2 months - 1 minute", 3000, true}, {"2 months 1 minute", 3000, false}, {"1 day", 5000, false}, {"1 day", 3000, true},
+	} {
+		if _, err := pool.Exec(ctx, `UPDATE partner_orders SET paid_at=now()-$1::interval,bonus=$2 WHERE id=$3`, tc.age, tc.bonus, id); err != nil {
+			t.Fatal(err)
+		}
+		last, active, err := s.activity(ctx, partner.ID)
+		if err != nil || active != tc.want || (last == nil) != (tc.bonus == 5000) {
+			t.Fatal("wrong activity", tc, last, err)
+		}
 	}
 	// Independent commands cannot reserve the same remaining bonus twice.
 	var wg sync.WaitGroup
@@ -175,6 +201,88 @@ func TestHoldAndConfirmedPurchase(t *testing.T) {
 	run(order, managerplatform.ErrPurchaseRejected)
 	if stub.calls != 3 {
 		t.Fatal("replayed terminal failure reached Platform")
+	}
+}
+
+func TestPartnerPlacePackages(t *testing.T) {
+	ctx := t.Context()
+	pool := testkit.Postgres(t)
+	testkit.Reset(t, pool)
+	defer func() {
+		if _, err := pool.Exec(ctx, `DELETE FROM partner_place_offers`); err != nil {
+			t.Errorf("clean up test offers: %v", err)
+		}
+	}()
+	directory := partners.NewService(pool, 5*time.Second, time.Hour, time.Hour, true)
+	actor := uuid.New()
+	partner, err := directory.Save(ctx, actor, uuid.Nil, partners.Input{Name: "Fixture", Contact: "A", Email: "fixture@example.invalid", INN: "9900000017", Phones: []string{"70000000001"}, Enabled: true, Password: uuid.NewString()}, uuid.NewString())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stub := &platformStub{}
+	s := New(pool, 5*time.Second, stub)
+	run := func(cmd Command, want error) {
+		t.Helper()
+		if err := s.Execute(ctx, partner, cmd); !errors.Is(err, want) {
+			t.Fatalf("%s %v want %v", cmd.Kind, err, want)
+		}
+	}
+	var until time.Time
+	if err := pool.QueryRow(ctx, `SELECT now()+interval '90 days'`).Scan(&until); err != nil {
+		t.Fatal(err)
+	}
+	cmd := Command{Kind: "order", Actor: partner.ID, Key: uuid.New(), Method: "invoice", Price: 3000, Places: 3, PlacesUntil: &until}
+	run(cmd, partners.ErrConflict)
+	if _, err := pool.Exec(ctx, `INSERT INTO partner_place_offers VALUES(3,3000),(5,5000) ON CONFLICT(places) DO UPDATE SET price_rub=excluded.price_rub`); err != nil {
+		t.Fatal(err)
+	}
+	run(cmd, partners.ErrConflict)
+	if _, err := pool.Exec(ctx, `UPDATE partners SET paid_pro_until=$1 WHERE id=$2`, until, partner.ID); err != nil {
+		t.Fatal(err)
+	}
+	for _, size := range []int{1, 4, 6} {
+		cmd.Places = size
+		run(cmd, partners.ErrInvalid)
+	}
+	for _, size := range []int{3, 5} {
+		cmd.Key, cmd.Places, cmd.Price = uuid.New(), size, 1
+		run(cmd, partners.ErrConflict)
+		cmd.Price = size * 1000
+		run(cmd, nil)
+		run(cmd, nil)
+		var id uuid.UUID
+		if err := pool.QueryRow(ctx, `SELECT id FROM partner_orders WHERE status='pending'`).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		run(Command{Kind: "payment", Action: "link", ID: id, Actor: actor, Key: uuid.New(), URL: "https://example.invalid/pay"}, nil)
+		pay := Command{Kind: "payment", Action: "confirm", ID: id, Actor: actor, Key: uuid.New()}
+		run(pay, nil)
+		run(pay, nil)
+		if err := s.ready(ctx, partner.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var grants []struct{ Places int }
+	last := stub.synced[len(stub.synced)-1]
+	if json.Unmarshal(last.Grants, &grants) != nil || len(grants) != 2 || grants[0].Places+grants[1].Places != 8 || !last.Until.Equal(until) {
+		t.Fatalf("unexpected plan %+v", last)
+	}
+	// Replay a historic revision after expiry: both grants must still be sent.
+	if _, err := pool.Exec(ctx, `UPDATE partners SET plan_revision=now()-interval '2 days',plan_synced_at=NULL WHERE id=$1`, partner.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE partner_orders SET places_until=now()-interval '1 day' WHERE partner_id=$1`, partner.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ready(ctx, partner.ID); err != nil {
+		t.Fatal(err)
+	}
+	replay := stub.synced[len(stub.synced)-1]
+	if err := json.Unmarshal(replay.Grants, &grants); err != nil || len(grants) != 2 {
+		t.Fatal("snapshot lost grants after expiry", err)
+	}
+	if _, active, err := s.activity(ctx, partner.ID); err != nil || active {
+		t.Fatal("places must not count as widget payments")
 	}
 }
 

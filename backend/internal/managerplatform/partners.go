@@ -41,6 +41,8 @@ type PartnerProduct struct {
 }
 
 type PartnerInstallation struct {
+	OverLimit        bool      `json:"over_limit,omitempty"`
+	AccessSource     string    `json:"access_source,omitempty"`
 	EpisodeID        uuid.UUID `json:"episode_id"`
 	ProductID        string    `json:"product_id"`
 	AccountID        string    `json:"account_id"`
@@ -77,7 +79,22 @@ type PartnerLicenseChange struct {
 	RenewalChannel string `json:"renewal_channel"`
 }
 
+type PartnerRemoval struct {
+	ProductID string `json:"product_id"`
+	Name      string `json:"name"`
+	Installed string `json:"installed_at"`
+	Removed   string `json:"removed_at"`
+}
+
 type PartnerAccount struct {
+	SubscriptionUntil     *time.Time             `json:"subscription_until,omitempty"`
+	SubscriptionSeats     int                    `json:"subscription_seats,omitempty"`
+	SuspensionAt          *time.Time             `json:"suspension_at,omitempty"`
+	OverLimit             bool                   `json:"over_limit,omitempty"`
+	RosterState           string                 `json:"roster_state,omitempty"`
+	RosterObservedAt      string                 `json:"roster_observed_at,omitempty"`
+	OwnHistory            []PartnerRemoval       `json:"own_history,omitempty"`
+	HistoryComplete       *bool                  `json:"history_complete,omitempty"`
 	HasWidgetSource       *bool                  `json:"has_widget_source,omitempty"`
 	InventoryStale        bool                   `json:"inventory_stale,omitempty"`
 	ArchivedInventory     bool                   `json:"archived_inventory,omitempty"`
@@ -100,6 +117,8 @@ type PartnerAccount struct {
 }
 
 type PartnerScope struct {
+	LastPaymentAt *time.Time            `json:"last_payment_at,omitempty"`
+	PaymentActive *bool                 `json:"payment_active,omitempty"`
 	ObservedAt    string                `json:"observed_at"`
 	Products      []PartnerProduct      `json:"products"`
 	Installations []PartnerInstallation `json:"installations"`
@@ -134,6 +153,8 @@ func (c *Client) PartnerCall(ctx context.Context, input PartnerRequest, key uuid
 	if !input.Pro {
 		for i, a := range result.Accounts {
 			result.Accounts[i] = PartnerAccount{ID: a.ID, Domain: a.Domain, Name: a.Name,
+				OverLimit: a.OverLimit, Users: a.Users, RosterState: a.RosterState, RosterObservedAt: a.RosterObservedAt,
+				OwnHistory: a.OwnHistory, HistoryComplete: a.HistoryComplete,
 				LicenseHistory: a.LicenseHistory,
 				DataAt:         a.DataAt, Tariff: a.Tariff, AmoUntil: a.AmoUntil, RenewalMonths: a.RenewalMonths, RenewalChannel: a.RenewalChannel}
 			if input.IncludeAdmins {
@@ -203,15 +224,16 @@ func (c *Client) partnerPost(ctx context.Context, path string, input any, key uu
 }
 
 type PromoInput struct {
-	PartnerName string     `json:"partner_name,omitempty"`
-	Key         uuid.UUID  `json:"-"`
-	Phones      []string   `json:"phones"`
-	PartnerID   uuid.UUID  `json:"partner_id"`
-	Action      string     `json:"action"`
-	Code        string     `json:"code,omitempty"`
-	Enabled     *bool      `json:"enabled,omitempty"`
-	Revision    time.Time  `json:"revision"`
-	Until       *time.Time `json:"pro_until,omitempty"`
+	Grants      json.RawMessage `json:"place_grants,omitempty"`
+	PartnerName string          `json:"partner_name,omitempty"`
+	Key         uuid.UUID       `json:"-"`
+	Phones      []string        `json:"phones"`
+	PartnerID   uuid.UUID       `json:"partner_id"`
+	Action      string          `json:"action"`
+	Code        string          `json:"code,omitempty"`
+	Enabled     *bool           `json:"enabled,omitempty"`
+	Revision    time.Time       `json:"revision"`
+	Until       *time.Time      `json:"pro_until,omitempty"`
 }
 
 type Promo struct {
@@ -223,6 +245,8 @@ type Promo struct {
 }
 
 type Referral struct {
+	OverLimit bool      `json:"over_limit,omitempty"`
+	Source    string    `json:"source,omitempty"`
 	Tier      string    `json:"tier,omitempty"`
 	Name      string    `json:"name"`
 	Phone     string    `json:"phone"`

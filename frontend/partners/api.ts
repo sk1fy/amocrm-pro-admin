@@ -9,6 +9,7 @@ export type Partner = {
   pro_until?: string | null
   trial_available: boolean
   accounting_email: string | null
+  legal_name?: string
   inn: string
 }
 export type Product = {
@@ -23,6 +24,8 @@ export type Product = {
   instruction_url?: string | null
 }
 export type Installation = {
+  over_limit?: boolean
+  access_source?: string
   episode_id: string
   product_id: string
   account_id: string
@@ -35,6 +38,11 @@ export type Installation = {
   approval_required: boolean
 }
 export type Account = {
+  over_limit?: boolean
+  roster_state?: string
+  roster_observed_at?: string
+  history_complete?: boolean
+  own_history?: { product_id: string; name: string; installed_at: string; removed_at: string }[]
   license_history?:
     | {
         id: string
@@ -53,6 +61,7 @@ export type Account = {
   renewal_months?: number
   renewal_channel?: string
   inventory?: {
+    owner?: string
     name: string
     active: boolean
     status_unknown?: boolean
@@ -67,10 +76,15 @@ export type Account = {
   users?: number | null
   admins?: { name: string; phone?: string | null; email?: string | null }[] | null
   widgets?: string[] | null
+  subscription_until?: string
+  subscription_seats?: number
+  suspension_at?: string
   subscription_available?: boolean
   subscription_reason?: string | null
 }
 export type Scope = {
+  last_payment_at?: string
+  payment_active?: boolean
   observed_at: string
   products: Product[]
   installations: Installation[]
@@ -84,6 +98,8 @@ type Promo = {
   clients: number
 }
 type Client = {
+  over_limit?: boolean
+  source?: 'promo' | 'phone' | 'both'
   tier?: string
   created_at: string
   name: string
@@ -101,6 +117,8 @@ type Operation = {
   amount: number
 }
 type Order = {
+  places?: number
+  places_until?: string
   id: string
   created_at: string
   paid_at?: string | null
@@ -117,6 +135,7 @@ type Order = {
   document_url?: string | null
 }
 export type Wallet = {
+  place_offers?: { places: number; price_rub: number; places_until: string }[]
   promos_unavailable?: boolean
   balance: number
   promos: Promo[]
@@ -139,12 +158,25 @@ type Commands = {
   accounting: { email: string }
   promo: { code: string; enabled?: boolean }
   request: { episode_id: string }
-  order: { price_rub: number; episode_id?: string; method: Order['method']; bonus: number }
+  order: {
+    places?: number
+    places_until?: string
+    price_rub: number
+    episode_id?: string
+    method: Order['method']
+    bonus: number
+  }
   cancel: { id: string }
 }
 export type Action = { [K in keyof Commands]: { path: K; body: Commands[K] } }[keyof Commands]
 export type Run = (action: Action, message?: string) => void
-export type Checkout = { title: string; price: number; episode?: string }
+export type Checkout = {
+  places?: number
+  places_until?: string
+  title: string
+  price: number
+  episode?: string
+}
 class Declined extends Error {}
 export class SessionExpired extends Error {}
 const base = '/api/v1/partners/'

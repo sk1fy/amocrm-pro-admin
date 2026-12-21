@@ -300,7 +300,7 @@ try {
       await page
         .getByRole('row')
         .filter({ hasText: 'fixture-' + i })
-        .locator('td:nth-child(6)')
+        .locator('td:nth-child(7)')
         .getByRole('button', { name: 'Показать' })
         .click()
       const panel = page.getByRole('dialog', { name: 'Виджеты в аккаунте' })
@@ -345,7 +345,50 @@ try {
   await page.setViewportSize({ width: 1600, height: 950 })
   await page.reload()
   await page.getByText('demo-stroy').waitFor()
-  assert.equal(await page.locator('tbody tr').count(), 7)
+  assert.equal(await page.locator('tbody tr').count(), 10)
+  for (const [width, height] of [
+    [1280, 720],
+    [1366, 768],
+    [1440, 900],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.reload()
+    await page.getByText('demo-stroy').waitFor()
+    await page.evaluate(() => globalThis.document.fonts.ready)
+    assert.ok(
+      await page
+        .getByRole('button', { name: width < 1440 ? 'Развернуть меню' : 'Свернуть меню' })
+        .isVisible(),
+    )
+    assert.ok(await page.getByText('Сверх лимита 7').isVisible())
+    assert.ok(
+      await page.locator('body').evaluate((body) => body.scrollWidth <= globalThis.innerWidth),
+    )
+    const fullRows = await page
+      .locator('tbody tr')
+      .evaluateAll(
+        (rows) =>
+          rows.filter((row) => row.getBoundingClientRect().bottom <= globalThis.innerHeight).length,
+      )
+    assert.ok(
+      fullRows >= (width < 1366 ? 4 : width < 1440 ? 5 : 7),
+      width + ' visible rows: ' + fullRows,
+    )
+    await page.screenshot({ path: 'test-results/partners/' + width + '-places.png' })
+  }
+  await page.setViewportSize({ width: 1600, height: 950 })
+  for (const [section, number] of [
+    ['accounts', 7],
+    ['clients', 7],
+    ['widgets', 7],
+  ]) {
+    await page.locator('nav a[href="?section=' + section + '"]').click()
+    const rows = page.locator('tr[aria-disabled=true]')
+    assert.equal(await rows.count(), number)
+    assert.equal(await rows.locator('button,a,input').count(), 0)
+    await page.screenshot({ path: 'test-results/partners/locked-' + section + '.png' })
+  }
   const menu = page.getByRole('navigation', { name: 'Кабинет партнёра' })
   const toggle = page.getByRole('button', { name: 'Свернуть меню' })
   assert.equal(await toggle.getAttribute('title'), 'Свернуть меню')
@@ -383,7 +426,7 @@ try {
   await page.getByText('Имитировать оплату').click()
   await page.getByText('Тестовая оплата выполнена. Деньги не списаны.').waitFor()
   await page.locator('nav a[href="?section=accounts"]').click()
-  await page.getByRole('button', { name: '1 администратор' }).first().click()
+  await page.getByRole('button', { name: '1 админ' }).first().click()
   await page
     .getByRole('dialog', { name: 'Администраторы аккаунта' })
     .getByText('admin0@example.invalid')
@@ -392,6 +435,9 @@ try {
   await page.getByRole('button', { name: 'Условия PRO' }).click()
   await page.getByRole('button', { name: 'Попробовать 14 дней' }).click()
   await page.getByRole('button', { name: /Продлить PRO/ }).waitFor()
+  assert.ok(await page.getByText('Аккаунтов 10 · В тарифе 15').isVisible())
+  assert.equal(await page.getByText(/Пробный PRO подключён/).count(), 0)
+  await page.screenshot({ path: 'test-results/partners/active-status.png' })
   await page.locator('nav a[href="?section=accounts"]').click()
   for (const width of [1600, 390]) {
     await page.setViewportSize({ width, height: 900 })
@@ -423,7 +469,7 @@ try {
     assert.ok(await users.evaluate((node) => node.clientWidth < 120))
     assert.equal(
       await page
-        .locator('tbody tr:first-child td:nth-child(3)')
+        .locator('tbody tr:first-child td:nth-child(4)')
         .first()
         .evaluate((node) => globalThis.getComputedStyle(node).textAlign),
       'left',
@@ -438,7 +484,7 @@ try {
     await grant.waitFor({ state: 'hidden' })
     for (const [label, heading] of [
       ['история', 'История «amoCRM до»'],
-      ['1 администратор', 'Администраторы аккаунта'],
+      ['1 админ', 'Администраторы аккаунта'],
       ['Показать', 'Виджеты в аккаунте'],
     ]) {
       await page.getByRole('button', { name: label, exact: true }).first().click()
@@ -463,9 +509,10 @@ try {
   await page.locator('nav a[href="?section=widgets"]').click()
   await page.getByText('Входит в подписку').waitFor()
   await page.locator('nav a[href="?section=clients"]').click()
-  assert.equal(await page.locator('tbody tr').count(), 4)
+  assert.equal(await page.locator('tbody tr').count(), 10)
   await page.locator('nav a[href="?section=promos"]').click()
   assert.equal(await page.locator('tbody tr').count(), 3)
+  await page.screenshot({ path: 'test-results/partners/active-codes.png' })
   await page.getByLabel('Новый промокод').fill('LOCAL')
   await page.getByRole('button', { name: 'Создать' }).click()
   await page.getByText('LOCAL', { exact: true }).waitFor()

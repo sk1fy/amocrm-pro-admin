@@ -1,23 +1,30 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import { DetailDrawer } from '../src/components/DetailDrawer'
 import type { Checkout, Partner, Run, Wallet } from './api'
+import { proDay, proPlaces, basePlaces } from './PlanStatus'
 import { date, money, MetricIcon } from './ui'
 import s from './Portal.module.css'
 import styles from './ProOffer.module.css'
 
 const price = 20_000
 const features = [
-  ['Аккаунты — данные amoCRM', 'Число пользователей в аккаунте клиента.'],
-  ['Виджеты в аккаунте', 'Список виджетов, установленных у клиента.'],
+  [
+    'До ' + proPlaces + ' аккаунтов',
+    'В обычном кабинете ' + basePlaces + ' места. Расширение PRO — пакетами по 3 и 5 аккаунтов.',
+  ],
+  [
+    'Партнёрская подписка на все TOP',
+    'Откройте клиенту всю линейку TOP до конца лицензии amoCRM. Нужны ваша установка и оплата виджета деньгами за последние два месяца.',
+  ],
+  [
+    'Условия выдачи',
+    'Продление через партнёра на 7, 10, 13 или 25 месяцев должно быть подтверждено за последние 7 дней. Лимит фиксируется по актуальному числу пользователей. Через 48 часов превышения подписка приостанавливается.',
+  ],
+  ['Аккаунты клиентов', 'Список и история обнаруженных виджетов.'],
   [
     'Промокоды',
     'До 10 кодов для TOP и PRO. Клиент получает дополнительный месяц, новый аккаунт закрепляется за вами.',
   ],
-  [
-    'Мои клиенты',
-    'Имена, телефоны и ID аккаунтов клиентов, пришедших по вашим промокодам. Они останутся у вас и после окончания PRO.',
-  ],
-  ['Уведомление о новом клиенте', 'Отправка в Telegram или Max пока недоступна.'],
 ]
 
 function paymentEnd(now: number, partner: Partner) {
@@ -28,7 +35,7 @@ function paymentEnd(now: number, partner: Partner) {
   const month = end.getUTCMonth()
   end.setUTCFullYear(end.getUTCFullYear() + 1)
   if (end.getUTCMonth() !== month) end.setUTCDate(0)
-  return date(end.toISOString())
+  return date(proDay(end.toISOString()))
 }
 
 type Props = {
@@ -103,7 +110,7 @@ export function ProOffer({ partner, wallet, run, buy }: Props) {
             {canTry && (
               <div className={styles.trial} role="note">
                 <b>Попробуйте PRO 14 дней без оплаты.</b> Если включить сегодня, пробный период
-                продлится до {date(new Date(offer.now + 14 * 86_400_000).toISOString())}.
+                продлится до {date(proDay(new Date(offer.now + 14 * 86_400_000).toISOString()))}.
                 Попробовать можно один раз. При оплате во время пробного периода год начнётся после
                 его окончания.
               </div>
@@ -113,7 +120,7 @@ export function ProOffer({ partner, wallet, run, buy }: Props) {
                 <MetricIcon icon="balance" />
                 <div>
                   <h3>Что даёт PRO</h3>
-                  <small>Ваши виджеты, оплата, продление и каталог остаются доступны.</small>
+                  <small>Количество аккаунтов и условия работы с клиентами</small>
                 </div>
               </div>
               <dl className={styles.features}>
@@ -129,7 +136,7 @@ export function ProOffer({ partner, wallet, run, buy }: Props) {
               <div>
                 {partner.pro ? 'PRO сейчас до' : 'После оплаты — до'}
                 <strong>
-                  {partner.pro ? date(partner.pro_until) : paymentEnd(offer.now, partner)}
+                  {partner.pro ? date(proDay(partner.pro_until)) : paymentEnd(offer.now, partner)}
                 </strong>
                 {partner.pro && <small>после оплаты — до {paymentEnd(offer.now, partner)}</small>}
               </div>

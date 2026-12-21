@@ -53,7 +53,7 @@ func TestPartnerTransport(t *testing.T) {
 		if len(a.LicenseHistory) != 1 || a.LicenseHistory[0].RenewalChannel != "direct" {
 			t.Fatal("missing license history")
 		}
-		if (a.Admins != nil) != (pro || tc.admins) || (a.Widgets != nil) != pro || a.Tariff != "test" || (a.Inventory != nil) != pro || (a.Users != nil) != pro {
+		if (a.Admins != nil) != (pro || tc.admins) || (a.Widgets != nil) != pro || a.Tariff != "test" || (a.Inventory != nil) != pro || a.Users == nil || *a.Users != 3 {
 			t.Fatal("invalid PRO boundary")
 		}
 		if pro && (len(a.Inventory) != 1 || a.Inventory[0].FirstSeenAt != "2026-01-01T12:00:00Z" || a.Inventory[0].RemovalObservedAt != "2026-02-01T12:00:00Z") {

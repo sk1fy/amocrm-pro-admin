@@ -46,9 +46,10 @@ func (s *Service) Scope(ctx context.Context, p partners.Partner) (managerplatfor
 	}
 	in := scopeRequest(p, "read")
 	in.IncludeAdmins = !p.Pro
+	var last *time.Time
 	if p.Pro {
 		var err error
-		in.Active, err = s.active(ctx, p.ID)
+		last, in.Active, err = s.activity(ctx, p.ID)
 		if err != nil {
 			return managerplatform.PartnerScope{}, err
 		}
@@ -57,6 +58,7 @@ func (s *Service) Scope(ctx context.Context, p partners.Partner) (managerplatfor
 	if err != nil || !p.Pro {
 		return scope, err
 	}
+	scope.LastPaymentAt, scope.PaymentActive = last, &in.Active
 	return s.withInventoryHistory(ctx, p.ID, scope)
 }
 
@@ -82,19 +84,22 @@ const balanceSQL = `(SELECT coalesce(sum(amount),0) FROM partner_bonuses WHERE p
 
 // One snapshot prevents a concurrent payment appearing as both a hold and a debit.
 const walletSQL = `SELECT jsonb_build_object(
+ 'place_offers',coalesce((SELECT jsonb_agg(jsonb_build_object('places',places,'price_rub',price_rub,'places_until',paid_pro_until) ORDER BY places)
+ FROM partner_place_offers WHERE enabled AND paid_pro_until>now()),'[]'),
  'balance',` + balanceSQL + `,
  'requests',coalesce((SELECT jsonb_agg(jsonb_build_object('episode_id',episode_id,'status',status,
  'title',title,'created_at',created_at) ORDER BY created_at DESC) FROM partner_approvals WHERE partner_id=$1),'[]'),
- 'orders',coalesce((SELECT jsonb_agg(jsonb_build_object('id',id,'episode_id',episode_id,'title',title,
- 'amount',price-bonus,'bonus',bonus,'status',CASE WHEN status='pending' AND expires_at<=now() THEN 'expired' ELSE status END,
- 'method',method,'created_at',created_at,'paid_at',paid_at,'issued_at',issued_at,'rejected_at',rejected_at,'expires_at',expires_at,'url',CASE WHEN status='pending' AND (expires_at IS NULL OR expires_at>now()) THEN url END,
- 'document_url',document_url) ORDER BY created_at DESC) FROM partner_orders WHERE partner_id=$1),'[]'),
+ 'orders',coalesce((SELECT jsonb_agg((CASE WHEN places IS NULL THEN '{}'::jsonb ELSE jsonb_build_object('places',places,'places_until',places_until) END)||jsonb_build_object('id',id,'episode_id',episode_id,'title',title,
+ 'amount',price-bonus,'bonus',bonus,'status',CASE WHEN status='pending' AND least(expires_at,places_until)<=now() THEN 'expired' ELSE status END,
+ 'method',method,'created_at',created_at,'paid_at',paid_at,'issued_at',issued_at,'rejected_at',rejected_at,'expires_at',expires_at,'url',CASE WHEN status='pending' AND (places_until IS NULL OR places_until>now()) AND (expires_at IS NULL OR expires_at>now()) THEN url END,
+ 'document_url',CASE WHEN status='paid' AND price>bonus THEN document_url END) ORDER BY created_at DESC) FROM partner_orders WHERE partner_id=$1),'[]'),
  'operations',coalesce((SELECT jsonb_agg(jsonb_build_object('title',CASE WHEN order_id IS NULL THEN 'Начисление бонусов' ELSE 'Скидка бонусами' END,
- 'amount',amount,'detail',detail,'actor',actor,'created_at',created_at) ORDER BY created_at DESC)
+ 'amount',amount,'detail',detail,'actor',CASE WHEN order_id IS NULL THEN 'Менеджер Ракурса' ELSE 'Партнёр' END,'created_at',created_at) ORDER BY created_at DESC)
  FROM partner_bonuses WHERE partner_id=$1),'[]')
  ) FROM partners WHERE id=$1 AND NOT is_demo`
 
 type Wallet struct {
+	PlaceOffers json.RawMessage `json:"place_offers"`
 	managerplatform.PromoResult
 	Unavailable bool            `json:"promos_unavailable"`
 	Balance     int64           `json:"balance"`
@@ -128,9 +133,13 @@ func (s *Service) Promo(ctx context.Context, id uuid.UUID, action, code string, 
 	in := managerplatform.PromoInput{Key: key, PartnerID: id, Action: action, Code: code, Enabled: enabled}
 	dbctx, cancel := context.WithTimeout(ctx, s.timeout)
 	var pending bool
+	// Replay the same grants if Platform accepted the revision but its ACK was lost.
+	// Platform evaluates the actual expiration at read time.
 	err := s.pool.QueryRow(dbctx, `SELECT name,plan_revision,CASE WHEN enabled THEN greatest(trial_until,paid_pro_until) END,
-  ARRAY(SELECT '+'||phone FROM partner_phones WHERE partner_id=$1 ORDER BY phone),plan_synced_at IS NULL
-  FROM partners WHERE id=$1 AND NOT is_demo`, id).Scan(&in.PartnerName, &in.Revision, &in.Until, &in.Phones, &pending)
+  ARRAY(SELECT '+'||phone FROM partner_phones WHERE partner_id=$1 ORDER BY phone),plan_synced_at IS NULL,
+ (SELECT jsonb_agg(jsonb_build_object('places',places,'until',places_until) ORDER BY id) FROM partner_orders
+ WHERE partner_id=$1 AND status='paid' AND places IS NOT NULL AND places_until>partners.plan_revision)
+  FROM partners WHERE id=$1 AND NOT is_demo`, id).Scan(&in.PartnerName, &in.Revision, &in.Until, &in.Phones, &pending, &in.Grants)
 	cancel()
 	if err != nil {
 		return managerplatform.PromoResult{}, err
@@ -146,6 +155,7 @@ func (s *Service) Promo(ctx context.Context, id uuid.UUID, action, code string, 
 		return managerplatform.PromoResult{}, s.pushPlan(ctx, in)
 	}
 	in.PartnerName = ""
+	in.Grants = nil
 	return s.platform.Promos(ctx, in)
 }
 
@@ -219,13 +229,14 @@ func (s *Service) Reconcile(ctx context.Context, log *slog.Logger, directory *pa
 	}
 }
 
-func (s *Service) active(ctx context.Context, id uuid.UUID) (bool, error) {
+func (s *Service) activity(ctx context.Context, id uuid.UUID) (*time.Time, bool, error) {
 	dbctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
+	var last *time.Time
 	var active bool
-	err := s.pool.QueryRow(dbctx, `SELECT EXISTS(SELECT 1 FROM partner_orders WHERE partner_id=$1 AND status='paid'
- AND paid_at>=now()-interval '2 months' AND price>bonus AND episode_id IS NOT NULL)`, id).Scan(&active)
-	return active, err
+	err := s.pool.QueryRow(dbctx, `SELECT max(paid_at),coalesce(max(paid_at)>=now()-interval '2 months',false)
+ FROM partner_orders WHERE partner_id=$1 AND status='paid' AND price>bonus AND episode_id IS NOT NULL AND paid_at<=now()`, id).Scan(&last, &active)
+	return last, active, err
 }
 
 func (s *Service) Subscription(ctx context.Context, p partners.Partner, episode, key uuid.UUID) error {
@@ -235,7 +246,7 @@ func (s *Service) Subscription(ctx context.Context, p partners.Partner, episode,
 	if !p.Pro || episode == uuid.Nil {
 		return partners.ErrInvalid
 	}
-	active, err := s.active(ctx, p.ID)
+	_, active, err := s.activity(ctx, p.ID)
 	if err != nil {
 		return err
 	}

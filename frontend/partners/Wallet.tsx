@@ -1,6 +1,20 @@
+import { DetailDrawer } from '../src/components/DetailDrawer'
 import { useEffect, useRef, useState } from 'react'
 import type { Partner, Wallet, Run, Checkout } from './api'
-import { Heading, Metric, Table, Search, Lock, date, money, safeUrl, useLocation } from './ui'
+import {
+  Heading,
+  Metric,
+  Table,
+  Search,
+  Lock,
+  LockIcon,
+  PlaceLock,
+  relative,
+  date,
+  money,
+  safeUrl,
+  useLocation,
+} from './ui'
 import s from './Portal.module.css'
 
 type Props = { wallet: Wallet; partner: Partner; run: Run }
@@ -10,10 +24,11 @@ export function Clients({ wallet }: Pick<Props, 'wallet'>) {
   const digits = q.replace(/\D/g, '')
   const rows = wallet.clients.filter(
     (c) =>
-      [c.account_id, c.name, c.domain, c.phone, c.code].some((value) =>
-        value?.toLowerCase().includes(q),
-      ) ||
-      (digits && c.phone?.replace(/\D/g, '').includes(digits)),
+      (c.over_limit
+        ? [c.account_id, c.domain, c.widget]
+        : [c.account_id, c.name, c.domain, c.phone, c.code]
+      ).some((value) => value?.toLowerCase().includes(q)) ||
+      (!c.over_limit && digits && c.phone?.replace(/\D/g, '').includes(digits)),
   )
   return (
     <>
@@ -30,18 +45,33 @@ export function Clients({ wallet }: Pick<Props, 'wallet'>) {
           </div>
         </div>
         <Table
-          labels={['Дата', 'Имя', 'Телефон', 'ID аккаунта', 'Виджет', 'Промокод']}
+          labels={['Дата', 'Имя', 'Телефон', 'ID аккаунта', 'Виджет', 'Источник']}
           empty={
             !rows.length && (wallet.clients.length ? 'Ничего не найдено.' : 'Клиентов пока нет.')
           }
         >
           {rows.map((c) => (
-            <tr key={c.account_id}>
-              <td>{date(c.created_at)}</td>
+            <tr
+              key={c.account_id}
+              className={c.over_limit ? s.lockedRow : undefined}
+              aria-disabled={c.over_limit || undefined}
+            >
               <td>
-                <b>{c.name}</b>
+                {date(c.created_at)}
+                <small>{relative(c.created_at)}</small>
               </td>
-              <td>{c.phone}</td>
+              {c.over_limit ? (
+                <td colSpan={2}>
+                  <PlaceLock />
+                </td>
+              ) : (
+                <>
+                  <td>
+                    <b>{c.name}</b>
+                  </td>
+                  <td>{c.phone}</td>
+                </>
+              )}
               <td>
                 {c.account_id}
                 <small>{c.domain}</small>
@@ -55,7 +85,22 @@ export function Clients({ wallet }: Pick<Props, 'wallet'>) {
                 {c.widget}
               </td>
               <td>
-                <span className={s.badge}>{c.code || 'По телефону'}</span>
+                {c.over_limit ? (
+                  '—'
+                ) : (
+                  <>
+                    <span className={s.badge}>
+                      {c.source === 'both'
+                        ? 'Промокод и телефон'
+                        : c.source === 'phone'
+                          ? 'По телефону'
+                          : c.code || c.source === 'promo'
+                            ? 'Промокод'
+                            : 'Неизвестно'}
+                    </span>
+                    {c.code && <small>{c.code}</small>}
+                  </>
+                )}
               </td>
             </tr>
           ))}
@@ -77,7 +122,9 @@ export function Promos({ wallet, partner, run }: Props) {
       </Heading>
       {!partner.pro && (
         <div className={s.warning}>
-          <b>Промокоды сейчас не работают — PRO не подключён.</b>
+          <b>
+            <LockIcon /> Промокоды сейчас не работают — PRO не подключён.
+          </b>
           <br />
           Клиенты, которые введут ваш код, получат ошибку «промокод не найден». Подключите PRO, и
           коды заработают снова.
@@ -93,11 +140,14 @@ export function Promos({ wallet, partner, run }: Props) {
           empty={!wallet.promos.length && 'Вы ещё не создали промокоды.'}
         >
           {wallet.promos.map((p) => (
-            <tr key={p.code}>
+            <tr key={p.code} data-muted={!p.enabled}>
               <td>{p.code}</td>
               <td>
-                <span className={s.pill} data-tone={partner.pro && p.enabled ? 'ok' : 'error'}>
-                  {!partner.pro ? 'не работает без PRO' : p.enabled ? 'работает' : 'выключен'}
+                <span
+                  className={s.pill}
+                  data-tone={!p.enabled ? 'off' : partner.pro ? 'ok' : 'error'}
+                >
+                  {!p.enabled ? 'выключен' : partner.pro ? 'работает' : 'не работает без PRO'}
                 </span>
               </td>
               <td>{date(p.created_at)}</td>
@@ -124,7 +174,7 @@ export function Promos({ wallet, partner, run }: Props) {
           ))}
         </Table>
         <form
-          className={s.row}
+          className={s.promoForm}
           key={wallet.promos.length}
           onSubmit={(e) => {
             e.preventDefault()
@@ -271,12 +321,46 @@ export function Notifications({
     </>
   )
 }
-export function Operations({ wallet, partner, run }: Props) {
+export function Operations({
+  wallet,
+  partner,
+  run,
+  expire,
+}: Props & { expire?: (id: string) => void }) {
+  const demo = partner.cabinet_type === 'test'
+  const [sample, setSample] = useState<Wallet['orders'][number]>()
+  const closed = wallet.orders.filter((o) => o.status === 'expired' || o.status === 'cancelled')
   const waiting = wallet.orders.filter((o) => o.status === 'pending' || o.status === 'processing')
   const rejected = wallet.orders.filter((o) => o.status === 'rejected')
   const paid = wallet.orders.filter((o) => o.status === 'paid' && o.amount > 0).slice(0, 20)
   return (
     <>
+      {demo && sample && (
+        <DetailDrawer
+          open
+          title={
+            sample.status === 'paid'
+              ? 'Пример УПД'
+              : sample.method === 'card'
+                ? 'Учебная ссылка'
+                : 'Учебный счёт'
+          }
+          subtitle={sample.title}
+          onClose={() => setSample(undefined)}
+          footer={<button onClick={() => setSample(undefined)}>Закрыть</button>}
+        >
+          <div className={s.accountDetail}>
+            <b>
+              {partner.legal_name} · ИНН {partner.inn}
+            </b>
+            <div>
+              {date(sample.paid_at ?? sample.issued_at)} · {money(sample.amount)} · Скидка{' '}
+              {money(sample.bonus)}
+            </div>
+            <p>Учебный пример. Документ не имеет юридической силы. Платёж не проводится.</p>
+          </div>
+        </DetailDrawer>
+      )}
       <Heading title="Бонусы и операции">
         {partner.name} · доступно бонусов: <b>{money(wallet.balance)}</b> · бонусы начисляет Ракурс,
         это скидка при оплате — деньгами баланс не пополняется
@@ -310,7 +394,7 @@ export function Operations({ wallet, partner, run }: Props) {
             <div className={s.setting} key={o.id}>
               <b>{o.title}</b> · {money(o.amount)}{' '}
               <small>
-                Скидка {money(o.bonus)}
+                {o.issued_at && o.bonus > 0 ? 'В резерве' : 'Скидка'} {money(o.bonus)}
                 {o.expires_at && <> · до {new Date(o.expires_at).toLocaleString('ru-RU')}</>}
               </small>
               <div className={s.push} />
@@ -318,7 +402,14 @@ export function Operations({ wallet, partner, run }: Props) {
                 <span className={s.pill}>В обработке у менеджера</span>
               ) : (
                 <>
-                  {safeUrl(o.url) ? (
+                  {demo ? (
+                    <>
+                      <button onClick={() => setSample(o)}>
+                        {o.method === 'card' ? 'Открыть ссылку' : 'Открыть счёт'}
+                      </button>
+                      <button onClick={() => expire?.(o.id)}>Имитировать истечение</button>
+                    </>
+                  ) : safeUrl(o.url) ? (
                     <a href={safeUrl(o.url)} target="_blank" rel="noopener noreferrer">
                       {o.method === 'card' ? 'Оплатить картой' : 'Открыть счёт'} ↗
                     </a>
@@ -348,9 +439,20 @@ export function Operations({ wallet, partner, run }: Props) {
           ))
         )}
       </section>
+      {!!closed.length && (
+        <details className={s.panel}>
+          <summary className={s.title}>Истекли и отменены · {closed.length}</summary>
+          {closed.map((o) => (
+            <div key={o.id} className={s.setting}>
+              {o.title} · {o.status === 'expired' ? 'Срок истёк' : 'Отменён'}
+              {o.bonus > 0 && o.issued_at ? ' · Резерв снят' : ''}
+            </div>
+          ))}
+        </details>
+      )}
       <section className={s.panel}>
         <div className={s.title}>
-          <h2>Оплаты деньгами</h2>последние 20 · счета и карты за виджеты и PRO
+          <h2>Оплаты деньгами</h2>последние 20 · счета и карты за виджеты, PRO и места
         </div>
         <form
           className={s.row}
@@ -373,7 +475,10 @@ export function Operations({ wallet, partner, run }: Props) {
             defaultValue={partner.accounting_email ?? ''}
             placeholder="почта бухгалтера для документов"
           />
-          <button>Сохранить</button>ИНН {partner.inn}
+          <button>Сохранить</button>
+          <span>
+            {partner.legal_name && <b>УПД на {partner.legal_name} · </b>}ИНН {partner.inn}
+          </span>
         </form>
         <Table
           labels={['Дата', 'Что оплачено', 'Документы', 'Деньгами']}
@@ -384,7 +489,11 @@ export function Operations({ wallet, partner, run }: Props) {
               <td>{date(o.paid_at)}</td>
               <td>{o.title}</td>
               <td>
-                {safeUrl(o.document_url) ? (
+                {demo && o.id === 'previous' ? (
+                  <button className={s.link} onClick={() => setSample(o)}>
+                    Пример УПД
+                  </button>
+                ) : !demo && safeUrl(o.document_url) ? (
                   <a href={safeUrl(o.document_url)} target="_blank" rel="noopener noreferrer">
                     УПД ↓
                   </a>
@@ -414,7 +523,7 @@ export function Operations({ wallet, partner, run }: Props) {
               <td>
                 <b>{o.title}</b>
               </td>
-              <td>{o.detail}</td>
+              <td>{o.detail || '—'}</td>
               <td>{o.actor}</td>
               <td className={o.amount > 0 ? s.positive : s.negative}>
                 {o.amount > 0 ? '+' : ''}
@@ -436,7 +545,7 @@ export function Purchase({
 }: { item: Checkout; close: () => void } & Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const max = Math.min(item.price, Math.max(0, wallet.balance))
-  const [bonus, setBonus] = useState(item.episode ? 0 : max)
+  const [bonus, setBonus] = useState(item.episode || item.places ? 0 : max)
   useEffect(() => {
     const el = dialog.current
     el?.showModal()
@@ -451,7 +560,14 @@ export function Purchase({
           run(
             {
               path: 'order',
-              body: { price_rub: item.price, episode_id: item.episode, method, bonus },
+              body: {
+                places: item.places,
+                places_until: item.places_until,
+                price_rub: item.price,
+                episode_id: item.episode,
+                method,
+                bonus,
+              },
             },
             'Заказ принят. Статус — в разделе «Бонусы и операции».',
           )
@@ -460,7 +576,12 @@ export function Purchase({
       >
         <h2 id="purchase-title">{item.title}</h2>
         <div>
-          Цена за год <b>{money(item.price)}</b>
+          {item.places_until
+            ? 'До ' +
+              new Date(item.places_until).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow' }) +
+              ' МСК · '
+            : 'Цена за год '}
+          <b>{money(item.price)}</b>
         </div>
         <label>
           Скидка бонусами · доступно {money(max)}

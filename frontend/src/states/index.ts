@@ -35,6 +35,7 @@ export type StateDomain =
   | 'connection_health'
   | 'audit_outcome'
   | 'installation_kind'
+  | 'partner_license'
   | 'account_widget_installation'
   | 'installation_disconnect'
   | 'installation_lifecycle'
@@ -319,6 +320,14 @@ const dictionaries: Record<StateDomain, Record<string, StateEntry>> = {
     observed: { tone: 'unknown', label: 'Импорт из Core' },
     install: { tone: 'ok', label: 'Первая установка' },
     reinstall: { tone: 'ok', label: 'Переустановка' },
+  },
+  partner_license: {
+    Активен: { tone: 'ok', label: 'Активен' },
+    Тест: { tone: 'action', label: 'Тест' },
+    'Нет доступа': { tone: 'error', label: 'Нет доступа' },
+    Бесплатный: { tone: 'off', label: 'Бесплатный' },
+    Подписка: { tone: 'ok', label: 'Подписка' },
+    'Требуется авторизация': { tone: 'attention', label: 'Требуется авторизация' },
   },
   account_widget_installation: {
     active: { tone: 'ok', label: 'Работает' },

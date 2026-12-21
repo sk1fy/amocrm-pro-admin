@@ -1,3 +1,4 @@
+import { AccountUpdate, developer, groupOwn, OwnCount, OwnDrawer } from './AccountPlaces'
 import { StatusBadge } from '../src/components/StatusBadge'
 import { LicenseHistoryDrawer } from '../src/components/LicenseHistoryDrawer'
 import { formatLicenseDayDistance } from '../src/lib/licenseDay'
@@ -13,6 +14,7 @@ import {
   Search,
   Dates,
   Lock,
+  PlaceLock,
   Link,
   date,
   day,
@@ -141,7 +143,7 @@ export function Widgets({ scope, partner, wallet, run, buy }: Props & Actions) {
   const accounts = new Map(scope.accounts.map((a) => [a.id, a]))
   const products = new Map(scope.products.map((p) => [p.id, p]))
   const rows = scope.installations.filter((i) =>
-    filter(accounts.get(i.account_id), i.account_id, i.paid_until),
+    filter(accounts.get(i.account_id), i.account_id, i.paid_until, i.over_limit),
   )
   return (
     <>
@@ -154,25 +156,26 @@ export function Widgets({ scope, partner, wallet, run, buy }: Props & Actions) {
           <Metric title="Бонусный баланс" icon="balance">
             {money(wallet?.balance)}
           </Metric>
-          <small>
-            Бонусы начисляет Ракурс — за акции и активность. Используйте их как скидку при оплате
-            виджетов и PRO, вплоть до 100%.
-          </small>
-          <Link className={s.button} to="operations">
-            Операции
-          </Link>
+          <div className={s.balanceLine}>
+            <small>Бонусами можно оплатить до 100% стоимости виджетов и PRO.</small>
+            <Link className={s.button} to="operations">
+              Операции
+            </Link>
+          </div>
         </section>
         <section className={s.card}>
           <Metric title="Ваши условия" icon="timer">
-            {null}
+            <span className={s.rates}>Первая оплата — 50% цены · продление — 60%</span>
           </Metric>
-          <div>
-            Первая оплата виджета — вы платите <b>50%</b> цены. Продление — <b>60%</b>, ваша выгода
-            40%. Платите счётом на юрлицо или картой, бонусы — скидка до 100%. «Первая» — если за
-            виджет в этом аккаунте ещё никто не платил. Тест можно продлить на 7 дней{' '}
-            <b>один раз за оплаченный период</b> — после каждой оплаты право возвращается. Условия
-            партнёрской подписки — в разделе <Link to="accounts">«Аккаунты»</Link>.
-          </div>
+          <details className={s.terms}>
+            <summary>Условия оплаты и теста</summary>
+            <p>
+              Первая оплата действует, если за виджет в аккаунте ещё никто не платил. Оплата по
+              счёту или картой. Тест можно продлить на 7 дней один раз за оплаченный период. После
+              каждой оплаты это право возвращается. Условия партнёрской подписки — в разделе{' '}
+              <Link to="accounts">«Аккаунты»</Link>.
+            </p>
+          </details>
         </section>
       </div>
       <section className={s.panel}>
@@ -194,6 +197,20 @@ export function Widgets({ scope, partner, wallet, run, buy }: Props & Actions) {
         >
           {rows.map((item) => {
             const product = products.get(item.product_id)
+            if (item.over_limit || accounts.get(item.account_id)?.over_limit)
+              return (
+                <tr key={item.episode_id} className={s.lockedRow} aria-disabled="true">
+                  <td>
+                    <AccountName id={item.account_id} account={accounts.get(item.account_id)} />
+                    <PlaceLock />
+                  </td>
+                  <td>
+                    <Name product={product} />
+                  </td>
+                  <td>{date(item.installed_at)}</td>
+                  <td colSpan={3}>—</td>
+                </tr>
+              )
             return (
               <tr key={item.episode_id}>
                 <td>
@@ -206,8 +223,21 @@ export function Widgets({ scope, partner, wallet, run, buy }: Props & Actions) {
                 <td>
                   {date(item.paid_until)}
                   {item.status && (
-                    <small>
-                      <span className={s.pill}>{item.status}</span>
+                    <small className={s.license}>
+                      <StatusBadge
+                        domain="partner_license"
+                        state={
+                          product?.tier === 'FREE' && item.status === 'Активен'
+                            ? 'Бесплатный'
+                            : item.status
+                        }
+                        raw={item.status}
+                      />
+                      {item.access_source && (
+                        <span className={s.accessSource}>
+                          {lookupState('product_access_source', item.access_source).label}
+                        </span>
+                      )}
                     </small>
                   )}
                 </td>
@@ -320,25 +350,38 @@ function SubscriptionDialog({
 }
 
 export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) {
-  const [detail, setDetail] = useState<{ id: string; kind: 'admins' | 'widgets' | 'history' }>()
+  const [detail, setDetail] = useState<{
+    id: string
+    kind: 'admins' | 'widgets' | 'history' | 'own'
+  }>()
   const selected =
     detail &&
     (detail.kind !== 'widgets' || partner.pro) &&
     scope.accounts.find(
-      (a) => a.id === detail.id && (!a.archived_inventory || detail.kind === 'widgets'),
+      (a) =>
+        a.id === detail.id && !a.over_limit && (!a.archived_inventory || detail.kind === 'widgets'),
     )
-  const available = scope.accounts.filter((a) => a.subscription_available).length
+  const own = groupOwn(scope)
+
   const episode = new Map(scope.installations.map((i) => [i.account_id, i.episode_id]))
   const [grantId, setGrantId] = useState<string>()
   const target =
     partner.pro &&
     scope.accounts.find(
-      (a) => a.id === grantId && a.subscription_available && a.amo_until && a.users,
+      (a) =>
+        a.id === grantId && !a.over_limit && a.subscription_available && a.amo_until && a.users,
     )
   const grantEpisode = target && episode.get(target.id)
   const filter = useFilter()
-  const rows = scope.accounts.filter((a) => filter(a, a.id, a.amo_until))
+  const rows = scope.accounts.filter((a) => filter(a, a.id, a.amo_until, a.over_limit))
   const promoAccounts = new Set(wallet?.clients.filter((c) => c.code).map((c) => c.account_id))
+  const summary = rows.filter((a) => !a.over_limit && !a.archived_inventory)
+  const issued = summary.filter((a) => a.subscription_until)
+  const [clock, setClock] = useState(Date.now)
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 60000)
+    return () => window.clearInterval(timer)
+  }, [])
   return (
     <>
       <Heading title="Аккаунты">
@@ -351,13 +394,26 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
       <div className={s.cards}>
         <div className={s.card}>
           <Metric title="Партнёрская подписка" icon="timer">
-            {partner.pro ? 'Доступно аккаунтов: ' + available : 'Доступна в PRO'}
+            {partner.pro
+              ? 'Можно выдать · ' + summary.filter((a) => a.subscription_available).length
+              : 'Доступна в PRO'}
           </Metric>
           {partner.pro ? (
-            <small>
-              Лимит пользователей фиксируется при выдаче. При превышении лимита подписка
-              приостанавливается через 2 дня.
-            </small>
+            <>
+              <div className={s.actions}>
+                <b>Выдано · {issued.length}</b>
+                <span
+                  className={s.pill}
+                  data-tone={issued.some((a) => a.suspension_at) ? 'error' : 'off'}
+                >
+                  Из них сверх лимита · {issued.filter((a) => a.suspension_at).length}
+                </span>
+              </div>
+              <small>
+                По текущему фильтру. При превышении лимита пользователей подписка приостанавливается
+                через 48 часов.
+              </small>
+            </>
           ) : (
             <span className={s.pill} data-tone="error">
               Нужен PRO-кабинет
@@ -366,13 +422,24 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
         </div>
         <div className={s.card}>
           <Metric title="Условия подписки" icon="balance">
-            {null}
+            {partner.pro && scope.payment_active != null
+              ? scope.payment_active
+                ? 'Оплата подтверждена'
+                : 'Нужна оплата виджета'
+              : null}
           </Metric>
-          <div>
-            1) За последние 2 месяца вы хотя бы раз оплатили виджет деньгами. 2) Лицензию amoCRM
-            клиенту продлили через партнёра не больше 7 дней назад на 7, 10, 13 или 25 месяцев. 3) У
-            клиента установлен хотя бы один ваш виджет.
-          </div>
+          {partner.pro && scope.payment_active != null && (
+            <div>
+              {scope.last_payment_at
+                ? 'Последняя оплата деньгами · ' + date(scope.last_payment_at)
+                : 'Оплат деньгами ещё не было'}
+            </div>
+          )}
+          <small>
+            За 2 календарных месяца нужна оплата виджета хотя бы частично деньгами. Продление через
+            партнёра на 7, 10, 13 или 25 месяцев за последние 168 часов. Нужны ваш виджет и
+            актуальное число пользователей.
+          </small>
         </div>
       </div>
       <section className={s.panel}>
@@ -384,9 +451,11 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
           </div>
         </div>
         <Table
+          className={s.accountsTable}
           labels={[
-            'Данные аккаунта',
             'Аккаунт',
+            'Ваших виджетов',
+            'Данные аккаунта',
             'Пользователи',
             'amoCRM',
             'Администраторы',
@@ -399,13 +468,23 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
           }
         >
           {rows.map((a) =>
-            a.archived_inventory ? (
+            a.over_limit ? (
+              <tr key={a.id} className={s.lockedRow} aria-disabled="true">
+                <td>
+                  <AccountName id={a.id} account={a} />
+                </td>
+                <td colSpan={7}>
+                  <PlaceLock />
+                </td>
+              </tr>
+            ) : a.archived_inventory ? (
               <tr key={a.id}>
-                <td>{stamp(a.market_at)}</td>
                 <td>
                   <AccountName account={a} id={a.id} />
                   <small>Архив</small>
                 </td>
+                <td>—</td>
+                <td>{stamp(a.market_at)}</td>
                 <td colSpan={3}>
                   <small>Нет активной установки партнёра</small>
                 </td>
@@ -416,7 +495,6 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
               </tr>
             ) : (
               <tr key={a.id}>
-                <td>{stamp(a.data_at)}</td>
                 <td>
                   <AccountName id={a.id} account={a} />
                   {promoAccounts.has(a.id) && (
@@ -425,7 +503,17 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
                     </small>
                   )}
                 </td>
-                <td className={s.userCount}>{partner.pro ? (a.users ?? '—') : <Lock />}</td>
+                <td>
+                  <OwnCount
+                    account={a}
+                    active={own.get(a.id)}
+                    open={() => setDetail({ id: a.id, kind: 'own' })}
+                  />
+                </td>
+                <td>
+                  <AccountUpdate account={a} stamp={stamp} />
+                </td>
+                <td className={s.userCount}>{a.users ?? '—'}</td>
                 <td>
                   {a.tariff ?? '—'}
                   {a.amo_until && ' до ' + date(a.amo_until)}
@@ -445,8 +533,11 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
                   </small>
                 </td>
                 <td>
-                  <button onClick={() => setDetail({ id: a.id, kind: 'admins' })}>
-                    {a.admins?.length ? adminCount(a.admins.length) : 'Показать'}
+                  <button
+                    className={s.adminCount}
+                    onClick={() => setDetail({ id: a.id, kind: 'admins' })}
+                  >
+                    {a.admins ? adminCount(a.admins.length, true) : 'Админы'}
                   </button>
                 </td>
                 <td>
@@ -459,6 +550,9 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
                   )}
                 </td>
                 <td>
+                  {partner.pro && a.subscription_until && (
+                    <SubscriptionStatus account={a} clock={clock} />
+                  )}
                   {partner.pro &&
                   a.subscription_available &&
                   episode.has(a.id) &&
@@ -467,7 +561,13 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
                     <button className={s.primary} onClick={() => setGrantId(a.id)}>
                       Выдать подписку
                     </button>
-                  ) : (
+                  ) : partner.pro &&
+                    a.subscription_until &&
+                    [
+                      'Подписка уже выдана',
+                      'Превышен лимит пользователей',
+                      'Приостановлена: превышен лимит пользователей',
+                    ].includes(a.subscription_reason ?? '') ? null : (
                     <small>
                       {partner.pro
                         ? (a.subscription_reason ?? 'Нет подтверждения условий')
@@ -498,7 +598,14 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
           }}
         />
       )}
-      {selected && detail?.kind === 'history' ? (
+      {selected && detail?.kind === 'own' ? (
+        <OwnDrawer
+          scope={scope}
+          account={selected}
+          active={own.get(selected.id) ?? new Map()}
+          close={() => setDetail(undefined)}
+        />
+      ) : selected && detail?.kind === 'history' ? (
         <LicenseHistoryDrawer
           open
           subtitle={selected.domain + ' · ID ' + selected.id}
@@ -530,7 +637,8 @@ export function Accounts({ scope, partner, wallet, run }: Props & { run: Run }) 
     </>
   )
 }
-export function Catalog({ scope }: { scope: Scope }) {
+export function Catalog({ scope, demo = false }: { scope: Scope; demo?: boolean }) {
+  const [example, setExample] = useState<{ p: Product; install: boolean }>()
   const { get, set } = useLocation()
   const products = scope.products
   const query = get('q').trim().toLowerCase()
@@ -542,6 +650,31 @@ export function Catalog({ scope }: { scope: Scope }) {
   )
   return (
     <>
+      {demo && example && (
+        <DetailDrawer
+          open
+          title={example.install ? 'Учебная установка' : 'Инструкция'}
+          subtitle={example.p.name}
+          onClose={() => setExample(undefined)}
+          footer={<button onClick={() => setExample(undefined)}>Закрыть</button>}
+        >
+          <div className={s.accountDetail}>
+            <p>{example.p.description}</p>
+            {example.install ? (
+              <p>
+                Установка смоделирована. Доступ к amoCRM не запрашивался, данные аккаунта не
+                изменились.
+              </p>
+            ) : (
+              <ol>
+                <li>Откройте amoМаркет в аккаунте клиента.</li>
+                <li>Найдите «{example.p.name}» и откройте карточку.</li>
+                <li>После установки укажите свой партнёрский номер при активации.</li>
+              </ol>
+            )}
+          </div>
+        </DetailDrawer>
+      )}
       <Heading title="Наши виджеты">
         Все виджеты Ракурса: что делают и сколько стоят. Ставьте клиентам с вашим номером телефона в
         форме активации — виджет закрепится за вами.
@@ -609,7 +742,24 @@ export function Catalog({ scope }: { scope: Scope }) {
                 <td>{p.trial_days ? p.trial_days + ' дн.' : '—'}</td>
                 <td>
                   <div className={s.actions}>
-                    {install ? (
+                    {demo ? (
+                      <>
+                        <button
+                          className={s.primary}
+                          disabled={p.id === 'tasks' || p.tier === 'PRO'}
+                          onClick={() => setExample({ p, install: true })}
+                        >
+                          {p.id === 'tasks'
+                            ? 'После модерации'
+                            : p.tier === 'PRO'
+                              ? 'Недоступно'
+                              : 'Установить'}
+                        </button>
+                        <button onClick={() => setExample({ p, install: false })}>
+                          Инструкция
+                        </button>
+                      </>
+                    ) : install ? (
                       <a
                         className={s.button + ' ' + s.primary}
                         href={install}
@@ -623,7 +773,7 @@ export function Catalog({ scope }: { scope: Scope }) {
                         Установка недоступна
                       </button>
                     )}
-                    {instructions && (
+                    {!demo && instructions && (
                       <a
                         className={s.button}
                         href={instructions}
@@ -652,8 +802,39 @@ function stamp(value?: string) {
     new Date(value).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
   )
 }
-function adminCount(n: number) {
+function SubscriptionStatus({ account: a, clock }: { account: Account; clock: number }) {
+  const left = a.suspension_at
+    ? Math.ceil((Date.parse(a.suspension_at) - clock) / 60000)
+    : undefined
+  return (
+    <div>
+      <span className={s.pill} data-tone={left === undefined ? 'ok' : 'error'}>
+        {left === undefined
+          ? 'Выдана'
+          : left <= 0
+            ? 'Приостановлена'
+            : 'Сверх лимита пользователей'}
+      </span>
+      <small>
+        До{' '}
+        {date(
+          new Date(Date.parse(a.subscription_until!) - 1).toLocaleDateString('sv-SE', {
+            timeZone: 'Europe/Moscow',
+          }),
+        )}{' '}
+        · {a.users ?? '—'} из {a.subscription_seats} пользователей
+      </small>
+      {left != null && left > 0 && (
+        <small>
+          До приостановки {Math.floor(left / 60)} ч {left % 60} мин
+        </small>
+      )}
+    </div>
+  )
+}
+function adminCount(n: number, short = false) {
   const word = new Intl.PluralRules('ru').select(n)
+  if (short) return n + ' ' + (word === 'one' ? 'админ' : word === 'few' ? 'админа' : 'админов')
   return (
     n +
     ' ' +
@@ -704,6 +885,10 @@ function AccountDrawer({
             <p>
               Только действующие администраторы amoCRM. Доступ к контактам фиксируется в журнале.
             </p>
+            <p>
+              Список пользователей amoCRM · {stamp(a.roster_observed_at)} ·{' '}
+              {lookupState('freshness', a.roster_state).label}
+            </p>
             <Table
               labels={['Имя', 'Почта', 'Телефон']}
               empty={!a.admins?.length && 'Контакты администраторов недоступны.'}
@@ -752,12 +937,13 @@ function AccountDrawer({
               {stale && !a.archived_inventory && a.market_at && ' Сегодня данные не обновлялись.'}
             </p>
             <Table
-              labels={['Виджет', 'Впервые замечен', 'Удаление замечено', 'Сейчас']}
+              labels={['Виджет', 'Разработчик', 'Впервые замечен', 'Удаление замечено', 'Сейчас']}
               empty={!items.length && 'Список недоступен.'}
             >
               {items.map((w, i) => (
                 <tr key={i}>
                   <td>{w.name}</td>
+                  <td>{developer(w.owner)}</td>
                   <WidgetDate label="Впервые замечен" value={w.first_seen_at} />
                   <WidgetDate
                     label="Удаление замечено"
