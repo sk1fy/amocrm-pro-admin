@@ -202,9 +202,10 @@ e2e: ## Playwright scenarios against the built stack with the fixture adapter
 	  $(PLAYWRIGHT_IMAGE) \
 	  bash -ec 'cp -a /src/. . && rm -rf node_modules && npm ci --no-audit --no-fund && npx playwright test && npm run test:e2e:demo'
 
-scripts-test: ## Safety tests for backup/restore and immutable release manifest
+scripts-test: ## Test backup, release and stand verification scripts
 	sh deploy/scripts/test-backup-restore.sh
 	python3 deploy/scripts/test-release.py
+	python3 deploy/scripts/test-stand.py
 
 release-config-check: ## Validate standalone release topology and actual TLS nginx configuration
 	COMPOSE='$(COMPOSE)' python3 deploy/scripts/test-release-config.py

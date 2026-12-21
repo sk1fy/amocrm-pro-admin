@@ -7,6 +7,8 @@
 
 ## Открытые проверки перед выпуском
 
+- [Проверка Admin на стенде](admin-stand-smoke.md).
+
 - [Приёмка Telegram](partner-telegram-59-511.md).
 
 - [Журнал и проверка Telegram](partner-telegram-57-58.md).
