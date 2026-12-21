@@ -129,6 +129,7 @@ it('confirms a demo group, cancels a replacement and switches back to personal',
   await click('Имитировать запуск бота')
   await click('Подтвердить подключение')
   await click('Выбрать группу')
+  expect(await screen.findByText(/анонимный администратор/)).toBeVisible()
   await click('Имитировать выбор группы')
   expect(await screen.findByText('Отдел внедрения')).toBeVisible()
   await click('Подтвердить группу')

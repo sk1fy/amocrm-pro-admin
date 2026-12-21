@@ -180,3 +180,46 @@ func TestEveningFinalSurvivesMidnight(t *testing.T) {
 	}})
 	state(t, w, "sent", 1)
 }
+
+func TestBillingLifecycleReceipts(t *testing.T) {
+	w, s, _ := setup(t)
+	ctx := t.Context()
+	s.advance(time.Minute)
+	if _, err := w.Pool.Exec(ctx, `INSERT INTO partner_bonuses(partner_id,amount,detail,actor,created_at)
+ VALUES($1,10,'Fixture','Test',$2),($1,-5,'Fixture','Test',$2)`, s.p.ID, s.now); err != nil {
+		t.Fatal(err)
+	}
+	var order uuid.UUID
+	if err := w.Pool.QueryRow(ctx, `INSERT INTO partner_orders(partner_id,title,price,bonus,method,status,expires_at,issued_at)
+ VALUES($1,'Fixture',100,0,'invoice','pending',$2::timestamptz+interval '1 day',$2) RETURNING id`, s.p.ID, s.now).Scan(&order); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{"Бонусы начислены": true, "Бонусы списаны": true, "Счёт выставлен": true}
+	d := Dispatch{Worker: w, Base: testBase, Send: func(_ context.Context, id uuid.UUID, r partners.Delivery, m partners.TelegramMessage) Result {
+		if !want[m.Text] || id != s.p.ID || r.Chat != 54 || m.URL != testBase+"?section=operations" {
+			t.Fatal("unexpected billing handoff")
+		}
+		delete(want, m.Text)
+		return Result{Status: "sent"}
+	}}
+	collect(t, w)
+	for range 3 {
+		once(t, d)
+	}
+	if len(want) != 0 {
+		t.Fatal("incomplete invoice or bonus receipts")
+	}
+	s.advance(time.Minute)
+	if _, err := w.Pool.Exec(ctx, `UPDATE partner_orders SET status='paid',paid_at=$1 WHERE id=$2`, s.now, order); err != nil {
+		t.Fatal(err)
+	}
+	want["Оплата получена"] = true
+	collect(t, w)
+	once(t, d)
+	collect(t, w)
+	once(t, d)
+	if len(want) != 0 {
+		t.Fatal("missing payment receipt")
+	}
+	state(t, w, "sent", 4)
+}
