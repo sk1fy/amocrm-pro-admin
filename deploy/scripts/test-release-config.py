@@ -54,6 +54,21 @@ def main():
     assert services["partners-frontend"]["image"] == with_partners["ADMIN_PARTNERS_IMAGE"]
     for service in ("ingress", "admin-api"):
         assert services[service]["environment"]["PARTNERS_PUBLIC_ORIGIN"] == with_partners["PARTNERS_PUBLIC_ORIGIN"]
+    telegram = {k: v for k, v in with_partners.items() if not k.startswith("PARTNER_TELEGRAM_")}
+    telegram.update(TELEGRAM_RELAY_GID="1105", TELEGRAM_RELAY_IMAGE="sha256:" + "c" * 64,
+                    PARTNER_TELEGRAM_BOT="fixture_bot", PARTNER_TELEGRAM_PARTNERS=str(uuid.uuid4()),
+                    PARTNER_TELEGRAM_RELAY_SECRET="test-only")
+    overlay = ["-f", str(ROOT / "deploy/docker-compose.telegram.yml")]
+    pilot = json.loads(run(*args[:-3], *extra, *overlay, *args[-3:], env=telegram).stdout)["services"]
+    relay, api = pilot["telegram-relay"], pilot["admin-api"]
+    assert relay["network_mode"] == "service:admin-api" and not relay.get("ports")
+    assert relay["read_only"] and relay["user"] == "101:1105" and relay["cap_drop"] == ["ALL"]
+    assert all(mount["read_only"] for mount in relay["volumes"])
+    assert len(api["ports"]) == 1 and api["ports"][0]["host_ip"] == "127.0.0.1"
+    assert api["environment"]["PARTNER_TELEGRAM_MODE"] == "production"
+    assert api["environment"]["PARTNER_TELEGRAM_TOPICS"] == "none"
+    for flag in ("COLLECT", "DELIVER"):
+        assert api["environment"]["PARTNER_TELEGRAM_" + flag] == "false"
     for key in ("ADMIN_API_IMAGE", "MANAGERS_PUBLIC_ORIGIN", "MANAGERS_PLATFORM_KEY_PATH", "MIGRATE_IMAGE", "ADMIN_CLI_IMAGE"):
         missing = dict(env)
         missing.pop(key)
