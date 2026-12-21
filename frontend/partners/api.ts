@@ -292,6 +292,12 @@ export async function submit({ path, body }: Action, owner?: string) {
 }
 
 export type TelegramState = {
+  destination?: 'private' | 'group' | 'paused'
+  destination_id?: string
+  group_name?: string
+  group_link?: string
+  proposal_id?: string
+  proposed_group?: string
   replacing?: boolean
   can_reconnect?: boolean
   state: 'disabled' | 'disconnected' | 'pending' | 'confirm' | 'expired' | 'connected' | 'reconnect'
@@ -302,7 +308,14 @@ export type TelegramState = {
   username?: string
   link?: string
 }
-export type TelegramAction = 'issue' | 'confirm' | 'disconnect' | 'cancel'
+export type TelegramAction =
+  | 'private'
+  | 'group'
+  | 'dismiss'
+  | 'issue'
+  | 'confirm'
+  | 'disconnect'
+  | 'cancel'
 export async function telegram(
   signal?: AbortSignal,
   action?: TelegramAction,
@@ -323,6 +336,11 @@ export async function telegram(
       : { signal },
   )
   const value: TelegramState = await response.json()
+  if (
+    value.group_link &&
+    !/^https:\/\/t\.me\/[a-zA-Z0-9_]{5,32}\?start=group$/.test(value.group_link)
+  )
+    throw new Error('Некорректная ссылка Telegram.')
   if (
     ![
       'disabled',
