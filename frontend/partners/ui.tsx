@@ -4,7 +4,7 @@ import s from './Portal.module.css'
 export const sections = {
   widgets: ['Мои виджеты', 'установки по номерам и промокодам'],
   accounts: ['Аккаунты', 'все аккаунты с вашими виджетами, подписка'],
-  clients: ['Мои клиенты', 'пришли по вашим промокодам · PRO'],
+  clients: ['Мои клиенты', 'по номеру и промокоду'],
   promos: ['Промокоды', 'до 10 кодов и статистика · PRO'],
   catalog: ['Наши виджеты', 'каталог: описание, цены, установка'],
   notifications: ['Уведомления', 'Telegram и Max'],
@@ -137,37 +137,43 @@ export function Metric({
     </div>
   )
 }
+export function LockIcon() {
+  return (
+    <svg
+      width="11"
+      height="12"
+      viewBox="0 0 12 14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      aria-hidden="true"
+    >
+      <rect x="1" y="6" width="10" height="7" rx="1" />
+      <path d="M3 6V4a3 3 0 0 1 6 0v2" />
+    </svg>
+  )
+}
 export function Lock() {
   return (
     <span className={s.lock}>
-      <svg
-        width="11"
-        height="12"
-        viewBox="0 0 12 14"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        aria-hidden="true"
-      >
-        <rect x="1" y="6" width="10" height="7" rx="1" />
-        <path d="M3 6V4a3 3 0 0 1 6 0v2" />
-      </svg>{' '}
-      PRO
+      <LockIcon /> PRO
     </span>
   )
 }
 export function Table({
+  className,
   labels,
   empty,
   children,
 }: {
+  className?: string
   labels: string[]
   empty?: string | false
   children: ReactNode
 }) {
   return (
     <div className={s.scroll}>
-      <table>
+      <table className={className}>
         <thead>
           <tr>
             {labels.map((label) => (
@@ -250,4 +256,28 @@ export function safeUrl(value?: string | null) {
   } catch {
     return
   }
+}
+
+const relativeTime = new Intl.RelativeTimeFormat('ru-RU', { numeric: 'auto' })
+export function relative(value?: string) {
+  if (!value) return ''
+  const seconds = (Date.parse(value) - Date.now()) / 1000
+  if (!Number.isFinite(seconds)) return ''
+  for (const [size, unit] of [
+    [86400, 'day'],
+    [3600, 'hour'],
+    [60, 'minute'],
+  ] as const) {
+    if (Math.abs(seconds) >= size) return relativeTime.format(Math.trunc(seconds / size), unit)
+  }
+  return 'только что'
+}
+
+export function PlaceLock() {
+  return (
+    <span className={s.placeLock}>
+      <LockIcon />
+      Сверх лимита
+    </span>
+  )
 }

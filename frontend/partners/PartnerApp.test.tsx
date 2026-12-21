@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { PartnerApp } from './PartnerApp'
 import { safeUrl } from './ui'
@@ -13,6 +13,7 @@ beforeAll(() => {
   }
 })
 afterEach(() => {
+  localStorage.removeItem('partners.compact')
   vi.useRealTimers()
   vi.unstubAllGlobals()
   history.replaceState(null, '', '/')
@@ -26,6 +27,7 @@ function api({
   offline = false,
   promosUnavailable = false,
   proUntil = '',
+  accountCount = 1,
   balance = 0,
   orders = [] as Wallet['orders'],
 } = {}) {
@@ -93,6 +95,13 @@ function api({
         installed_at: '2026-01-01',
       },
     ],
+  }
+  if (accountCount > 1) {
+    const first = scope.installations[0]
+    scope.installations.push({ ...first, episode_id: 'duplicate-account' })
+    for (let i = 1; i < accountCount; i++) {
+      scope.installations.push({ ...first, account_id: 'fixture-' + i, episode_id: 'extra-' + i })
+    }
   }
   const wallet: Wallet = {
     balance,
@@ -202,15 +211,15 @@ it('filters by URL, locks sensitive data and locks five PRO notifications', asyn
   fireEvent.click(screen.getByRole('link', { name: /^Аккаунты/ }))
   expect(screen.queryByText('Администратор аккаунта')).not.toBeInTheDocument()
   expect(screen.queryByText(/admin@example.invalid/)).not.toBeInTheDocument()
-  expect(screen.getAllByText('PRO')).toHaveLength(2)
-  fireEvent.click(screen.getByText('1 администратор'))
+  expect(screen.getAllByRole('cell')[3]).toHaveTextContent(/^4$/)
+  expect(screen.getAllByText('PRO')).toHaveLength(1)
+  fireEvent.click(screen.getByText('1 админ'))
   const admins = within(screen.getByRole('dialog', { name: 'Администраторы аккаунта' }))
   expect(admins.getByText('admin@example.invalid')).toBeVisible()
   expect(admins.getByText('Администратор аккаунта')).toBeVisible()
   fireEvent.click(admins.getByText('Закрыть'))
-  expect(screen.getAllByRole('cell')[5]).toHaveTextContent('PRO')
-  expect(screen.getAllByRole('cell')[2]).toHaveTextContent('PRO')
-  expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('Данные аккаунта')
+  expect(screen.getAllByRole('cell')[6]).toHaveTextContent('PRO')
+  expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('Аккаунт')
   fireEvent.click(screen.getByRole('link', { name: /Уведомления/ }))
   expect(screen.getByText('Подключить Telegram')).toBeDisabled()
   expect(screen.getByText('Подключить Max')).toBeDisabled()
@@ -249,17 +258,17 @@ it('requires confirmation before requesting an eligible subscription for the cur
   await screen.findByText('Проверка')
   fireEvent.click(screen.getByRole('link', { name: /^Аккаунты/ }))
   expect(screen.queryByText('admin@example.invalid')).not.toBeInTheDocument()
-  expect(screen.getAllByRole('columnheader')[2]).toHaveTextContent('Пользователи')
-  expect(screen.getAllByRole('cell')[2]).toHaveTextContent(/^4$/)
+  expect(screen.getAllByRole('columnheader')[3]).toHaveTextContent('Пользователи')
+  expect(screen.getAllByRole('cell')[3]).toHaveTextContent(/^4$/)
   expect(screen.getAllByRole('cell')[3]).not.toHaveTextContent('Пользователей')
-  fireEvent.click(screen.getByText('1 администратор'))
+  fireEvent.click(screen.getByText('1 админ'))
   const drawer = screen.getByRole('dialog', { name: 'Администраторы аккаунта' })
   expect(within(drawer).getByText('admin@example.invalid')).toBeInTheDocument()
   fireEvent.click(within(drawer).getByText('Закрыть'))
   fireEvent.click(screen.getByText('Показать'))
   const inventory = screen.getByRole('dialog', { name: 'Виджеты в аккаунте' })
   expect(within(inventory).getByText('Почта')).toBeInTheDocument()
-  expect(within(inventory).queryByText('Чей')).toBeNull()
+  expect(within(inventory).getByText('Разработчик')).toBeVisible()
   expect(within(inventory).getByText('05.01.2026')).toBeVisible()
   expect(within(inventory).queryByText('04.02.2026')).toBeNull()
   expect(within(inventory).getByText('08.01.2026')).toBeVisible()
@@ -344,6 +353,8 @@ it('opens the same PRO drawer from both controls and carries the preview into ch
   fireEvent.click(screen.getByRole('button', { name: 'Условия PRO' }))
   const drawer = within(screen.getByRole('dialog', { name: 'PRO-кабинет' }))
   expect(drawer.getByText('Что даёт PRO')).toBeInTheDocument()
+  expect(drawer.getByText('До 15 аккаунтов')).toBeVisible()
+  expect(drawer.getByText('Партнёрская подписка на все TOP')).toBeVisible()
   expect(drawer.getByText(/20\.11\.2026/)).toBeInTheDocument()
   expect(drawer.getByText('06.11.2027')).toBeInTheDocument()
   expect(drawer.getByText('15 000 ₽')).toBeInTheDocument()
@@ -374,7 +385,7 @@ it('starts the one-time PRO trial only after the explicit trial action', async (
   await screen.findByText('Проверка')
   fireEvent.click(screen.getByRole('button', { name: /Подключить PRO/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Попробовать 14 дней' }))
-  await screen.findByRole('button', { name: /Продлить PRO/ })
+  await waitFor(() => expect(screen.getByRole('button', { name: /Продлить PRO/ })).toBeEnabled())
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(
     request.mock.calls.filter(([, init]) => init.method === 'POST').map(([url]) => url),
@@ -440,11 +451,32 @@ it('keeps demo orders, trial and promo changes entirely within the tab', async (
   )
   const view = render(<PartnerApp />)
   await screen.findByText('demo-stroy')
+  expect(screen.getByText('Аккаунтов 10 · В тарифе 3')).toBeVisible()
+  expect(screen.getByText('Сверх лимита 7')).toBeVisible()
+  const locked = () => screen.getAllByText('Сверх лимита')
+  expect(locked()).toHaveLength(7)
+  fireEvent.click(screen.getByRole('link', { name: 'Аккаунты' }))
+  expect(locked()).toHaveLength(7)
+  expect(within(screen.getByText('demo-mebel').closest('tr')!).queryByRole('button')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Ваши виджеты · demo-stroy' }))
+  const own = within(screen.getByRole('dialog', { name: 'Ваши виджеты' }))
+  expect(own.getAllByText('Сделки клиента')).toHaveLength(2)
+  expect(own.getByText('Сделки по телефону')).toBeVisible()
+  fireEvent.click(own.getByRole('button', { name: 'Закрыть' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Мои клиенты' }))
+  expect(locked()).toHaveLength(7)
+  expect(screen.queryByText('Роман')).toBeNull()
+  expect(screen.getByText('Промокод и телефон')).toBeVisible()
+  fireEvent.click(screen.getByRole('link', { name: 'Мои виджеты' }))
   expect(screen.getByText(/Клиенты и оплаты вымышлены/)).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Условия PRO' }))
   fireEvent.click(screen.getByText('Попробовать 14 дней'))
-  await screen.findByRole('button', { name: /Продлить PRO/ })
+  await waitFor(() => expect(screen.getByRole('button', { name: /Продлить PRO/ })).toBeEnabled())
   fireEvent.click(screen.getByRole('link', { name: /^Промокоды/ }))
+  expect(screen.queryByText(/Пробный PRO подключён/)).toBeNull()
+  expect(screen.getByText('Пробный PRO')).toBeVisible()
+  expect(screen.getByText('Аккаунтов 10 · В тарифе 15')).toBeVisible()
+  expect(screen.getByText('выключен', { selector: 'span[data-tone="off"]' })).toBeVisible()
   fireEvent.change(screen.getByLabelText('Новый промокод'), { target: { value: 'LOCAL' } })
   fireEvent.click(screen.getByText('Создать'))
   await screen.findByText('LOCAL')
@@ -462,6 +494,36 @@ it('keeps demo orders, trial and promo changes entirely within the tab', async (
   fireEvent.click(screen.getAllByRole('button', { name: 'Оплатить' })[0])
   fireEvent.click(screen.getByText('Имитировать оплату'))
   await screen.findByText('Тестовая оплата выполнена. Деньги не списаны.')
+  fireEvent.click(screen.getByText('Показать 20 аккаунтов'))
+  await screen.findByText('Сверх лимита 5')
+  for (const size of [3, 5]) {
+    fireEvent.click(screen.getByText('Докупить места'))
+    fireEvent.click(screen.getByText('Выбрать +' + size))
+    fireEvent.click(screen.getByText('Имитировать оплату'))
+    await screen.findByText('Аккаунтов 20 · В тарифе ' + (size === 3 ? 18 : 23))
+    expect(screen.queryAllByText('Сверх лимита')).toHaveLength(size === 3 ? 2 : 0)
+  }
+  fireEvent.click(screen.getByRole('link', { name: /^Аккаунты/ }))
+  expect(screen.getByText('Выдано · 3')).toBeVisible()
+  expect(screen.getByText('Из них сверх лимита · 2')).toBeVisible()
+  expect(screen.getByText('Приостановлена')).toBeVisible()
+  fireEvent.click(screen.getByText('Завершить PRO'))
+  await screen.findByText('Сверх лимита 17')
+  fireEvent.click(screen.getByRole('link', { name: /^Наши виджеты/ }))
+  expect(screen.getByText('После модерации')).toBeDisabled()
+  expect(screen.getByText('Недоступно')).toBeDisabled()
+  fireEvent.click(screen.getAllByText('Установить')[0])
+  expect(screen.getByText(/Установка смоделирована/)).toBeVisible()
+  fireEvent.click(screen.getByText('Закрыть'))
+  fireEvent.click(screen.getByRole('link', { name: /^Бонусы и операции/ }))
+  fireEvent.click(screen.getByText('Пример УПД'))
+  expect(screen.getByText(/Документ не имеет/)).toBeVisible()
+  fireEvent.click(screen.getByText('Закрыть'))
+  fireEvent.click(screen.getAllByText('Имитировать истечение')[0])
+  await waitFor(() => expect(screen.getAllByText('Отменить')).toHaveLength(1))
+  vi.spyOn(window, 'confirm').mockReturnValueOnce(true)
+  fireEvent.click(screen.getByText('Отменить'))
+  await screen.findByText('Неоплаченных счетов и ссылок нет.')
   expect(sessionStorage.getItem('partners.order.practice')).toBeNull()
   view.unmount()
   history.replaceState(null, '/', '/?section=promos')
@@ -540,6 +602,7 @@ it('covers all TOP installations on the selected account without shortening long
   const base = installations[1]
   const add = (product_id: string, paid_until = base.paid_until) =>
     installations.push({ ...base, product_id, episode_id: product_id, paid_until })
+  const start = installations.length
   add('deals')
   add('calls', '2099-01-01')
   add('activity')
@@ -547,15 +610,15 @@ it('covers all TOP installations on the selected account without shortening long
   const command = { path: 'subscription', body: { episode_id: 'activity' } } as const
   const result = simulate(data, command)
   const updated = result.scope.installations
-  for (const item of [updated[1], updated[7]])
+  for (const item of [updated[1], updated[start]])
     expect(item).toMatchObject({
       status: 'Подписка',
       paid_until: target.amo_until,
       price_rub: null,
       trial_available: false,
     })
-  expect(updated[8].paid_until).toBe('2099-01-01')
-  expect(updated.slice(9)).toEqual(installations.slice(9))
+  expect(updated[start + 1].paid_until).toBe('2099-01-01')
+  expect(updated.slice(start + 2)).toEqual(installations.slice(start + 2))
   expect(updated[0]).toEqual(installations[0])
   expect(() => simulate(result, command)).toThrow('Подписка недоступна')
 })
@@ -595,3 +658,42 @@ it('keeps all seven sections named and counted when the menu is collapsed', asyn
     'true',
   )
 })
+
+it('updates the displayed PRO limit at expiry without a reload', async () => {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  vi.setSystemTime(new Date('2026-11-06T20:59:59Z'))
+  api({ pro: true, proUntil: '2026-11-06T21:00:01Z' })
+  render(<PartnerApp />)
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(500)
+  })
+  expect(screen.getByText(/До 07.11.2026 · осталось 1/)).toBeVisible()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(600)
+  })
+  expect(screen.getByText(/срок сегодня/)).toBeVisible()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1200)
+  })
+  expect(screen.getByText(/PRO закончился 07.11.2026/)).toBeVisible()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(50)
+  })
+  expect(screen.getByText('Аккаунтов 1 · В тарифе 3')).toBeVisible()
+})
+
+it.each([
+  [false, 3, 3],
+  [false, 4, 3],
+  [true, 15, 15],
+  [true, 16, 15],
+] as const)(
+  'counts distinct account IDs at tariff boundaries (PRO %s, accounts %i)',
+  async (pro, accountCount, limit) => {
+    api({ pro, accountCount })
+    render(<PartnerApp />)
+    await screen.findByText('Аккаунтов ' + accountCount + ' · В тарифе ' + limit)
+    expect(!!screen.queryByText('Сверх лимита 1')).toBe(accountCount > limit)
+    expect(!!screen.queryByText(/Пакеты \+3 и \+5/)).toBe(pro)
+  },
+)

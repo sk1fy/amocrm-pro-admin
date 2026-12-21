@@ -750,3 +750,19 @@ POST /api/v1/partners/notifications принимает topic и enabled, тре�
 GET /api/v1/partners/scope возвращает в accounts[].inventory[] поля
 first_seen_at и removal_observed_at в RFC 3339 при наличии наблюдения.
 Даты имеют те же ограничения PRO, что и список виджетов.
+
+### Видимость партнёрских аккаунтов
+
+GET /api/v1/partners/scope и GET /api/v1/partners/wallet сохраняют
+неактивные строки с over_limit. Закрытый аккаунт содержит ID и домен.
+Связанная установка сохраняет идентификаторы и дату без цены и прав.
+Для закрытого клиента имя, телефон и код пусты. Заказ, заявка и команды
+продления проверяются на сервере. Расширения схем описаны в OpenAPI.
+
+### Заказы мест и сводка
+
+Профиль возвращает legal_name при наличии. В scope поля last_payment_at
+и payment_active относятся к денежной части оплаты виджета. Поля аккаунта
+subscription_until, subscription_seats и suspension_at описывают выдачу.
+Wallet возвращает place_offers. В заказе пакет задают places и places_until
+без episode_id, суммы проверяются на сервере.

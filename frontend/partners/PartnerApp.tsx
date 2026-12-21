@@ -11,7 +11,8 @@ import type { Practice } from './practice'
 import { useSessionActivity } from '../src/app/useSessionActivity'
 import { LoginForm, LoginScreen } from '../src/components/LoginScreen'
 import { MenuToggle } from '../src/components/MenuToggle'
-import { BrandLogo } from '../src/components/BrandLogo'
+import logo from './rakurs.svg'
+import { PlanStatus, basePlaces, placeLimit, PlacePackages } from './PlanStatus'
 import {
   read,
   recordPartnerActivity,
@@ -23,7 +24,7 @@ import {
   type Checkout,
   type Run,
 } from './api'
-import { Link, date, money, sections, SectionIcon, useLocation, type Section } from './ui'
+import { Link, money, sections, SectionIcon, useLocation, type Section } from './ui'
 import { Widgets, Accounts, Catalog } from './Widgets'
 import { ProOffer } from './ProOffer'
 import { Clients, Promos, Notifications, Operations, Purchase } from './Wallet'
@@ -36,10 +37,7 @@ function isSessionExpired(error: unknown) {
 function Header({ partner, logout }: { partner: Partner; logout: () => void }) {
   return (
     <header className={s.header}>
-      <b>
-        <BrandLogo />
-        Ракурс
-      </b>
+      <img src={logo} width="86" height="30" alt="Ракурс" />
       <strong>Сервер виджетов</strong>
       <div className={s.me}>
         Вы вошли как <b>{partner.name} · партнёр</b>
@@ -51,7 +49,16 @@ function Header({ partner, logout }: { partner: Partner; logout: () => void }) {
 function Portal() {
   const { section } = useLocation()
   const client = useQueryClient()
-  const [compact, setCompact] = useState(false)
+  const [compact, setCompact] = useState(() => {
+    const narrow =
+      window.matchMedia?.('(min-width: 761px) and (max-width: 1439px)').matches ?? false
+    try {
+      const saved = localStorage.getItem('partners.compact')
+      return saved === null ? narrow : saved === 'true'
+    } catch {
+      return narrow
+    }
+  })
   const [item, setItem] = useState<Checkout & { owner: string }>()
   const sessionChannel = useRef<BroadcastChannel | null>(null)
   useEffect(() => {
@@ -75,7 +82,27 @@ function Portal() {
       return (await import('./practice')).examples(identity)
     },
   })
-  const partner = demo ? practice.data?.partner : identity
+  const profile = demo ? practice.data?.partner : identity
+  const [now, setNow] = useState(() => new Date())
+  const deadline = profile?.pro && profile.pro_until ? Date.parse(profile.pro_until) : NaN
+  const ended = now.getTime() >= deadline
+  const partner = ended && profile ? { ...profile, pro: false } : profile
+  useEffect(() => {
+    if (!Number.isFinite(deadline)) return
+    if (ended) {
+      if (!demo) void client.invalidateQueries({ queryKey: ['me'] })
+      return
+    }
+    // Update at Moscow midnight and at expiry, including a return from sleep.
+    const refresh = () => setNow(new Date())
+    const midnight = Date.parse(moscowDay.format(now) + 'T00:00:00+03:00') + 86400000
+    const timer = window.setTimeout(refresh, Math.max(0, Math.min(midnight, deadline) - Date.now()))
+    window.addEventListener('focus', refresh)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [client, deadline, demo, ended, now])
   const scope = useQuery({
     queryKey: ['scope', partner?.id, partner?.pro],
     queryFn: ({ signal }) => read('scope', signal),
@@ -94,10 +121,38 @@ function Portal() {
     return () => window.clearInterval(timer)
   }, [client, demo, partner?.id, partner?.pro, section])
   const wallet = useQuery({
-    queryKey: ['wallet', partner?.id],
+    queryKey: ['wallet', partner?.id, partner?.pro],
     queryFn: ({ signal }) => read('wallet', signal),
+    refetchInterval: (query) =>
+      !demo &&
+      query.state.data?.orders.some(
+        (o) => o.places && (o.status === 'processing' || o.status === 'pending'),
+      )
+        ? 30000
+        : false,
     enabled: !!partner && !demo,
   })
+  useEffect(() => {
+    if (demo || !partner?.pro || !wallet.data) return
+    const upcoming = wallet.data.orders
+      .flatMap((o) => (o.status === 'paid' && o.places_until ? [Date.parse(o.places_until)] : []))
+      .filter((t) => t > now.getTime())
+    if (!upcoming.length) return
+    const timer = window.setTimeout(
+      () => {
+        setNow(new Date())
+        void client.invalidateQueries({ queryKey: ['scope'] })
+        void client.invalidateQueries({ queryKey: ['wallet'] })
+      },
+      Math.max(0, Math.min(86400000, Math.min(...upcoming) - Date.now())),
+    )
+    return () => window.clearTimeout(timer)
+  }, [demo, partner?.pro, wallet.data, client, now])
+  const paidPlaces = wallet.data?.orders.filter((o) => o.places && o.status === 'paid').length
+  useEffect(() => {
+    if (!demo && partner?.pro && paidPlaces)
+      void client.invalidateQueries({ queryKey: ['scope', partner.id] })
+  }, [paidPlaces, client, demo, partner?.id, partner?.pro])
   const action = useMutation({
     mutationFn: async (command: Action) => {
       if (command.path === 'login' || command.path === 'logout') return submit(command)
@@ -132,6 +187,8 @@ function Portal() {
     setMessage('')
     action.mutate(command, {
       onSuccess: () => {
+        document.documentElement.scrollTop = 0
+        if (demo && command.path === 'pro-trial') return
         setMessage(
           demo && command.path !== 'logout'
             ? command.path === 'order'
@@ -139,7 +196,6 @@ function Portal() {
               : 'В примере · ' + success
             : success,
         )
-        document.documentElement.scrollTop = 0
       },
       onError: () => {
         document.documentElement.scrollTop = 0
@@ -212,8 +268,27 @@ function Portal() {
       </LoginScreen>
     )
   const unresolved = demo ? undefined : pendingOrder(partner.id)
-  const data = demo ? practice.data?.scope : scope.isError ? undefined : scope.data
-  const funds = demo ? practice.data?.wallet : wallet.isError ? undefined : wallet.data
+  const examples = demo ? practice.data : undefined
+  const limit = partner.pro ? placeLimit(demo ? examples?.wallet : wallet.data, now) : basePlaces
+  const hidden = new Set(examples?.scope.accounts.slice(limit).map((a) => a.id))
+  const demoScope = examples && {
+    ...examples.scope,
+    accounts: examples.scope.accounts.map((a) =>
+      hidden.has(a.id) ? { id: a.id, domain: a.domain, over_limit: true } : a,
+    ),
+    installations: examples.scope.installations.map((i) => ({
+      ...i,
+      over_limit: hidden.has(i.account_id),
+    })),
+  }
+  const demoWallet = examples && {
+    ...examples.wallet,
+    clients: examples.wallet.clients.map((c) =>
+      hidden.has(c.account_id) ? { ...c, over_limit: true, name: '', phone: '', code: '' } : c,
+    ),
+  }
+  const data = demo ? demoScope : scope.isError ? undefined : scope.data
+  const funds = demo ? demoWallet : wallet.isError ? undefined : wallet.data
   const counters: Partial<Record<Section, number>> = {
     widgets: data?.installations.length,
     accounts: data?.accounts.length,
@@ -243,7 +318,14 @@ function Portal() {
           <MenuToggle
             controls="partner-sections"
             expanded={!compact}
-            onToggle={() => setCompact(!compact)}
+            onToggle={() => {
+              setCompact(!compact)
+              try {
+                localStorage.setItem('partners.compact', String(!compact))
+              } catch {
+                // Private browsing may disable storage.
+              }
+            }}
           />
           <nav id="partner-sections" aria-label="Кабинет партнёра">
             {(Object.keys(sections) as Section[]).map((key) => {
@@ -285,7 +367,58 @@ function Portal() {
                   Клиенты и оплаты вымышлены. Изменения действуют до перезагрузки страницы.
                 </span>
               </div>
-              <button onClick={() => window.location.reload()}>Сбросить примеры</button>
+              <div className={s.actions}>
+                {examples && (
+                  <>
+                    <button
+                      onClick={async () => {
+                        const { resize } = await import('./practice')
+                        client.setQueryData<Practice>(practiceKey, (old) =>
+                          old ? resize(old) : old,
+                        )
+                      }}
+                    >
+                      {examples.scope.accounts.length === 10
+                        ? 'Показать 20 аккаунтов'
+                        : 'Показать 10 аккаунтов'}
+                    </button>
+                    {partner.pro && (
+                      <button
+                        onClick={() => {
+                          client.setQueryData<Practice>(practiceKey, (old) =>
+                            old
+                              ? {
+                                  ...old,
+                                  trial: false,
+                                  partner: {
+                                    ...old.partner,
+                                    pro: false,
+                                    trial_available: true,
+                                    pro_until: new Date().toISOString(),
+                                  },
+                                  wallet: {
+                                    ...old.wallet,
+                                    place_offers: [],
+                                    orders: old.wallet.orders.map((o) =>
+                                      o.places
+                                        ? { ...o, places_until: new Date().toISOString() }
+                                        : o,
+                                    ),
+                                  },
+                                }
+                              : old,
+                          )
+                          setNow(new Date())
+                          setMessage('')
+                        }}
+                      >
+                        Завершить PRO
+                      </button>
+                    )}
+                  </>
+                )}
+                <button onClick={() => window.location.reload()}>Сбросить примеры</button>
+              </div>
             </section>
           )}
           {alert}
@@ -293,8 +426,12 @@ function Portal() {
             <section className={s.error} role="alert">
               <b>Проверьте предыдущий заказ</b>
               <p>
-                {unresolved.body.episode_id ? 'Виджет' : 'PRO на год'} ·{' '}
-                {money(unresolved.body.price_rub)} · бонусами {money(unresolved.body.bonus)}.
+                {unresolved.body.episode_id
+                  ? 'Виджет'
+                  : unresolved.body.places
+                    ? 'Места +' + unresolved.body.places
+                    : 'PRO на год'}{' '}
+                · {money(unresolved.body.price_rub)} · бонусами {money(unresolved.body.bonus)}.
                 Повторная отправка завершит исходный заказ с теми же условиями.
               </p>
               <button
@@ -310,24 +447,29 @@ function Portal() {
             </section>
           )}
           {showPro && (
-            <div className={s.bar}>
-              <span className={s.badge}>
-                {demo
-                  ? 'ТЕСТОВЫЙ'
-                  : partner.cabinet_type === 'trial_pro'
-                    ? 'ТЕСТОВЫЙ PRO'
-                    : partner.pro
-                      ? 'PRO-КАБИНЕТ'
-                      : 'ПРОСТОЙ КАБИНЕТ'}
-              </span>
-              {partner.pro
-                ? 'PRO действует до ' + date(partner.pro_until)
-                : partner.pro_until
-                  ? 'PRO закончился ' + date(partner.pro_until) + ' — промокоды сейчас не работают'
-                  : 'PRO не подключён — промокоды сейчас не работают'}
+            <div className={s.bar} data-pro={partner.pro}>
+              <PlanStatus
+                partner={partner}
+                scope={data}
+                limit={limit}
+                now={now}
+                trial={demo ? practice.data?.trial : partner.cabinet_type === 'trial_pro'}
+              />
               <div className={s.push} />
+              {partner.pro && !proOrder && funds && data && (
+                <PlacePackages
+                  count={new Set(data.installations.map((i) => i.account_id)).size}
+                  wallet={funds}
+                  limit={limit}
+                  demo={demo}
+                  trial={partner.cabinet_type === 'trial_pro'}
+                  buy={buy}
+                />
+              )}
               {proOrder ? (
-                <Link to="operations">Заказ PRO в обработке</Link>
+                <Link to="operations">
+                  {proOrder.places ? 'Заказ мест в обработке' : 'Заказ PRO в обработке'}
+                </Link>
               ) : (
                 <ProOffer partner={partner} wallet={funds} run={run} buy={buy} />
               )}
@@ -354,25 +496,51 @@ function Portal() {
           {section === 'promos' && funds && !unavailable && (
             <Promos wallet={funds} partner={partner} run={run} />
           )}
-          {section === 'catalog' && data && <Catalog scope={data} />}
+          {section === 'catalog' && data && <Catalog scope={data} demo={demo} />}
           {section === 'notifications' && (
             <Notifications partner={partner} run={run} pending={action.isPending} />
           )}
           {section === 'operations' && funds && (
-            <Operations wallet={funds} partner={partner} run={run} />
+            <Operations
+              wallet={funds}
+              partner={partner}
+              run={run}
+              expire={
+                demo
+                  ? (id) =>
+                      client.setQueryData<Practice>(practiceKey, (old) => {
+                        if (!old) return old
+                        const copy = structuredClone(old)
+                        const o = copy.wallet.orders.find(
+                          (o) => o.id === id && o.status === 'pending',
+                        )
+                        if (o) {
+                          o.status = 'expired'
+                          o.expires_at = new Date().toISOString()
+                          copy.wallet.balance += o.bonus
+                        }
+                        return copy
+                      })
+                  : undefined
+              }
+            />
           )}
           {!demo && scopeNeeded && data && (
             <small>Данные платформы на {new Date(data.observed_at).toLocaleString('ru-RU')}</small>
           )}
-          {item?.owner === partner.id && funds && (item.episode || !proOrder) && (
-            <Purchase
-              item={item}
-              partner={partner}
-              wallet={funds}
-              run={run}
-              close={() => setItem(undefined)}
-            />
-          )}
+          {item?.owner === partner.id &&
+            funds &&
+            (item.episode
+              ? data?.installations.some((i) => i.episode_id === item.episode && !i.over_limit)
+              : !proOrder) && (
+              <Purchase
+                item={item}
+                partner={partner}
+                wallet={funds}
+                run={run}
+                close={() => setItem(undefined)}
+              />
+            )}
         </main>
       </div>
     </div>
