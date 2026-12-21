@@ -55,3 +55,24 @@ func (s *Service) TelegramSummary(ctx context.Context, p partners.Partner, actio
 	}
 	return fmt.Sprintf("Аккаунты amoCRM\nВсего — %d\nДоступно — %d\nЛимит — %d", len(accounts), available, limit), nil
 }
+
+// NoticeScope reads one consistent Platform projection without administrator
+// data. A pending plan must reconcile before accessing customer information.
+func (s *Service) NoticeScope(ctx context.Context, p partners.Partner) (managerplatform.PartnerScope, error) {
+	if !p.Enabled || p.CabinetType == partners.Demo || s.platform == nil {
+		return managerplatform.PartnerScope{}, managerplatform.ErrUnavailable
+	}
+	if err := s.ready(ctx, p.ID); err != nil {
+		return managerplatform.PartnerScope{}, err
+	}
+	in := scopeRequest(p, "read")
+	in.NoticeSnapshot = true
+	if p.Pro {
+		_, active, err := s.activity(ctx, p.ID)
+		if err != nil {
+			return managerplatform.PartnerScope{}, err
+		}
+		in.Active = active
+	}
+	return s.platform.PartnerCall(ctx, in, uuid.Nil)
+}

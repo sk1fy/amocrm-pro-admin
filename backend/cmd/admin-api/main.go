@@ -19,6 +19,7 @@ import (
 	"github.com/sk1fy/amocrm-pro-admin/internal/managerplatform"
 	"github.com/sk1fy/amocrm-pro-admin/internal/operations"
 	"github.com/sk1fy/amocrm-pro-admin/internal/partnerbilling"
+	"github.com/sk1fy/amocrm-pro-admin/internal/partnernotify"
 	"github.com/sk1fy/amocrm-pro-admin/internal/partners"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/config"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/logging"
@@ -181,6 +182,16 @@ func run() error {
 			stopped := make(chan struct{})
 			go func() { defer close(stopped); directory.WatchGroups(watchCtx, logger) }()
 			defer func() { stopWatch(); <-stopped }()
+		}
+		if os.Getenv("PARTNER_TELEGRAM_COLLECT") == "true" {
+			if partnerClient == nil {
+				return fmt.Errorf("notice collection requires Platform")
+			}
+			worker := &partnernotify.Worker{Pool: pool, Directory: directory, Reader: billing, Bot: bot, Now: time.Now}
+			collectCtx, stop := context.WithCancel(ctx)
+			done := make(chan struct{})
+			go func() { defer close(done); worker.Run(collectCtx, logger) }()
+			defer func() { stop(); <-done }()
 		}
 		management = httpapi.WithTelegram(management, directory, billing, relay)
 	}

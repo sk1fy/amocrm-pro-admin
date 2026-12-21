@@ -78,3 +78,4 @@
 - [0062. Личный Telegram](0062-partner-telegram.md).
 - [0063. Группы и личное меню Telegram](0063-partner-telegram-group.md).
 - [0064. Настройки и текст Telegram](0064-partner-notice-templates.md).
+- [0065. События Telegram](0065-partner-notices.md).
