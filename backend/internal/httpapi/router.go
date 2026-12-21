@@ -18,6 +18,7 @@ import (
 	"github.com/sk1fy/amocrm-pro-admin/internal/managerplatform"
 	"github.com/sk1fy/amocrm-pro-admin/internal/operations"
 	"github.com/sk1fy/amocrm-pro-admin/internal/partnerbilling"
+	"github.com/sk1fy/amocrm-pro-admin/internal/partnernotify"
 	"github.com/sk1fy/amocrm-pro-admin/internal/partners"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/httpx"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/jsonbody"
@@ -29,6 +30,7 @@ import (
 const maxBodyBytes = 1 << 20
 
 type Dependencies struct {
+	Notices         partnernotify.Journal
 	PartnerOrigin   string
 	Partners        *partners.Service
 	PartnerBilling  *partnerbilling.Service
@@ -170,6 +172,7 @@ func New(deps Dependencies) http.Handler {
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(rbac.Require(rbac.SystemRead, deps.Employees))
+			r.With(rbac.Require(rbac.NoticeRead, deps.Employees)).Method(apicontract.NoticeJournal.Method, apicontract.NoticeJournal.Path, noticeJournal(deps.Notices))
 			r.Method(apicontract.Catalog.Method, apicontract.Catalog.Path, http.HandlerFunc(h.catalog))
 			r.Method(apicontract.SystemBackends.Method, apicontract.SystemBackends.Path, http.HandlerFunc(h.listBackends))
 		})

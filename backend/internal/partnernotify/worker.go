@@ -26,7 +26,7 @@ type Worker struct {
 type route struct {
 	Confirmed                     time.Time
 	Partner, Binding, Destination uuid.UUID
-	Paused                        bool
+	Paused, Group                 bool
 	Changed                       time.Time
 }
 
@@ -51,7 +51,7 @@ func (w *Worker) Collect(ctx context.Context) error {
 		done()
 		return err
 	}
-	rows, err := w.Pool.Query(scan, `SELECT b.confirmed_at,b.partner_id,b.id,d.id,d.paused,d.updated_at
+	rows, err := w.Pool.Query(scan, `SELECT b.confirmed_at,b.partner_id,b.id,d.id,d.paused,d.chat_id<0,d.updated_at
  FROM partner_telegram b JOIN partner_telegram_destinations d ON d.binding_id=b.id
  JOIN partners p ON p.id=b.partner_id WHERE b.bot=$1 AND b.confirmed_at IS NOT NULL AND NOT b.delivery_blocked
  AND p.enabled AND NOT p.is_demo AND p.archived_at IS NULL ORDER BY b.id`, w.Bot)
@@ -147,7 +147,8 @@ func (w *Worker) collect(ctx context.Context, r route) error {
 		if e != nil {
 			return e
 		}
-		var obsolete []uuid.UUID
+		settings := s.p.NotificationSettings()
+		obsolete := map[string][]uuid.UUID{}
 		for rows.Next() {
 			var id uuid.UUID
 			var ref entry
@@ -155,27 +156,40 @@ func (w *Worker) collect(ctx context.Context, r route) error {
 				rows.Close()
 				return e
 			}
+			if skipReason(ref, settings) == "disabled" {
+				obsolete["disabled"] = append(obsolete["disabled"], id)
+				continue
+			}
 			if s.scope.NoticeFacts == nil && ref.Topic != "pro_expiry" && ref.Topic != "billing" {
 				continue
 			}
 			if _, valid := s.resolve(ref); !valid {
-				obsolete = append(obsolete, id)
+				obsolete["superseded"] = append(obsolete["superseded"], id)
 			}
 		}
 		if e = rows.Err(); e != nil {
 			return e
 		}
-		if len(obsolete) > 0 {
-			if _, e = tx.Exec(ctx, `UPDATE partner_notices SET status='cancelled',reason='superseded' WHERE id=ANY($1) AND status='pending'`, obsolete); e != nil {
+		for reason, ids := range obsolete {
+			if _, e = tx.Exec(ctx, `UPDATE partner_notices SET status='cancelled',reason=$2 WHERE id=ANY($1) AND status='pending'`, ids, reason); e != nil {
 				return e
 			}
 		}
-		settings := s.p.NotificationSettings()
 		batch := &pgx.Batch{}
 		for _, event := range events {
-			status := "pending"
-			if _, ok := s.resolve(event); !ok || (!event.Final && (r.Paused || event.At.Before(r.Changed) && (old.Destination != uuid.Nil && old.Destination != r.Destination || event.Topic != "renewal" && event.Topic != "expiring" && event.Topic != "pro_expiry"))) {
-				status = "cancelled"
+			status, reason, kind := "pending", "", "private"
+			if r.Group && !event.Final {
+				kind = "group"
+			}
+			switch {
+			case !event.Final && (r.Paused || old.Destination != uuid.Nil && old.Destination != r.Destination && event.At.Before(r.Changed)):
+				status, reason = "cancelled", "route_changed"
+			case !event.Final && event.At.Before(r.Changed) && event.Topic != "renewal" && event.Topic != "expiring" && event.Topic != "pro_expiry":
+				status, reason = "cancelled", "before_binding"
+			default:
+				if _, ok := s.resolve(event); !ok {
+					status, reason = "cancelled", skipReason(event, settings)
+				}
 			}
 			when := event.At
 			// A late commit from an already reconciled interval belongs to the
@@ -190,9 +204,9 @@ func (w *Worker) collect(ctx context.Context, r route) error {
 			if due.Before(s.now) {
 				due = s.now
 			}
-			batch.Queue(`INSERT INTO partner_notices(partner_id,binding_id,destination_id,event_key,topic,reference,occurred_at,final,status,due_at,digest_at)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT DO NOTHING`,
-				r.Partner, r.Binding, r.Destination, event.Key, event.Topic, event, event.At, event.Final, status, due, digest)
+			batch.Queue(`INSERT INTO partner_notices(partner_id,binding_id,destination_id,event_key,topic,reference,occurred_at,final,status,due_at,digest_at,reason,chat_kind)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT DO NOTHING`,
+				r.Partner, r.Binding, r.Destination, event.Key, event.Topic, event, event.At, event.Final, status, due, digest, reason, kind)
 		}
 		if batch.Len() == 0 {
 			return nil
@@ -200,4 +214,11 @@ func (w *Worker) collect(ctx context.Context, r route) error {
 		return tx.SendBatch(ctx, batch).Close()
 	})
 	return errors.Join(err, dbErr)
+}
+
+func skipReason(event entry, settings map[string]bool) string {
+	if !settings[event.Topic] && event.Topic != "limit" {
+		return "disabled"
+	}
+	return "superseded"
 }

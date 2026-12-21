@@ -143,7 +143,11 @@ func run() error {
 		go func() { defer close(observations); billing.ObserveWidgets(syncCtx, logger) }()
 		defer func() { stop(); <-done; <-observations }()
 	}
+	configured := os.Getenv("PARTNER_TELEGRAM_BOT") != ""
+	collect := configured && os.Getenv("PARTNER_TELEGRAM_COLLECT") == "true"
+	deliver := configured && os.Getenv("PARTNER_TELEGRAM_DELIVER") == "true"
 	public := httpapi.New(httpapi.Dependencies{
+		Notices:         partnernotify.Journal{Pool: pool, Collect: collect, Deliver: deliver},
 		PartnerOrigin:   cfg.PartnerPublicOrigin,
 		Partners:        directory,
 		PartnerBilling:  billing,
@@ -183,8 +187,7 @@ func run() error {
 			go func() { defer close(stopped); directory.WatchGroups(watchCtx, logger) }()
 			defer func() { stopWatch(); <-stopped }()
 		}
-		collect := os.Getenv("PARTNER_TELEGRAM_COLLECT") == "true"
-		deliver := os.Getenv("PARTNER_TELEGRAM_DELIVER") == "true"
+
 		directory.SetDeliveryEnabled(deliver)
 		if deliver && (!collect || bot != "rkrs_partners_testik_bot") {
 			return fmt.Errorf("test delivery requires active collection and test bot")

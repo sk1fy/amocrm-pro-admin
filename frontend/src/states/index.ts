@@ -34,6 +34,7 @@ export type StateDomain =
   | 'manager_staff'
   | 'connection_health'
   | 'audit_outcome'
+  | 'notice'
   | 'installation_kind'
   | 'partner_license'
   | 'account_widget_installation'
@@ -309,6 +310,14 @@ const dictionaries: Record<StateDomain, Record<string, StateEntry>> = {
     working_with_warnings: { tone: 'attention', label: 'Работает с предупреждениями' },
     needs_action: { tone: 'action', label: 'Требует действия' },
     unavailable: { tone: 'error', label: 'Недоступно' },
+  },
+  notice: {
+    pending: { tone: 'attention', label: 'В очереди' },
+    sending: { tone: 'attention', label: 'Отправляется' },
+    sent: { tone: 'ok', label: 'Отправлено' },
+    cancelled: { tone: 'off', label: 'Отменено' },
+    failed: { tone: 'error', label: 'Ошибка' },
+    unknown: { tone: 'unknown', label: 'Без подтверждения' },
   },
   audit_outcome: {
     review: { tone: 'attention', label: 'Нужна проверка' },

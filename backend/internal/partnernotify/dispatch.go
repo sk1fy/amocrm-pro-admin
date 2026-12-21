@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	mp "github.com/sk1fy/amocrm-pro-admin/internal/managerplatform"
 	"github.com/sk1fy/amocrm-pro-admin/internal/partners"
 )
 
@@ -127,6 +128,25 @@ func (d Dispatch) Once(ctx context.Context) error {
 	if errors.Is(err, partners.ErrNotFound) {
 		return cancel("inactive")
 	}
+	if errors.Is(err, mp.ErrUnavailable) && s.p.ID == b.partner {
+		// Local preferences remain authoritative while Platform is offline.
+		// Only still-enabled siblings in a digest should consume a retry.
+		var disabled []string
+		settings := s.p.NotificationSettings()
+		for _, event := range b.events {
+			if skipReason(event, settings) == "disabled" {
+				disabled = append(disabled, event.Key)
+			}
+		}
+		if len(disabled) == len(b.events) {
+			return cancel("disabled")
+		}
+		if len(disabled) > 0 {
+			if _, e := d.Pool.Exec(ctx, `UPDATE partner_notices SET status='cancelled',claim=NULL,reason='disabled',attempts=attempts+1 WHERE claim=$1 AND status='sending' AND event_key=ANY($2)`, b.id, disabled); e != nil {
+				return e
+			}
+		}
+	}
 	if err != nil {
 		return retry("source", 0)
 	}
@@ -151,27 +171,31 @@ func (d Dispatch) Once(ctx context.Context) error {
 	if !current.Enabled || current.CabinetType == partners.Demo {
 		return cancel("inactive")
 	}
-	if due, digest := schedule(s.now, current.NotificationSettings()["quiet"], b.final); due.After(s.now) {
-		_, err = d.Pool.Exec(ctx, `UPDATE partner_notices SET status='pending',claim=NULL,due_at=$2,digest_at=coalesce(digest_at,$3) WHERE claim=$1 AND status='sending'`, b.id, due, digest)
+	settings := current.NotificationSettings()
+	if due, digest := schedule(s.now, settings["quiet"], b.final); due.After(s.now) {
+		_, err = d.Pool.Exec(ctx, `UPDATE partner_notices SET status='pending',claim=NULL,reason='',due_at=$2,digest_at=coalesce(digest_at,$3) WHERE claim=$1 AND status='sending'`, b.id, due, digest)
 		return err
 	}
 	var valid []partners.Notice
-	var excluded []string
+	var excluded, reasons []string
 	for _, e := range b.events {
 		n, ok := s.resolve(e)
 		if !ok {
 			excluded = append(excluded, e.Key)
+			reasons = append(reasons, skipReason(e, settings))
 			continue
 		}
 		valid = append(valid, n)
 	}
-	if len(valid) == 0 {
-		return cancel("superseded")
-	}
 	if len(excluded) > 0 {
-		if _, err = d.Pool.Exec(ctx, `UPDATE partner_notices SET status='cancelled',claim=NULL,reason='superseded' WHERE claim=$1 AND event_key=ANY($2)`, b.id, excluded); err != nil {
+		if _, err = d.Pool.Exec(ctx, `UPDATE partner_notices n SET status='cancelled',claim=NULL,reason=x.reason,
+ attempts=attempts+1 FROM unnest($2::text[],$3::text[]) AS x(k,reason)
+ WHERE n.claim=$1 AND n.status='sending' AND n.event_key=x.k`, b.id, excluded, reasons); err != nil {
 			return err
 		}
+	}
+	if len(valid) == 0 {
+		return nil
 	}
 	var m partners.TelegramMessage
 	var ok bool

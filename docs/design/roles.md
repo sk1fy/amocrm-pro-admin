@@ -20,6 +20,7 @@ frontend использует `GET /api/v1/me` только для скрыти�
 | `connections:read` | ✓ | ✓ | ✓ | этап 1 |
 | `integrations:read` | ✓ | ✓ | ✓ | этап 1 |
 | `operations:read` (jobs, попытки, история) | ✓ | ✓ | ✓ | этап 1 |
+| `partner_notices:read` | — | ✓ | ✓ | 5.7 |
 | `system:read` (бекенды, каталог, доступность) | ✓ | ✓ | ✓ | этап 1 |
 | `audit:read` (аудит Core по объекту и аудит админки) | ✓ | ✓ | ✓ | этап 1 |
 | `sessions:self` (свои сессии: список, отзыв) | ✓ | ✓ | ✓ | этап 1 |
