@@ -24,6 +24,7 @@ var (
 )
 
 type Service struct {
+	verifyGroup                   GroupVerifier
 	telegramBot                   string
 	telegramUsers                 map[uuid.UUID][]int64
 	pool                          *pgxpool.Pool

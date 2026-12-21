@@ -12,7 +12,7 @@ beforeAll(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
 })
-function view(demo = false) {
+function view(demo = false, pro = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
@@ -21,7 +21,7 @@ function view(demo = false) {
           id: 'fixture',
           name: 'Тест',
           inn: '',
-          pro: false,
+          pro,
           phones: [],
           trial_available: false,
           accounting_email: null,
@@ -121,3 +121,23 @@ it('can restart a replacement when the link lapses and the old binding remains',
   await click('Получить новую ссылку')
   expect(await screen.findByText(/Текущий профиль останется/)).toBeVisible()
 }, 10000)
+it('confirms a demo group, cancels a replacement and switches back to personal', async () => {
+  const req = vi.fn()
+  vi.stubGlobal('fetch', req)
+  view(true, true)
+  await click('Подключить Telegram')
+  await click('Имитировать запуск бота')
+  await click('Подтвердить подключение')
+  await click('Выбрать группу')
+  await click('Имитировать выбор группы')
+  expect(await screen.findByText('Отдел внедрения')).toBeVisible()
+  await click('Подтвердить группу')
+  await click('Настроить')
+  await click('Имитировать выбор группы')
+  await click('Отменить выбор')
+  expect(await screen.findByText('Отдел внедрения')).toBeVisible()
+  await click('Настроить')
+  await click('Вернуться в личный чат')
+  expect(await screen.findByText('Личный чат')).toBeVisible()
+  expect(req).not.toHaveBeenCalled()
+})

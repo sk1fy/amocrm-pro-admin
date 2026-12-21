@@ -194,7 +194,7 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 		post("confirm", first.ID, uuid.NewString(), 409)
 		issued := post("issue", first.ID, uuid.NewString(), 200)
 		secret := strings.Repeat("x", 32)
-		internal := WithTelegram(http.NotFoundHandler(), tgDirectory, secret)
+		internal := WithTelegram(http.NotFoundHandler(), tgDirectory, nil, secret)
 		claim := func(link, auth string, user int64) int {
 			_, value, _ := strings.Cut(link, "?start=")
 			in, _ := json.Marshal(partners.TelegramStart{Challenge: value, User: user, Name: "Тест", Username: "example"})

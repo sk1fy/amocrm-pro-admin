@@ -21,6 +21,7 @@ import (
 )
 
 type Telegram struct {
+	TelegramDestination
 	CanReconnect bool       `json:"can_reconnect,omitempty"`
 	Replacing    bool       `json:"replacing,omitempty"`
 	State        string     `json:"state"`
@@ -78,13 +79,26 @@ func (s *Service) Telegram(ctx context.Context, partner uuid.UUID, cookie string
 	if (key == uuid.Nil) != (in.Action == "") {
 		return Telegram{}, ErrInvalid
 	}
+	if in.Action == "group" {
+		if err := s.verifyChoice(ctx, partner, key, in.ID); err != nil {
+			return Telegram{}, err
+		}
+	}
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
 	var out Telegram
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var session uuid.UUID
 		// Serialize commands per partner, including the first issue from two tabs.
-		if key != uuid.Nil {
+		if key == uuid.Nil {
+			var active bool
+			if err := tx.QueryRow(ctx, "SELECT enabled AND NOT is_demo AND archived_at IS NULL FROM partners WHERE id=$1 FOR SHARE", partner).Scan(&active); err != nil {
+				return err
+			}
+			if !active {
+				return ErrUnauthenticated
+			}
+		} else {
 			var active bool
 			if err := tx.QueryRow(ctx, "SELECT enabled AND NOT is_demo AND archived_at IS NULL FROM partners WHERE id=$1 FOR UPDATE", partner).Scan(&active); err != nil {
 				return err
@@ -135,6 +149,7 @@ func (s *Service) Telegram(ctx context.Context, partner uuid.UUID, cookie string
 			out.State = "connected"
 			out.Name = name
 			out.Username = username
+			return s.readDestination(ctx, tx, &out)
 		case len(s.telegramUsers[partner]) == 0:
 			out.ID = nil
 		case !permitted || !own || expired || bot != s.telegramBot:
@@ -160,7 +175,7 @@ func (s *Service) Telegram(ctx context.Context, partner uuid.UUID, cookie string
 
 func (s *Service) telegramCommand(ctx context.Context, tx pgx.Tx, partner, session uuid.UUID, cookie string, key uuid.UUID, in TelegramCommand) error {
 	switch in.Action {
-	case "issue", "confirm", "cancel", "disconnect":
+	case "issue", "confirm", "cancel", "disconnect", "group", "dismiss", "private":
 	default:
 		return ErrInvalid
 	}
@@ -183,6 +198,8 @@ func (s *Service) telegramCommand(ctx context.Context, tx pgx.Tx, partner, sessi
 		return nil
 	}
 	switch in.Action {
+	case "group", "dismiss", "private":
+		return s.changeDestination(ctx, tx, partner, in)
 	case "issue":
 		if len(s.telegramUsers[partner]) == 0 {
 			return ErrConflict
