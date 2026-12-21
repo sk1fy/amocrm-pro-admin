@@ -34,7 +34,7 @@ func withPartnerHost(deps Dependencies, other http.Handler) http.Handler {
 	h := partnerHandler{directory: deps.Partners, billing: deps.PartnerBilling, trustProxy: deps.TrustProxy}
 	router := chi.NewRouter()
 	router.Use(httpx.RequestID, metrics.HTTPMiddleware, httpx.Recover(deps.Logger), httpx.AccessLog(deps.Logger), auth.CSRF(deps.PartnerOrigin))
-	for _, route := range []routes.Route{routes.PartnerLogin, routes.PartnerLogout, routes.PartnerNotifications, routes.PartnerActivity, routes.PartnerMe, routes.PartnerScope, routes.PartnerWallet, routes.PartnerTrial, routes.PartnerSubscription, routes.PartnerProTrial, routes.PartnerAccounting, routes.PartnerPromo, routes.PartnerRequest, routes.PartnerOrder, routes.PartnerCancel} {
+	for _, route := range []routes.Route{routes.PartnerLogin, routes.PartnerLogout, routes.PartnerTelegram, routes.PartnerTelegramCommand, routes.PartnerNotifications, routes.PartnerActivity, routes.PartnerMe, routes.PartnerScope, routes.PartnerWallet, routes.PartnerTrial, routes.PartnerSubscription, routes.PartnerProTrial, routes.PartnerAccounting, routes.PartnerPromo, routes.PartnerRequest, routes.PartnerOrder, routes.PartnerCancel} {
 		router.MethodFunc(route.Method, route.Path, func(w http.ResponseWriter, r *http.Request) {
 			data, err := h.portal(w, r, route)
 			writePartnerResponse(w, r, data, err)
@@ -198,6 +198,12 @@ func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route rou
 		return h.billing.Scope(ctx, p)
 	case routes.PartnerWallet:
 		return h.billing.Wallet(ctx, p.ID, true)
+	case routes.PartnerTelegram, routes.PartnerTelegramCommand:
+		var in partners.TelegramCommand
+		if route == routes.PartnerTelegramCommand && decodeJSON(r, &in) != nil {
+			return nil, partners.ErrInvalid
+		}
+		return h.directory.Telegram(ctx, p.ID, cookie.Value, key, in)
 	case routes.PartnerNotifications:
 		var in struct {
 			Topic   string `json:"topic"`

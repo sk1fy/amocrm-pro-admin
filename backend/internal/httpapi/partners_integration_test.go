@@ -1,6 +1,8 @@
 package httpapi
 
 import (
+	"bytes"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"net/http"
@@ -41,11 +43,12 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	}
 	// A disconnected Platform must not prevent access to the local balance.
 	var disconnected *managerplatform.Client
+	tgDirectory := partners.NewService(pool, timeout, 12*time.Hour, 2*time.Hour, true)
 	router := New(Dependencies{
 		PublicOrigin: admin, ManagerOrigin: managers, PartnerOrigin: portal,
 		Employees: store, Audit: audits, Limiter: auth.NewLimiter(30), Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Sessions: auth.NewService(pool, timeout, 12*time.Hour, 2*time.Hour, true), ManagerSessions: sessions,
-		Partners:       partners.NewService(pool, timeout, 12*time.Hour, 2*time.Hour, true),
+		Partners:       tgDirectory,
 		PartnerBilling: partnerbilling.New(pool, timeout, disconnected),
 	})
 	var partner partners.Partner
@@ -135,6 +138,138 @@ func TestPartnerHTTPDirectoryAndCheckout(t *testing.T) {
 	if session.MaxAge != 12*3600 || !strings.Contains(call(portal, routes.PartnerMe, session, "", "", 200).Body.String(), `"tracks_activity":false`) {
 		t.Fatal("legacy partner session changed")
 	}
+	t.Run("telegram", func(t *testing.T) {
+		if err := tgDirectory.ConfigureTelegram("fixture_bot", partner.ID.String()+"=55,"+partner.ID.String()+"=56"); err != nil {
+			t.Fatal(err)
+		}
+		get := func(c *http.Cookie) partners.Telegram {
+			var current partners.Telegram
+			if err := json.Unmarshal(call(portal, routes.PartnerTelegram, c, "", "", 200).Body.Bytes(), &current); err != nil {
+				t.Fatal(err)
+			}
+			return current
+		}
+		post := func(action string, id *uuid.UUID, key string, want int) partners.Telegram {
+			input, _ := json.Marshal(map[string]any{"action": action, "id": id})
+			w := call(portal, routes.PartnerTelegramCommand, session, string(input), key, want)
+			var out partners.Telegram
+			if want == 200 {
+				if err := json.Unmarshal(w.Body.Bytes(), &out); err != nil {
+					t.Fatal(err)
+				}
+			}
+			return out
+		}
+		call(portal, routes.PartnerTelegramCommand, session, `{"action":"issue"}`, uuid.NewString(), 403, crossOrigin)
+		call(portal, routes.PartnerTelegram, nil, "", "", 401)
+		other := cookie(call(portal, routes.PartnerLogin, nil, login, uuid.NewString(), 200), partners.CookieName)
+		var stranger uuid.UUID
+		if err := pool.QueryRow(ctx, `INSERT INTO partners(name,contact,email,inn,password_hash,enabled)
+ VALUES('Second','Fixture','second@example.invalid','9900000507','-',true) RETURNING id`).Scan(&stranger); err != nil {
+			t.Fatal(err)
+		}
+		plain, hash, err := auth.NewToken()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = pool.Exec(ctx, `INSERT INTO partner_sessions(partner_id,token_hash,expires_at) VALUES($1,$2,now()+interval '1 hour')`, stranger, hash); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if _, err := pool.Exec(ctx, `DELETE FROM partners WHERE id=$1`, stranger); err != nil {
+				t.Error(err)
+			}
+		})
+		foreign := &http.Cookie{Name: partners.CookieName, Value: plain}
+		if get(foreign).State != "disabled" {
+			t.Fatal("unapproved partner allowed")
+		}
+		call(portal, routes.PartnerTelegramCommand, foreign, `{"action":"issue"}`, uuid.NewString(), 409)
+		key := uuid.NewString()
+		first := post("issue", nil, key, 200)
+		if first.State != "pending" || first.Link == "" || first.Link != post("issue", nil, key, 200).Link || get(other).Link != "" {
+			t.Fatal("bad scope or repeat")
+		}
+		call(portal, routes.PartnerTelegramCommand, other, `{"action":"cancel","id":"`+first.ID.String()+`"}`, uuid.NewString(), 409)
+		post("confirm", first.ID, uuid.NewString(), 409)
+		issued := post("issue", first.ID, uuid.NewString(), 200)
+		secret := strings.Repeat("x", 32)
+		internal := WithTelegram(http.NotFoundHandler(), tgDirectory, secret)
+		claim := func(link, auth string, user int64) int {
+			_, value, _ := strings.Cut(link, "?start=")
+			in, _ := json.Marshal(partners.TelegramStart{Challenge: value, User: user, Name: "Тест", Username: "example"})
+			req := httptest.NewRequest("POST", "/internal/v1/telegram/start", bytes.NewReader(in))
+			req.Header.Set("Authorization", "Bearer "+auth)
+			w := httptest.NewRecorder()
+			internal.ServeHTTP(w, req)
+			return w.Code
+		}
+		start := func(link, auth string) int { return claim(link, auth, 55) }
+		if claim(issued.Link, secret, 57) != 409 {
+			t.Fatal("unapproved user accepted")
+		}
+		if start(first.Link, secret) != 409 || start(issued.Link, "wrong") != 403 {
+			t.Fatal("stale link or missing auth accepted")
+		}
+		results := make(chan int, 2)
+		for range 2 {
+			go func() { results <- start(issued.Link, secret) }()
+		}
+		if a, b := <-results, <-results; (a != 204 || b != 409) && (a != 409 || b != 204) {
+			t.Fatalf("claim race %d %d", a, b)
+		}
+		if x := get(session); x.State != "confirm" || x.Link != "" || x.Username != "example" || get(other).Name != "" {
+			t.Fatal("pending profile")
+		}
+		call(portal, routes.PartnerTelegramCommand, foreign, `{"action":"confirm","id":"`+issued.ID.String()+`"}`, uuid.NewString(), 409)
+		call(portal, routes.PartnerTelegramCommand, other, `{"action":"confirm","id":"`+issued.ID.String()+`"}`, uuid.NewString(), 409)
+		if post("confirm", issued.ID, uuid.NewString(), 200).State != "connected" || get(other).State != "connected" {
+			t.Fatal("missing binding")
+		}
+		if get(foreign).Name != "" {
+			t.Fatal("cross-partner profile leak")
+		}
+		call(portal, routes.PartnerTelegramCommand, foreign, `{"action":"disconnect","id":"`+issued.ID.String()+`"}`, uuid.NewString(), 409)
+		var bound bool
+		if err := pool.QueryRow(ctx, "SELECT EXISTS(SELECT FROM partner_telegram_destinations WHERE binding_id=$1 AND chat_id=55)", issued.ID).Scan(&bound); err != nil || !bound {
+			t.Fatal("missing destination", err)
+		}
+		replace := post("issue", issued.ID, uuid.NewString(), 200)
+		if !replace.Replacing || get(other).State != "connected" {
+			t.Fatal("lost previous route")
+		}
+		post("confirm", replace.ID, uuid.NewString(), 409)
+		if post("cancel", replace.ID, uuid.NewString(), 200).State != "connected" {
+			t.Fatal("cancel lost previous route")
+		}
+		replace = post("issue", issued.ID, uuid.NewString(), 200)
+		if claim(replace.Link, secret, 56) != 204 || post("confirm", replace.ID, uuid.NewString(), 200).State != "connected" {
+			t.Fatal("replacement failed")
+		}
+		if err := pool.QueryRow(ctx, "SELECT EXISTS(SELECT FROM partner_telegram_destinations WHERE binding_id=$1 AND chat_id=56)", replace.ID).Scan(&bound); err != nil || !bound {
+			t.Fatal("route did not change", err)
+		}
+		post("disconnect", issued.ID, uuid.NewString(), 409)
+		issued = replace
+		if post("disconnect", issued.ID, uuid.NewString(), 200).State != "disconnected" {
+			t.Fatal("still bound")
+		}
+		if err := pool.QueryRow(ctx, "SELECT EXISTS(SELECT FROM partner_telegram_destinations WHERE binding_id=$1)", issued.ID).Scan(&bound); err != nil || bound {
+			t.Fatal("destination not revoked", err)
+		}
+		if post("issue", nil, key, 200).Link != "" {
+			t.Fatal("replayed command revived link")
+		}
+		last := post("issue", nil, uuid.NewString(), 200)
+		if _, err := pool.Exec(ctx, "UPDATE partner_telegram SET expires_at=now() WHERE id=$1", last.ID); err != nil {
+			t.Fatal(err)
+		}
+		if get(session).State != "expired" || start(last.Link, secret) != 409 {
+			t.Fatal("expired link accepted")
+		}
+		post("cancel", last.ID, uuid.NewString(), 200)
+		call(portal, routes.PartnerLogout, other, "", uuid.NewString(), 200)
+	})
 	loginWith := func(choice string) string {
 		return strings.TrimSuffix(login, "}") + `,"remember_device":` + choice + "}"
 	}

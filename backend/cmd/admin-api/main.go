@@ -166,6 +166,13 @@ func run() error {
 		Accounts:        accountService,
 	})
 	management := httpapi.Management(pool, cfg.DatabaseTimeout, logger)
+	bot, relay := os.Getenv("PARTNER_TELEGRAM_BOT"), os.Getenv("PARTNER_TELEGRAM_RELAY_SECRET")
+	if bot != "" || relay != "" {
+		if len(relay) < 32 || directory.ConfigureTelegram(bot, os.Getenv("PARTNER_TELEGRAM_TEST_ROUTES")) != nil {
+			return fmt.Errorf("invalid partner Telegram configuration")
+		}
+		management = httpapi.WithTelegram(management, directory, relay)
+	}
 
 	return httpserver.RunAll(ctx, logger, cfg.ShutdownTimeout,
 		httpserver.New(cfg.HTTPAddress, public),
