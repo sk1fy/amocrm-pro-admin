@@ -171,7 +171,18 @@ func run() error {
 		if len(relay) < 32 || directory.ConfigureTelegram(bot, os.Getenv("PARTNER_TELEGRAM_TEST_ROUTES")) != nil {
 			return fmt.Errorf("invalid partner Telegram configuration")
 		}
-		management = httpapi.WithTelegram(management, directory, relay)
+		if origin := os.Getenv("PARTNER_TELEGRAM_VERIFY_ORIGIN"); origin != "" {
+			verify, err := httpapi.GroupVerifier(origin, relay)
+			if err != nil {
+				return err
+			}
+			directory.SetGroupVerifier(verify)
+			watchCtx, stopWatch := context.WithCancel(ctx)
+			stopped := make(chan struct{})
+			go func() { defer close(stopped); directory.WatchGroups(watchCtx, logger) }()
+			defer func() { stopWatch(); <-stopped }()
+		}
+		management = httpapi.WithTelegram(management, directory, billing, relay)
 	}
 
 	return httpserver.RunAll(ctx, logger, cfg.ShutdownTimeout,

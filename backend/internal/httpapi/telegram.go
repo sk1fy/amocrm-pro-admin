@@ -9,9 +9,10 @@ import (
 )
 
 // WithTelegram runs only on the private management listener.
-func WithTelegram(other http.Handler, directory *partners.Service, secret string) http.Handler {
+func WithTelegram(other http.Handler, directory *partners.Service, billing TelegramBilling, secret string) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("/", other)
+	mux.HandleFunc("POST /internal/v1/telegram/menu", menuHandler(directory, billing, secret))
 	mux.HandleFunc("POST /internal/v1/telegram/start", func(w http.ResponseWriter, r *http.Request) {
 		if len(secret) < 32 || subtle.ConstantTimeCompare([]byte(singleHeader(r.Header, "Authorization")), []byte("Bearer "+secret)) != 1 {
 			w.WriteHeader(http.StatusForbidden)

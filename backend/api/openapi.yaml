@@ -210,7 +210,7 @@ paths:
               additionalProperties: false
               required: [action]
               properties:
-                action: {type: string, enum: [issue, cancel, confirm, disconnect]}
+                action: {type: string, enum: [issue, cancel, confirm, disconnect, group, dismiss, private]}
                 id: {type: string, format: uuid}
       responses:
         '200':
@@ -5737,6 +5737,12 @@ components:
         observed_at: {type: string, format: date-time}
         expires_at: {type: string, format: date-time}
         id: {type: string, format: uuid}
+        destination: {type: string, enum: [private, group, paused]}
+        destination_id: {type: string, format: uuid}
+        group_name: {type: string}
+        proposed_group: {type: string}
+        proposal_id: {type: string, format: uuid}
+        group_link: {type: string, format: uri}
         replacing: {type: boolean}
         can_reconnect: {type: boolean}
         link: {type: string, format: uri}

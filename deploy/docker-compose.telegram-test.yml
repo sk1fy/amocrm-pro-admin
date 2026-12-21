@@ -3,6 +3,7 @@ services:
   admin-api:
     environment:
       PARTNER_TELEGRAM_BOT: "${PARTNER_TELEGRAM_BOT:?test bot username required}"
+      PARTNER_TELEGRAM_VERIFY_ORIGIN: "${PARTNER_TELEGRAM_VERIFY_ORIGIN:-}"
       PARTNER_TELEGRAM_RELAY_SECRET: "${PARTNER_TELEGRAM_RELAY_SECRET:?private relay secret required}"
       PARTNER_TELEGRAM_TEST_ROUTES: "${PARTNER_TELEGRAM_TEST_ROUTES:?approved test routes required}"
     ports:
