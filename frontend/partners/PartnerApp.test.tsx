@@ -201,7 +201,7 @@ it('shows the partner login error in the shared form and lets the user retry', a
   fireEvent.click(screen.getByRole('button', { name: 'Войти' }))
   expect(await screen.findByText('Проверка')).toBeInTheDocument()
 })
-it('filters by URL, locks sensitive data and locks five PRO notifications', async () => {
+it('filters by URL, locks sensitive data and locks four PRO notifications', async () => {
   const request = api()
   render(<PartnerApp />)
   await screen.findByText('Проверка')
@@ -223,9 +223,14 @@ it('filters by URL, locks sensitive data and locks five PRO notifications', asyn
   fireEvent.click(screen.getByRole('link', { name: /Уведомления/ }))
   expect(screen.getByText('Подключить Telegram')).toBeDisabled()
   expect(screen.getByText('Подключить Max')).toBeDisabled()
-  expect(screen.getAllByRole('switch').filter((x) => x.hasAttribute('disabled'))).toHaveLength(5)
+  expect(screen.getAllByRole('switch').filter((x) => x.hasAttribute('disabled'))).toHaveLength(4)
   expect(screen.getByRole('switch', { name: /Изменилось число/ })).toBeDisabled()
-  expect(screen.getByRole('switch', { name: /Заканчивается PRO/ })).toBeDisabled()
+  expect(screen.queryByRole('switch', { name: /Заканчивается PRO/ })).toBeNull()
+  expect(screen.getByText('Всегда')).toBeVisible()
+  expect(screen.getByText(/21:00.*09:00.*Москве/)).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: /Подробнее — Новый клиент/ }))
+  expect(screen.getByText(/Доступно с PRO. Имя/)).toBeVisible()
+  fireEvent.click(screen.getByRole('switch', { name: /Новый клиент/ }))
   expect(screen.getByRole('switch', { name: /Начисления/ })).toBeDisabled()
   expect(screen.getByRole('switch', { name: /Установка виджета/ })).toBeEnabled()
   expect(request.mock.calls.filter(([, init]) => init.method === 'POST')).toHaveLength(0)
@@ -540,11 +545,18 @@ it('persists a PRO preference through the partner profile', async () => {
   await screen.findByText('Проверка')
   fireEvent.click(screen.getByRole('link', { name: /Уведомления/ }))
   const billing = screen.getByRole('switch', { name: /Начисления/ })
+  expect(billing).toHaveAttribute('aria-checked', 'false')
+  expect(screen.getAllByRole('switch').every((x) => !x.hasAttribute('disabled'))).toBe(true)
+  request.mockClear()
   fireEvent.click(billing)
-  await waitFor(() => expect(billing).toHaveAttribute('aria-checked', 'false'))
+  await waitFor(() => expect(billing).toHaveAttribute('aria-checked', 'true'))
+  expect(request.mock.calls.map(([url]) => url)).toEqual([
+    '/api/v1/partners/notifications',
+    '/api/v1/partners/me',
+  ])
   expect(request).toHaveBeenCalledWith(
     '/api/v1/partners/notifications',
-    expect.objectContaining({ body: JSON.stringify({ topic: 'billing', enabled: false }) }),
+    expect.objectContaining({ body: JSON.stringify({ topic: 'billing', enabled: true }) }),
   )
 })
 

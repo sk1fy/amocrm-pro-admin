@@ -1,3 +1,4 @@
+import { notices } from './notices'
 import { moscowDay } from '../src/lib/licenseDay'
 import type { Action, Partner, Scope, Wallet } from './api'
 
@@ -418,9 +419,13 @@ export function simulate(
       }
       break
     }
-    case 'notifications':
+    case 'notifications': {
+      const rule = notices.find((item) => item.topic === action.body.topic)
+      if (!rule || rule.topic === 'pro_expiry' || (rule.pro && !partner.pro))
+        throw new Error('Эту настройку нельзя изменить.')
       partner.notifications = { ...partner.notifications, [action.body.topic]: action.body.enabled }
       break
+    }
     case 'accounting':
       partner.accounting_email = action.body.email
       break
