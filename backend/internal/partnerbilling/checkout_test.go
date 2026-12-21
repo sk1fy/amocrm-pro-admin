@@ -208,7 +208,11 @@ func TestPartnerPlacePackages(t *testing.T) {
 	ctx := t.Context()
 	pool := testkit.Postgres(t)
 	testkit.Reset(t, pool)
-	defer pool.Exec(ctx, `DELETE FROM partner_place_offers`)
+	defer func() {
+		if _, err := pool.Exec(ctx, `DELETE FROM partner_place_offers`); err != nil {
+			t.Errorf("clean up test offers: %v", err)
+		}
+	}()
 	directory := partners.NewService(pool, 5*time.Second, time.Hour, time.Hour, true)
 	actor := uuid.New()
 	partner, err := directory.Save(ctx, actor, uuid.Nil, partners.Input{Name: "Fixture", Contact: "A", Email: "fixture@example.invalid", INN: "9900000017", Phones: []string{"70000000001"}, Enabled: true, Password: uuid.NewString()}, uuid.NewString())
