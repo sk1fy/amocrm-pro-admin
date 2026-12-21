@@ -24,6 +24,7 @@ var (
 )
 
 type Service struct {
+	deliveryEnabled               bool
 	verifyGroup                   GroupVerifier
 	telegramBot                   string
 	telegramUsers                 map[uuid.UUID][]int64

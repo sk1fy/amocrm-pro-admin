@@ -24,6 +24,7 @@ type Worker struct {
 	Now       func() time.Time
 }
 type route struct {
+	Confirmed                     time.Time
 	Partner, Binding, Destination uuid.UUID
 	Paused                        bool
 	Changed                       time.Time
@@ -45,9 +46,14 @@ func (w *Worker) Run(ctx context.Context, log *slog.Logger) {
 }
 func (w *Worker) Collect(ctx context.Context) error {
 	scan, done := context.WithTimeout(ctx, 5*time.Second)
-	rows, err := w.Pool.Query(scan, `SELECT b.partner_id,b.id,d.id,d.paused,d.updated_at
+	if _, err := w.Pool.Exec(scan, `UPDATE partner_notices n SET status='cancelled',reason='disconnected'
+ WHERE status='pending' AND NOT EXISTS(SELECT FROM partner_telegram b WHERE b.id=n.binding_id AND b.confirmed_at IS NOT NULL AND NOT b.delivery_blocked)`); err != nil {
+		done()
+		return err
+	}
+	rows, err := w.Pool.Query(scan, `SELECT b.confirmed_at,b.partner_id,b.id,d.id,d.paused,d.updated_at
  FROM partner_telegram b JOIN partner_telegram_destinations d ON d.binding_id=b.id
- JOIN partners p ON p.id=b.partner_id WHERE b.bot=$1 AND b.confirmed_at IS NOT NULL
+ JOIN partners p ON p.id=b.partner_id WHERE b.bot=$1 AND b.confirmed_at IS NOT NULL AND NOT b.delivery_blocked
  AND p.enabled AND NOT p.is_demo AND p.archived_at IS NULL ORDER BY b.id`, w.Bot)
 	if err != nil {
 		done()
@@ -120,13 +126,14 @@ func (w *Worker) collect(ctx context.Context, r route) error {
 	if err != nil {
 		s.scope = mp.PartnerScope{}
 	}
+	s.confirmed = r.Confirmed
 	next, events := s.project(old)
 	next.Destination = r.Destination
 
 	dbErr := pgx.BeginFunc(ctx, w.Pool, func(tx pgx.Tx) error {
 		tag, e := tx.Exec(ctx, `INSERT INTO partner_notice_snapshots AS current(id,snapshot,revision)
  SELECT b.id,$2::jsonb,1 FROM partner_telegram b JOIN partner_telegram_destinations d ON d.binding_id=b.id
- WHERE b.id=$1 AND d.id=$3 AND d.updated_at=$4 AND b.confirmed_at IS NOT NULL
+ WHERE b.id=$1 AND d.id=$3 AND d.updated_at=$4 AND b.confirmed_at IS NOT NULL AND NOT b.delivery_blocked
  ON CONFLICT(id) DO UPDATE SET snapshot=excluded.snapshot,revision=current.revision+1 WHERE current.revision=$5`,
 			r.Binding, next, r.Destination, r.Changed, rev)
 		if e != nil || tag.RowsAffected() == 0 {
@@ -171,6 +178,11 @@ func (w *Worker) collect(ctx context.Context, r route) error {
 				status = "cancelled"
 			}
 			when := event.At
+			// A late commit from an already reconciled interval belongs to the
+			// discovery time, not to a previous morning's closed digest.
+			if !when.After(old.Checked) {
+				when = s.now
+			}
 			if event.Topic == "pro_expiry" || event.Topic == "renewal" || event.Topic == "expiring" || when.After(s.now) {
 				when = s.now
 			}

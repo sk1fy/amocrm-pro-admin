@@ -25,7 +25,7 @@ func (s sources) resolve(e entry) (partners.Notice, bool) {
 	case "pro_expiry":
 		until, trial := proDeadline(p)
 		n.Expired = !until.After(s.now)
-		return n, until.Equal(e.Deadline) && trial == e.Trial && (e.Final || (!n.Expired && p.Pro))
+		return n, day(s.now).Equal(day(e.At)) && until.Equal(e.Deadline) && trial == e.Trial && (e.Final || (!n.Expired && p.Pro))
 	}
 	if s.scope.NoticeFacts == nil {
 		return n, false
@@ -69,7 +69,7 @@ func (s sources) resolve(e entry) (partners.Notice, bool) {
 				}
 			}
 		case "renewal":
-			return n, a.LicenseFresh && date(a.AmoUntil).Equal(e.Deadline) && s.now.Before(e.Deadline)
+			return n, day(s.now).Equal(day(e.At)) && a.LicenseFresh && date(a.AmoUntil).Equal(e.Deadline) && s.now.Before(e.Deadline)
 		case "subscription":
 			for _, h := range a.LicenseHistory {
 				if h.ID == e.Code && a.LicenseFresh && confirmedRenewal(h, a.AmoUntil) {
@@ -109,7 +109,10 @@ func (s sources) resolve(e entry) (partners.Notice, bool) {
 				}
 				return n, f.Topic == e.Topic && e.At.Equal(f.At)
 			case "expiring", "removed":
-				return n, instant(i.PaidUntil).Equal(e.Deadline) && e.Version == f.Version && ((e.Topic == "expiring") == s.now.Before(e.Deadline))
+				if e.Package {
+					return n, !instant(i.PaidUntil).After(s.now) && !e.Deadline.After(s.now)
+				}
+				return n, (e.Topic != "expiring" || day(s.now).Equal(day(e.At))) && instant(i.PaidUntil).Equal(e.Deadline) && e.Version == f.Version && ((e.Topic == "expiring") == s.now.Before(e.Deadline))
 			}
 		}
 	}

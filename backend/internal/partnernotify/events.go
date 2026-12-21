@@ -26,21 +26,23 @@ func previousMonth(t time.Time) time.Time {
 }
 
 type observation struct {
+	Packages        map[uuid.UUID]time.Time
 	Epoch, Coverage string
 	Excluded        []string
 	Connected       time.Time
-	Roster, Market  time.Time
-	Seats           int
+	Market          time.Time
 	Codes           []string
 	Episodes        map[uuid.UUID]bool
 	Attributed      map[uuid.UUID]bool
 }
 type snapshot struct {
-	Started, PlatformStart, Observed time.Time
-	Accounts                         map[string]observation
-	Destination                      uuid.UUID
+	Collected                                 time.Time
+	Started, PlatformStart, Observed, Checked time.Time
+	Accounts                                  map[string]observation
+	Destination                               uuid.UUID
 }
 type entry struct {
+	Package                   bool
 	Epoch, Coverage           string
 	Key, Topic, Account, Code string
 	Episode                   uuid.UUID
@@ -56,16 +58,18 @@ type payment struct {
 	At        time.Time
 }
 type sources struct {
-	p        partners.Partner
-	scope    mp.PartnerScope
-	payments []payment
-	offers   []int
-	now      time.Time
+	confirmed time.Time
+	p         partners.Partner
+	scope     mp.PartnerScope
+	payments  []payment
+	offers    []int
+	now       time.Time
 }
 
 func (s sources) project(old snapshot) (snapshot, []entry) {
 	now := s.now
 	next := old
+	next.Collected = now
 	if next.Started.IsZero() {
 		next.Started = now
 	}
@@ -77,7 +81,7 @@ func (s sources) project(old snapshot) (snapshot, []entry) {
 		}
 	}
 	until, trial := proDeadline(s.p)
-	if !until.IsZero() && until.After(next.Started) {
+	if !until.IsZero() && (s.confirmed.IsZero() || until.After(s.confirmed)) {
 		for _, days := range []int{14, 7, 3, 0} {
 			if trial && days > 3 {
 				continue
@@ -96,6 +100,7 @@ func (s sources) project(old snapshot) (snapshot, []entry) {
 		return next, events
 	}
 	next.Observed = observed
+	next.Checked = now
 	if next.PlatformStart.IsZero() {
 		next.PlatformStart = observed
 	}
@@ -119,7 +124,7 @@ func (s sources) project(old snapshot) (snapshot, []entry) {
 			continue
 		}
 		prev := old.Accounts[a.ID]
-		current := observation{Episodes: map[uuid.UUID]bool{}, Attributed: map[uuid.UUID]bool{}}
+		current := observation{Packages: map[uuid.UUID]time.Time{}, Episodes: map[uuid.UUID]bool{}, Attributed: map[uuid.UUID]bool{}}
 		for _, i := range list {
 			current.Attributed[i.EpisodeID] = facts[i.EpisodeID].Topic != "" || a.OverLimit
 			current.Episodes[i.EpisodeID] = !a.OverLimit && !i.OverLimit
@@ -149,12 +154,20 @@ func (s sources) project(old snapshot) (snapshot, []entry) {
 				}
 			}
 			until := instant(i.PaidUntil)
+			previous := prev.Packages[i.EpisodeID]
+			if i.AccessSource == "subscription" && until.After(now) {
+				current.Packages[i.EpisodeID] = until
+			}
+			if !previous.IsZero() && !previous.After(now) && !until.After(now) && previous.After(until) {
+				push(entry{Topic: "removed", Package: true, Account: a.ID, Episode: i.EpisodeID, Deadline: previous, At: previous, Key: fmt.Sprintf("package/%s/%d", i.EpisodeID, previous.UnixMicro())})
+				continue
+			}
 			if until.IsZero() {
 				continue
 			}
 			key := fmt.Sprintf("%s/%d/%d", i.EpisodeID, f.Version, until.UnixMicro())
 			if !until.After(now) {
-				if until.After(next.PlatformStart) && prev.Episodes[i.EpisodeID] {
+				if until.After(next.PlatformStart) && until.After(old.Checked) && prev.Episodes[i.EpisodeID] {
 					push(entry{Topic: "removed", Account: a.ID, Episode: i.EpisodeID, Version: f.Version, Deadline: until, At: until, Key: "expired/" + key})
 				}
 				continue
@@ -206,20 +219,12 @@ func accountEvents(a mp.PartnerAccount, old observation, current *observation, n
 			}
 		}
 	}
-	current.Roster, current.Seats = old.Roster, old.Seats
-	at := instant(a.RosterObservedAt)
-	if a.RosterState == "fresh" && a.Users != nil && at.After(old.Roster) {
-		covered := false
+	if a.RosterState == "fresh" && a.Users != nil {
 		for _, f := range changes {
-			if f.At.After(start) && f.At.After(old.Roster) && !f.At.After(at) && f.Before != f.After {
-				covered = true
+			if f.At.After(start) && !f.At.After(instant(a.RosterObservedAt)) && f.Before != f.After && f.Version > 0 {
 				push(entry{Topic: "seats", Account: a.ID, Before: f.Before, After: f.After, At: f.At, Version: f.Version, Key: fmt.Sprintf("seats/%s/check/%d", a.ID, f.Version)})
 			}
 		}
-		if !covered && !old.Roster.IsZero() && old.Seats != *a.Users {
-			push(entry{Topic: "seats", Account: a.ID, Before: old.Seats, After: *a.Users, At: at, Key: fmt.Sprintf("seats/%s/%d", a.ID, at.UnixMicro())})
-		}
-		current.Roster, current.Seats = at, *a.Users
 	}
 	current.Market, current.Codes = old.Market, old.Codes
 	current.Epoch, current.Coverage, current.Excluded = old.Epoch, old.Coverage, old.Excluded
@@ -245,6 +250,9 @@ func validInventory(a mp.PartnerAccount) bool {
 		return false
 	}
 	for _, w := range a.Inventory {
+		if slices.Contains(a.MarketExclusions, w.Code) {
+			continue
+		}
 		if w.StatusUnknown || w.Code == "" {
 			return false
 		}

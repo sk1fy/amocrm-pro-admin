@@ -183,11 +183,28 @@ func run() error {
 			go func() { defer close(stopped); directory.WatchGroups(watchCtx, logger) }()
 			defer func() { stopWatch(); <-stopped }()
 		}
-		if os.Getenv("PARTNER_TELEGRAM_COLLECT") == "true" {
+		collect := os.Getenv("PARTNER_TELEGRAM_COLLECT") == "true"
+		deliver := os.Getenv("PARTNER_TELEGRAM_DELIVER") == "true"
+		directory.SetDeliveryEnabled(deliver)
+		if deliver && (!collect || bot != "rkrs_partners_testik_bot") {
+			return fmt.Errorf("test delivery requires active collection and test bot")
+		}
+		if collect {
 			if partnerClient == nil {
 				return fmt.Errorf("notice collection requires Platform")
 			}
 			worker := &partnernotify.Worker{Pool: pool, Directory: directory, Reader: billing, Bot: bot, Now: time.Now}
+			if deliver {
+				send, err := partnernotify.Relay(os.Getenv("PARTNER_TELEGRAM_VERIFY_ORIGIN"), relay)
+				if err != nil {
+					return err
+				}
+				dispatcher := partnernotify.Dispatch{Worker: worker, Send: send, Base: "https://test-admin.rkrs.ru/part/"}
+				sendCtx, stopSend := context.WithCancel(ctx)
+				sent := make(chan struct{})
+				go func() { defer close(sent); dispatcher.Run(sendCtx, logger) }()
+				defer func() { stopSend(); <-sent }()
+			}
 			collectCtx, stop := context.WithCancel(ctx)
 			done := make(chan struct{})
 			go func() { defer close(done); worker.Run(collectCtx, logger) }()

@@ -50,6 +50,7 @@ func TestProjection(t *testing.T) {
 	s.install("3", "phone", false)
 	a := &s.scope.Accounts[0]
 	*a.Users = 5
+	s.scope.NoticeFacts = append(s.scope.NoticeFacts, mp.NoticeFact{Account: "1", Topic: "seats", Before: 3, After: 5, At: s.now, Version: 2})
 	a.RosterObservedAt = stamp(s.now)
 	a.MarketAt = stamp(s.now)
 	a.Inventory = []mp.PartnerWidget{{Code: "w", Name: "Public", Active: true}}
@@ -267,7 +268,7 @@ func TestLateConfirmationAndSeatTransitions(t *testing.T) {
 		}
 	}
 	s.advance(time.Minute)
-	if _, events = s.project(next); len(events) > 0 {
+	if _, events = s.project(next); len(events) != 2 || events[0].Topic != "seats" {
 		t.Fatal(events)
 	}
 }
@@ -292,5 +293,55 @@ func TestPurchaseAndCancellation(t *testing.T) {
 	var statuses []string
 	if err := w.Pool.QueryRow(ctx, `SELECT array_agg(topic||'/'||status ORDER BY topic,status) FROM partner_notices`).Scan(&statuses); err != nil || strings.Join(statuses, ",") != "billing/cancelled,billing/pending,limit/cancelled" {
 		t.Fatal(err, statuses)
+	}
+}
+
+func TestExpiredPackage(t *testing.T) {
+	s := sample(time.Now())
+	s.install("1", "phone", false)
+	i := &s.scope.Installations[0]
+	i.AccessSource = "subscription"
+	i.PaidUntil = stamp(s.now.Add(time.Hour))
+	prev, _ := s.project(snapshot{})
+	s.advance(2 * time.Hour)
+	i.AccessSource, i.PaidUntil = "", ""
+	_, events := s.project(prev)
+	e := find(t, events, "removed")
+	if n, ok := s.resolve(e); !ok || n.Deleted {
+		t.Fatal("package expiration missing")
+	}
+	i.PaidUntil = stamp(s.now.Add(time.Hour))
+	if _, ok := s.resolve(e); ok {
+		t.Fatal("replaced term")
+	}
+}
+
+func TestLateFinalAndExclusions(t *testing.T) {
+	now := time.Date(2027, 1, 5, 12, 0, 0, 0, moscow)
+	s := sample(now)
+	s.p.Pro = false
+	until := now.Add(-time.Hour)
+	s.confirmed = until.Add(-time.Hour)
+	s.p.TrialUntil = &until
+	_, events := s.project(snapshot{})
+	e := find(t, events, "pro_expiry")
+	if n, ok := s.resolve(e); !ok || !n.Expired || !n.Final {
+		t.Fatal("missed late final")
+	}
+	s.advance(24 * time.Hour)
+	if _, ok := s.resolve(e); ok {
+		t.Fatal("late replay")
+	}
+	s = sample(now)
+	s.install("1", "phone", false)
+	first, _ := s.project(snapshot{})
+	s.advance(time.Minute)
+	a := &s.scope.Accounts[0]
+	a.MarketAt = stamp(s.now)
+	a.MarketExclusions = []string{"old"}
+	a.Inventory = []mp.PartnerWidget{{Code: "old", StatusUnknown: true, Active: true}, {Code: "current", Active: true}}
+	_, events = s.project(first)
+	if len(events) != 1 || events[0].Code != "current" {
+		t.Fatal("invalid market exclusions", events)
 	}
 }

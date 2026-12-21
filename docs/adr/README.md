@@ -79,3 +79,4 @@
 - [0063. Группы и личное меню Telegram](0063-partner-telegram-group.md).
 - [0064. Настройки и текст Telegram](0064-partner-notice-templates.md).
 - [0065. События Telegram](0065-partner-notices.md).
+- [0066. Доставка Telegram](0066-partner-dispatch.md).

@@ -16,6 +16,7 @@ import (
 type Delivery struct {
 	partner     uuid.UUID
 	final       bool
+	Owner       int64
 	Chat        int64
 	Group       bool
 	Destination uuid.UUID
@@ -49,7 +50,7 @@ func (s *Service) ResolveDelivery(parent context.Context, partner, binding, vers
 	err := s.pool.QueryRow(ctx, `SELECT d.id,d.chat_id,coalesce(d.group_name,''),b.telegram_id,b.bot,
  d.paused OR NOT `+activePro+` FROM partner_telegram_destinations d
  JOIN partner_telegram b ON b.id=d.binding_id JOIN partners p ON p.id=b.partner_id
- WHERE p.id=$1 AND p.enabled AND NOT p.is_demo AND p.archived_at IS NULL AND b.id=$2 AND b.bot=$3 AND b.confirmed_at IS NOT NULL`, partner, binding, s.telegramBot).Scan(&d.Destination, &d.Chat, &proof.Title, &proof.Owner, &proof.Bot, &paused)
+ WHERE p.id=$1 AND p.enabled AND NOT p.is_demo AND p.archived_at IS NULL AND b.id=$2 AND b.bot=$3 AND b.confirmed_at IS NOT NULL AND NOT b.delivery_blocked`, partner, binding, s.telegramBot).Scan(&d.Destination, &d.Chat, &proof.Title, &proof.Owner, &proof.Bot, &paused)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Delivery{}, ErrNotFound
 	}
@@ -59,7 +60,7 @@ func (s *Service) ResolveDelivery(parent context.Context, partner, binding, vers
 	if !slices.Contains(s.telegramUsers[partner], proof.Owner) {
 		return Delivery{}, ErrNotFound
 	}
-	d.partner, d.final = partner, final
+	d.partner, d.final, d.Owner = partner, final, proof.Owner
 	if final {
 		d.Chat = proof.Owner
 		return d, nil
