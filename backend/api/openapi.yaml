@@ -183,6 +183,42 @@ paths:
               schema: {$ref: '#/components/schemas/PartnerOK'}
         '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
+  /api/v1/partners/telegram:
+    get:
+      operationId: partnerTelegram
+      security: [{partnerSession: []}]
+      responses:
+        '200':
+          description: Текущее состояние личной привязки
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PartnerTelegram'}
+        default: {$ref: '#/components/responses/InternalError'}
+    post:
+      operationId: partnerTelegramCommand
+      security: [{partnerSession: []}]
+      parameters:
+        - {$ref: '#/components/parameters/RequestedWith'}
+        - {$ref: '#/components/parameters/ManagerIdempotencyKey'}
+        - {$ref: '#/components/parameters/PartnerOrigin'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action]
+              properties:
+                action: {type: string, enum: [issue, cancel, confirm, disconnect]}
+                id: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Текущее состояние личной привязки
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PartnerTelegram'}
+        default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/notifications:
     post:
       operationId: partnerNotifications
@@ -5693,6 +5729,19 @@ components:
     RetryAfter:
       schema: {type: string, pattern: '^[0-9]+$'}
   schemas:
+    PartnerTelegram:
+      type: object
+      required: [state, observed_at]
+      properties:
+        state: {type: string, enum: [disabled, disconnected, pending, confirm, connected, expired, reconnect]}
+        observed_at: {type: string, format: date-time}
+        expires_at: {type: string, format: date-time}
+        id: {type: string, format: uuid}
+        replacing: {type: boolean}
+        can_reconnect: {type: boolean}
+        link: {type: string, format: uri}
+        name: {type: string}
+        username: {type: string}
     PartnerOK:
       type: object
       additionalProperties: false

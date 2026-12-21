@@ -290,3 +290,58 @@ export async function submit({ path, body }: Action, owner?: string) {
     throw error
   }
 }
+
+export type TelegramState = {
+  replacing?: boolean
+  can_reconnect?: boolean
+  state: 'disabled' | 'disconnected' | 'pending' | 'confirm' | 'expired' | 'connected' | 'reconnect'
+  id?: string
+  observed_at: string
+  expires_at?: string
+  name?: string
+  username?: string
+  link?: string
+}
+export type TelegramAction = 'issue' | 'confirm' | 'disconnect' | 'cancel'
+export async function telegram(
+  signal?: AbortSignal,
+  action?: TelegramAction,
+  id?: string,
+): Promise<TelegramState> {
+  const response = await request(
+    'telegram',
+    action
+      ? {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'admin-ui',
+            'Idempotency-Key': crypto.randomUUID(),
+          },
+          body: JSON.stringify({ action, id }),
+        }
+      : { signal },
+  )
+  const value: TelegramState = await response.json()
+  if (
+    ![
+      'disabled',
+      'disconnected',
+      'pending',
+      'confirm',
+      'expired',
+      'connected',
+      'reconnect',
+    ].includes(value.state) ||
+    !Number.isFinite(Date.parse(value.observed_at)) ||
+    (!['disabled', 'disconnected'].includes(value.state) && !value.id) ||
+    (value.state === 'pending' &&
+      (!value.link ||
+        !/^https:\/\/t\.me\/[a-zA-Z0-9_]{5,32}\?start=[a-zA-Z0-9_-]{43}$/.test(value.link))) ||
+    (['pending', 'confirm'].includes(value.state) &&
+      !Number.isFinite(Date.parse(value.expires_at ?? ''))) ||
+    (['connected', 'confirm'].includes(value.state) && !value.name)
+  )
+    throw new Error('Не удалось проверить подключение Telegram.')
+  return value
+}

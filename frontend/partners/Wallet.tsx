@@ -1,3 +1,4 @@
+import { TelegramCard } from './Telegram'
 import { DetailDrawer } from '../src/components/DetailDrawer'
 import { useEffect, useRef, useState } from 'react'
 import type { Partner, Wallet, Run, Checkout } from './api'
@@ -254,7 +255,7 @@ const notices = [
   {
     topic: 'pro_expiry',
     pro: true,
-    text: 'Заканчивается PRO-кабинет — за 14, 7 и 3 дня и в день отключения; тестовый PRO — за 3 дня и в день отключения. Дублируем на почту',
+    text: 'Заканчивается PRO-кабинет — за 14, 7 и 3 дня и в день отключения; тестовый PRO — за 3 дня и в день отключения.',
   },
   {
     topic: 'quiet',
@@ -270,20 +271,20 @@ export function Notifications({
   return (
     <>
       <Heading title="Уведомления">
-        Выберите события для уведомлений. Настройки сохраняются в кабинете. Отправка в мессенджеры и
-        на почту пока недоступна.
+        Выберите события для уведомлений. Настройки сохраняются в кабинете. Отправка уведомлений
+        пока выключена.
       </Heading>
       <div className={s.cards}>
-        {['Telegram', 'Max'].map((channel) => (
-          <section className={s.card} key={channel}>
-            <Metric title={channel + ' · с именами и телефонами клиентов'} icon="user">
-              Не подключён
-            </Metric>
-            <button disabled className={s.primary}>
-              Подключить {channel}
-            </button>
-          </section>
-        ))}
+        <TelegramCard key={partner.id} partner={partner} />
+        <section className={s.card}>
+          <Metric title="MAX" icon="user">
+            Не подключён
+          </Metric>
+          <span>Подключение появится позже</span>
+          <button disabled className={s.primary}>
+            Подключить Max
+          </button>
+        </section>
       </div>
       <section className={s.panel}>
         <div className={s.title}>

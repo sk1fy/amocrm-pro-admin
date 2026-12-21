@@ -279,7 +279,10 @@ func (s *Service) Archive(ctx context.Context, actorID, id uuid.UUID, key string
 		if tag.RowsAffected() != 1 {
 			return uuid.Nil, ErrConflict
 		}
-		_, err = tx.Exec(ctx, `DELETE FROM partner_sessions WHERE partner_id=$1`, id)
+		if _, err = tx.Exec(ctx, `DELETE FROM partner_sessions WHERE partner_id=$1`, id); err != nil {
+			return uuid.Nil, err
+		}
+		_, err = tx.Exec(ctx, `DELETE FROM partner_telegram WHERE partner_id=$1`, id)
 		return id, err
 	})
 	return err

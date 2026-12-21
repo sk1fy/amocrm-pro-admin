@@ -24,6 +24,8 @@ var (
 )
 
 type Service struct {
+	telegramBot                   string
+	telegramUsers                 map[uuid.UUID][]int64
 	pool                          *pgxpool.Pool
 	timeout, absoluteTTL, idleTTL time.Duration
 	cookieSecure                  bool
