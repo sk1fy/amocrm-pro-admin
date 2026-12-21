@@ -307,7 +307,7 @@ func TestPartnerNotificationAccess(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, topic := range []string{"referral", "discovery", "seats", "billing", "pro_expiry"} {
+	for _, topic := range []string{"referral", "discovery", "seats", "billing"} {
 		if _, err = s.Notification(ctx, p.ID, topic, true, uuid.NewString()); !errors.Is(err, ErrProRequired) {
 			t.Fatalf("%s: %v", topic, err)
 		}
@@ -327,5 +327,49 @@ func TestPartnerNotificationAccess(t *testing.T) {
 	}
 	if _, err = s.Notification(ctx, p.ID, "billing", false, key); !errors.Is(err, ErrConflict) {
 		t.Fatal(err)
+	}
+}
+
+func TestNotificationLifecycle(t *testing.T) {
+	s, actor, in := setup(t)
+	ctx := t.Context()
+	p, err := s.Save(ctx, actor, uuid.Nil, in, uuid.NewString())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, stage := range []string{"basic", "trial", "expired", "paid"} {
+		pro := stage == "trial" || stage == "paid"
+		_, err = s.pool.Exec(ctx, `UPDATE partners SET trial_until=CASE WHEN $2='trial' THEN now()+interval '2 days' WHEN $2='expired' THEN now()-interval '1 day' END,
+ paid_pro_until=CASE WHEN $2='paid' THEN now()+interval '15 days' END,
+ notification_settings=notification_settings||'{"pro_expiry":false}'::jsonb WHERE id=$1`, p.ID, stage)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, v := range []bool{true, false} {
+			if _, err = s.Notification(ctx, p.ID, "pro_expiry", v, uuid.NewString()); !errors.Is(err, ErrInvalid) {
+				t.Fatalf("%s mandatory: %v", stage, err)
+			}
+		}
+		current, err := s.Get(ctx, p.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		settings := current.NotificationSettings()
+		if !settings["pro_expiry"] || len(settings) != 11 || settings["billing"] != (stage == "paid") {
+			t.Fatalf("%s: %v", stage, settings)
+		}
+		for _, r := range noticeRules {
+			if r.mandatory {
+				continue
+			}
+			_, err = s.Notification(ctx, p.ID, r.topic, pro, uuid.NewString())
+			if r.pro && !pro {
+				if !errors.Is(err, ErrProRequired) {
+					t.Fatalf("%s %s: %v", stage, r.topic, err)
+				}
+			} else if err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 }

@@ -142,7 +142,7 @@ func profile(p partners.Partner) any {
 		Pro             bool                 `json:"pro"`
 		Until           *time.Time           `json:"pro_until"`
 		Trial           bool                 `json:"trial_available"`
-	}{legalName, p.Notifications, p.TracksActivity, p.CabinetType, p.ID, p.Name, p.Phones, p.INN, p.AccountingEmail, p.Pro, until, p.CabinetType == partners.Simple && !p.TrialUsed}
+	}{legalName, p.NotificationSettings(), p.TracksActivity, p.CabinetType, p.ID, p.Name, p.Phones, p.INN, p.AccountingEmail, p.Pro, until, p.CabinetType == partners.Simple && !p.TrialUsed}
 }
 
 func (h partnerHandler) portal(w http.ResponseWriter, r *http.Request, route routes.Route) (any, error) {

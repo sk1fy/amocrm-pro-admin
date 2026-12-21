@@ -291,12 +291,8 @@ func (s *Service) Archive(ctx context.Context, actorID, id uuid.UUID, key string
 var ErrProRequired = errors.New("partner PRO required")
 
 func (s *Service) Notification(ctx context.Context, id uuid.UUID, topic string, enabled bool, key string) (Partner, error) {
-	pro := false
-	switch topic {
-	case "referral", "discovery", "seats", "billing", "pro_expiry":
-		pro = true
-	case "phone", "expiring", "removed", "renewal", "subscription", "quiet":
-	default:
+	rule, ok := notificationRule(topic)
+	if !ok || rule.mandatory {
 		return Partner{}, ErrInvalid
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.timeout)
@@ -305,7 +301,7 @@ func (s *Service) Notification(ctx context.Context, id uuid.UUID, topic string, 
 	return s.apply(ctx, key, c, "", func(tx pgx.Tx) (uuid.UUID, error) {
 		tag, err := tx.Exec(ctx, `UPDATE partners SET notification_settings=notification_settings || jsonb_build_object($2::text,$3::boolean)
         WHERE id=$1 AND enabled AND NOT is_demo AND archived_at IS NULL
-        AND (NOT $4::boolean OR greatest(trial_until,paid_pro_until)>clock_timestamp())`, id, topic, enabled, pro)
+        AND (NOT $4::boolean OR greatest(trial_until,paid_pro_until)>clock_timestamp())`, id, topic, enabled, rule.pro)
 		if err != nil {
 			return uuid.Nil, err
 		}

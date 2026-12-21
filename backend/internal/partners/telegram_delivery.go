@@ -14,6 +14,8 @@ import (
 // Delivery selects a single recipient after the caller has checked event,
 // account and topic access. Never reuse text across destinations.
 type Delivery struct {
+	partner     uuid.UUID
+	final       bool
 	Chat        int64
 	Group       bool
 	Destination uuid.UUID
@@ -57,6 +59,7 @@ func (s *Service) ResolveDelivery(parent context.Context, partner, binding, vers
 	if !slices.Contains(s.telegramUsers[partner], proof.Owner) {
 		return Delivery{}, ErrNotFound
 	}
+	d.partner, d.final = partner, final
 	if final {
 		d.Chat = proof.Owner
 		return d, nil

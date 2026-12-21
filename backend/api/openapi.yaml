@@ -236,7 +236,7 @@ paths:
               additionalProperties: false
               required: [topic, enabled]
               properties:
-                topic: {type: string, enum: [referral, phone, expiring, removed, discovery, renewal, seats, subscription, billing, pro_expiry, quiet]}
+                topic: {type: string, enum: [referral, phone, expiring, removed, discovery, renewal, seats, subscription, billing, quiet]}
                 enabled: {type: boolean}
       responses:
         '200':
@@ -244,6 +244,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PartnerOK'}
+        '400': {description: Invalid input or immutable topic.}
         '403': {$ref: '#/components/responses/Forbidden'}
         default: {$ref: '#/components/responses/InternalError'}
   /api/v1/partners/accounting:
