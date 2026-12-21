@@ -735,6 +735,9 @@ Idempotency-Key после действия в видимой вкладке н�
 POST /api/v1/partners/notifications принимает topic и enabled, требует
 партнёрскую сессию, Origin, X-Requested-With и Idempotency-Key.
 Профиль возвращает notifications. Недоступная тема PRO даёт 403.
+В notifications ключ pro_expiry всегда true. Запись этого ключа возвращает
+400 на всех тарифах. Только referral, discovery, seats и billing требуют
+PRO. Для них нужен явный выбор. Обычные темы и quiet по умолчанию включены.
 В scope добавлены data_at, renewal_months, renewal_channel и только
 для PRO market_at и inventory. В wallet поле tier указывает линейку
 продукта, пустой code означает привязку по телефону.

@@ -7,6 +7,8 @@
 
 ## Открытые проверки перед выпуском
 
+- [Настройки и шаблоны Telegram](partner-telegram-54.md).
+
 - [Получатель и меню Telegram](partner-telegram-53.md).
 
 - [Личный Telegram](partner-telegram-52.md).
