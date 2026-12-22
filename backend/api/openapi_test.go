@@ -113,8 +113,8 @@ func TestManagerClientsContractSeparatesSearchAndCommands(t *testing.T) {
 			t.Fatalf("browser route has wrong command or CSRF headers: %s %s", route.Method, route.Path)
 		}
 	}
-	if count != 28 {
-		t.Fatalf("manager client operations = %d, want 28", count)
+	if count != 29 {
+		t.Fatalf("manager client operations = %d, want 29", count)
 	}
 }
 
@@ -173,6 +173,7 @@ func TestManagerProductsContract(t *testing.T) {
 		{http.MethodGet, "/products/{id}", "catalog.read", "200"},
 		{http.MethodPatch, "/products/{id}", "catalog.manage", "200"},
 		{http.MethodGet, "/products/{id}/metrics", "stats.read", "200"},
+		{http.MethodGet, "/products/{id}/external-metrics", "stats.read", "200"},
 	}
 	var count int
 	for path, item := range browser.Paths.Map() {

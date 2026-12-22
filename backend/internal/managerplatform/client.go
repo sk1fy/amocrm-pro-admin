@@ -123,7 +123,16 @@ func (t platformTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 	if err != nil {
 		return nil, err
 	}
-	resp.Body = http.MaxBytesReader(nil, resp.Body, 1<<20)
+	// A mixed directory page can hold 100 contacts and names from the browser.
+	// Keep the previous response budget for the existing Platform routes.
+	limit := int64(1 << 20)
+	if path, manager := strings.CutPrefix(req.URL.Path, "/internal/platform/v1/managers/"); manager &&
+		(strings.HasPrefix(path, "widget-directory/") || strings.HasPrefix(path, "external-installations/") ||
+			strings.HasPrefix(path, "external-accounts/") || strings.HasSuffix(path, "/external-installations") ||
+			strings.HasSuffix(path, "/external-metrics")) {
+		limit = 2 << 20
+	}
+	resp.Body = http.MaxBytesReader(nil, resp.Body, limit)
 	return resp, nil
 }
 

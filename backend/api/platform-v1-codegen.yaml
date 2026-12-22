@@ -4,6 +4,17 @@ generate:
   client: true
 output-options:
   include-operation-ids:
+    - listWidgetDirectoryInstallations
+    - listWidgetDirectoryAccounts
+    - searchWidgetDirectoryAccounts
+    - getExternalInstallation
+    - reviewExternalInstallation
+    - getExternalAccount
+    - listExternalAccountUsers
+    - listExternalAccountWidgets
+    - listExternalAccountHistory
+    - listAccountExternalInstallations
+    - getProductExternalMetrics
     - listFeed
     - listAccountHistory
     - listInstallations

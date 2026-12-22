@@ -18,11 +18,12 @@ import (
 
 func managers(deps Dependencies) http.Handler {
 	h := &api{
-		access:     employees.NewAccess(deps.Employees, deps.ManagerSessions, deps.Audit),
-		sessions:   deps.ManagerSessions,
-		audit:      deps.Audit,
-		limiter:    deps.Limiter,
-		trustProxy: deps.TrustProxy,
+		externalWidgets: deps.ExternalWidgets,
+		access:          employees.NewAccess(deps.Employees, deps.ManagerSessions, deps.Audit),
+		sessions:        deps.ManagerSessions,
+		audit:           deps.Audit,
+		limiter:         deps.Limiter,
+		trustProxy:      deps.TrustProxy,
 	}
 	router := chi.NewRouter()
 	router.Use(httpx.RequestID)
@@ -49,12 +50,12 @@ func managers(deps Dependencies) http.Handler {
 		r.Use(deps.ManagerSessions.Middleware)
 		r.Method(apicontract.ManagerActivity.Method, apicontract.ManagerActivity.Path, http.HandlerFunc(h.managerActivity))
 		r.Method(apicontract.ManagerLogout.Method, apicontract.ManagerLogout.Path, http.HandlerFunc(h.logout))
-		r.Method(apicontract.ManagerMe.Method, apicontract.ManagerMe.Path, http.HandlerFunc(managerMe))
+		r.Method(apicontract.ManagerMe.Method, apicontract.ManagerMe.Path, http.HandlerFunc(h.managerMe))
 		r.Method(apicontract.ManagerInstallations.Method, apicontract.ManagerInstallations.Path, managerInstallations(deps.ManagerPlatform, deps.Employees))
 		r.Method(apicontract.ManagerReview.Method, apicontract.ManagerReview.Path, managerInstallationReview(deps.ManagerPlatform))
 		r.Method(apicontract.ManagerDealRetry.Method, apicontract.ManagerDealRetry.Path, managerInstallationDealRetry(deps.ManagerPlatform))
 		r.Method(apicontract.ManagerOperation.Method, apicontract.ManagerOperation.Path, managerOperation(deps.ManagerPlatform))
-		registerManagerAccounts(r, deps.ManagerPlatform)
+		registerManagerAccounts(r, deps)
 		registerManagerMarket(r, deps.ManagerMarket, deps.ManagerSessions, deps.Audit, deps.Logger)
 		registerManagerStaff(r, staff)
 		if deps.Partners != nil && deps.PartnerBilling != nil {
@@ -107,9 +108,10 @@ func (h *api) managerActivity(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func managerMe(w http.ResponseWriter, r *http.Request) {
+func (h *api) managerMe(w http.ResponseWriter, r *http.Request) {
 	principal, _ := auth.PrincipalFromContext(r.Context())
 	profile := toManagerMeDTO(principal.Account)
+	profile.ExternalWidgets = h.externalWidgets
 	profile.TracksActivity = principal.TracksActivity
 	httpx.WriteJSON(w, http.StatusOK, profile)
 }

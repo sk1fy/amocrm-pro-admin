@@ -54,6 +54,7 @@
 }
 .primaryFields {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
@@ -197,8 +198,10 @@
 
 .table {
   composes: table from '../src/components/DataTable.module.css';
-  min-width: 69rem;
   table-layout: fixed;
+}
+.tableScroll .table {
+  min-width: 69rem;
 }
 
 .dateColumn {
@@ -503,6 +506,9 @@
   font-size: 13px;
   margin-bottom: 3px;
 }
+.reviewInfo small {
+  display: block;
+}
 
 .table tbody td.detailCell {
   text-align: left;
@@ -572,4 +578,63 @@
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: white;
+}
+
+@media (max-width: 760px) {
+  .tableScroll .table[data-external] {
+    display: block;
+    min-width: 0;
+  }
+  .table[data-external] colgroup,
+  .table[data-external] th:not(:first-child) {
+    display: none;
+  }
+  .table[data-external] :is(thead, tbody, th:first-child) {
+    display: block;
+  }
+  .table[data-external] tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    padding: 6px;
+    border-bottom: 1px solid var(--color-border);
+  }
+  .table[data-external] tr:last-child {
+    border: 0;
+  }
+  .table[data-external] th:first-child {
+    grid-column: 1/-1;
+    text-align: left;
+  }
+  .table[data-external] tbody tr td {
+    padding: 6px;
+    height: auto;
+    border: 0;
+    font-size: 14px;
+  }
+  .table[data-external] tr td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .table[data-external] tr td:nth-child(1):not([colspan]) {
+    text-align: right;
+  }
+  .table[data-external] .cellPrimary {
+    justify-content: flex-end;
+  }
+  .table[data-external] tr td:nth-child(4) {
+    text-align: right;
+  }
+  .table[data-external] tr td:nth-child(6) {
+    grid-column: 1;
+    grid-row: 4;
+    color: var(--color-muted);
+    font-size: 12px;
+  }
+  .table[data-external] tr td:nth-child(6)::before {
+    content: 'Сделка · ';
+  }
+  .table[data-external] td[colspan] {
+    grid-column: 1/-1;
+  }
 }

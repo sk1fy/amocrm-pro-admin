@@ -1,4 +1,5 @@
 import { InstallationDetails } from './InstallationDetails'
+import { ExternalQueueRow } from './ExternalInstallation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { isApiError, isForbidden, isUnauthorized } from '../src/api/client'
@@ -27,6 +28,7 @@ import styles from './InstallationsPage.module.css'
 export const installationsKey = ['managers', 'installations']
 
 type Props = ReturnType<typeof useManagerLocation> & {
+  directory?: boolean
   scope: string
   canWrite: boolean
   canConfigureDeals: boolean
@@ -323,13 +325,16 @@ export function InstallationsHeading({
 function reviewSummary(page: InstallationPage | undefined, review: string | null) {
   if (!page) return undefined
   const { queue_counts, summary, items } = page
+  if (page.directory) return queue_counts ?? summary
   if (review === 'all') {
     return {
       total: summary.total,
       reviewed: summary.reviewed,
       unreviewed:
         items.length === summary.total
-          ? items.filter((row) => row.kind !== 'observed' && !row.review.reviewed).length
+          ? items.filter(
+              (row) => !('source' in row) && row.kind !== 'observed' && !row.review.reviewed,
+            ).length
           : undefined,
     }
   }
@@ -341,6 +346,7 @@ function reviewSummary(page: InstallationPage | undefined, review: string | null
 }
 
 export function InstallationsPage({
+  directory,
   search,
   updateFilters,
   navigate,
@@ -361,6 +367,11 @@ export function InstallationsPage({
   )
 
   function refresh() {
+    if (directory) {
+      void client.invalidateQueries({ queryKey: ['managers', 'external', scope] })
+      void client.invalidateQueries({ queryKey: ['managers', 'products', scope] })
+      void client.invalidateQueries({ queryKey: ['managers', 'accounts', scope] })
+    }
     if (getInstallationSearch(window.location.search).has('cursor')) {
       client.removeQueries({ queryKey: installationsKey, type: 'inactive' })
       updateFilters({ cursor: null }, true)
@@ -385,7 +396,7 @@ export function InstallationsPage({
 
   const list = useQuery({
     queryKey: [...installationsKey, scope, searchKey],
-    queryFn: ({ signal }) => listInstallations(searchKey, signal),
+    queryFn: ({ signal }) => listInstallations(searchKey, signal, directory),
     enabled: !denied,
     gcTime: 0,
     refetchOnWindowFocus: false,
@@ -442,10 +453,23 @@ export function InstallationsPage({
             кнопке «…» рядом с датой.
           </p>
           <InstallationFilters
+            directory={directory}
             filters={filters}
             apply={updateFilters}
             summary={reviewSummary(snapshot, filters.get('review'))}
           />
+          {snapshot?.directory &&
+            (snapshot.directory.available ? (
+              <p className={styles.intro}>
+                По данным виджета · установок{' '}
+                {snapshot.directory.count - snapshot.directory.attempts} · попыток{' '}
+                {snapshot.directory.attempts}
+              </p>
+            ) : (
+              <p role="status" className={styles.message}>
+                Данные внешних виджетов недоступны. Список и счётчики неполные.
+              </p>
+            ))}
           {dealRetry.isError ? (
             <p className={styles.message} role="alert">
               Не удалось подтвердить повтор. Проверьте состояние сделки.
@@ -497,7 +521,10 @@ export function InstallationsPage({
                     // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Enable keyboard scrolling for all columns.
                     tabIndex={0}
                   >
-                    <table className={styles.table}>
+                    <table
+                      className={styles.table}
+                      data-external={snapshot.items.every((row) => 'source' in row) || undefined}
+                    >
                       <colgroup>
                         <col className={styles.dateColumn} />
                         <col className={styles.productColumn} />
@@ -537,6 +564,24 @@ export function InstallationsPage({
                         {snapshot.items.map((row) => {
                           const selected =
                             selection?.search === searchKey && selection.id === row.id
+                          if ('source' in row)
+                            return (
+                              <ExternalQueueRow
+                                key={'external-' + row.id}
+                                row={row}
+                                selected={selected}
+                                toggle={() =>
+                                  setSelection(selected ? null : { search: searchKey, id: row.id })
+                                }
+                                search={search}
+                                navigate={navigate}
+                                scope={scope}
+                                onExpired={onExpired}
+                                onForbidden={onForbidden}
+                                review={canWrite ? review.start : undefined}
+                                disabled={lockReview}
+                              />
+                            )
                           const closed = row.lifecycle === 'removed'
                           const link = accountSearch(search, row.account_id)
                           const account = row.account_domain?.split('.')[0]

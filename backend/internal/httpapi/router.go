@@ -30,6 +30,7 @@ import (
 const maxBodyBytes = 1 << 20
 
 type Dependencies struct {
+	ExternalWidgets bool
 	Notices         partnernotify.Journal
 	PartnerOrigin   string
 	Partners        *partners.Service
@@ -55,18 +56,19 @@ type Dependencies struct {
 }
 
 type api struct {
-	access         *employees.Access
-	operations     *operations.Service
-	employees      *employees.Store
-	sessions       *auth.Service
-	audit          *audit.Store
-	views          *views.Store
-	limiter        *auth.Limiter
-	registry       *catalog.Registry
-	accounts       *accounts.Service
-	grafanaBaseURL string
-	lokiBaseURL    string
-	trustProxy     bool
+	externalWidgets bool
+	access          *employees.Access
+	operations      *operations.Service
+	employees       *employees.Store
+	sessions        *auth.Service
+	audit           *audit.Store
+	views           *views.Store
+	limiter         *auth.Limiter
+	registry        *catalog.Registry
+	accounts        *accounts.Service
+	grafanaBaseURL  string
+	lokiBaseURL     string
+	trustProxy      bool
 }
 
 func New(deps Dependencies) http.Handler {
@@ -79,18 +81,19 @@ func New(deps Dependencies) http.Handler {
 		accountSvc = accounts.New(registry.Backends(), deps.Audit)
 	}
 	h := &api{
-		access:         employees.NewAccess(deps.Employees, deps.Sessions, deps.Audit),
-		operations:     deps.Operations,
-		employees:      deps.Employees,
-		sessions:       deps.Sessions,
-		audit:          deps.Audit,
-		views:          deps.Views,
-		limiter:        deps.Limiter,
-		registry:       registry,
-		accounts:       accountSvc,
-		grafanaBaseURL: deps.GrafanaBaseURL,
-		lokiBaseURL:    deps.LokiBaseURL,
-		trustProxy:     deps.TrustProxy,
+		externalWidgets: deps.ExternalWidgets,
+		access:          employees.NewAccess(deps.Employees, deps.Sessions, deps.Audit),
+		operations:      deps.Operations,
+		employees:       deps.Employees,
+		sessions:        deps.Sessions,
+		audit:           deps.Audit,
+		views:           deps.Views,
+		limiter:         deps.Limiter,
+		registry:        registry,
+		accounts:        accountSvc,
+		grafanaBaseURL:  deps.GrafanaBaseURL,
+		lokiBaseURL:     deps.LokiBaseURL,
+		trustProxy:      deps.TrustProxy,
 	}
 	router := chi.NewRouter()
 	router.Use(httpx.RequestID)
@@ -167,6 +170,11 @@ func New(deps Dependencies) http.Handler {
 		})
 		r.Group(func(r chi.Router) {
 			r.Use(rbac.Require(rbac.IntegrationsRead, deps.Employees))
+			if deps.ExternalWidgets {
+				r.Get(apicontract.ExternalWidgets.Path, h.externalWidgetDiagnostics)
+				r.With(rbac.Require(rbac.AccountsRead, deps.Employees), rbac.Require(rbac.ConnectionsRead, deps.Employees)).
+					Get(apicontract.AccountExternalWidgets.Path, h.externalWidgetDiagnostics)
+			}
 			r.Method(apicontract.Integrations.Method, apicontract.Integrations.Path, http.HandlerFunc(h.listIntegrations))
 			r.Method(apicontract.Integration.Method, apicontract.Integration.Path, http.HandlerFunc(h.getIntegration))
 		})

@@ -7,6 +7,8 @@
 
 ## Открытые проверки перед выпуском
 
+- [Сона · A5X в каталоге FREE](sona-receiver.md).
+
 - [Проверка Admin на стенде](admin-stand-smoke.md).
 
 - [Приёмка Telegram](partner-telegram-59-511.md).

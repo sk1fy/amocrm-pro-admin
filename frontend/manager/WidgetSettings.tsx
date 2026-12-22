@@ -6,6 +6,7 @@ import type { Product } from './productsApi'
 import styles from './WidgetSettings.module.css'
 
 export function WidgetSettings({
+  directory,
   selection,
   creating,
   technicalControls,
@@ -17,6 +18,7 @@ export function WidgetSettings({
   children,
   ...access
 }: AccountAccess & {
+  directory?: boolean
   creating: boolean
   technicalControls: boolean
   metrics: ReactNode
@@ -37,6 +39,7 @@ export function WidgetSettings({
   const { draft, state } = attempt.entry
   const [technicalOpen, setTechnicalOpen] = useState(false)
   const showTechnical = technicalControls && technicalOpen
+  const external = directory && product?.code === 'sona_a5x'
   const editable = (creating || Boolean(product)) && canWrite
   const dirty =
     draft && Object.entries(draft.values).some(([name, value]) => value !== draft.original[name])
@@ -85,7 +88,7 @@ export function WidgetSettings({
           <h2 id={titleId}>{creating ? 'Новый виджет' : 'Настройки виджета'}</h2>
           {product ? <p>{product.code}</p> : null}
         </div>
-        {technicalControls ? (
+        {technicalControls && !external ? (
           <button
             className={styles.toggle}
             aria-label="Технический режим"
@@ -125,6 +128,7 @@ export function WidgetSettings({
       <div className={styles.body}>
         {product || creating ? (
           <ProductEditor
+            directory={directory}
             showTechnical={showTechnical}
             product={product}
             attempt={attempt}
@@ -133,7 +137,7 @@ export function WidgetSettings({
           />
         ) : null}
         {children}
-        {showTechnical ? metrics : null}
+        {showTechnical || external ? metrics : null}
       </div>
       <footer className={styles.footer}>
         {confirmDiscard ? (

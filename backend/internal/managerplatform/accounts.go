@@ -42,6 +42,9 @@ type AccountEndpoint struct {
 }
 
 func (e AccountEndpoint) BodyLimit() int64 {
+	if e.kind == kindExternalReview {
+		return 1024
+	}
 	if e.kind == kindCreateProduct || e.kind == kindUpdateProduct {
 		return 512 << 10
 	}
@@ -275,6 +278,9 @@ func (s *Service) ReadAccount(ctx context.Context, endpoint AccountEndpoint, tar
 	if err != nil {
 		return AccountResponse{}, err
 	}
+	if endpoint.action == "getProductExternalMetrics" && !hasGrant(actor, auth.GrantCatalogRead) {
+		return AccountResponse{}, ErrForbidden
+	}
 	if endpoint.action == "listProducts" && query.Get("overview") == "true" &&
 		(!hasGrant(actor, auth.GrantStatsRead) || !hasGrant(actor, auth.GrantClientsRead)) {
 		return AccountResponse{}, ErrForbidden
@@ -316,7 +322,7 @@ func (s *Service) MutateAccount(ctx context.Context, endpoint AccountEndpoint, m
 	if err != nil {
 		return Result{}, err
 	}
-	var requiresClientRead bool
+	requiresClientRead := endpoint.kind == kindExternalReview
 	if endpoint.kind == kindProfile {
 		var fields map[string]json.RawMessage
 		if json.Unmarshal(body, &fields) != nil {
@@ -407,6 +413,9 @@ func (c *Client) clientAccountRequest(ctx context.Context, principal auth.Princi
 	if json.Unmarshal(raw, dto) != nil || !validManagerAccountDTO(dto, target, query, raw, response, item) {
 		return AccountResponse{}, ErrUnavailable
 	}
+	if !validateExternalResponse(endpoint.action, dto, target, query, body, item) {
+		return AccountResponse{}, ErrUnavailable
+	}
 	if detail, ok := dto.(*wire.AccountDetail); ok && !hasGrant(principal, auth.GrantClientsRead) &&
 		(detail.FreeWidgetProfile != nil || detail.WidgetLicense != nil) {
 		return AccountResponse{}, ErrUnavailable
@@ -438,6 +447,8 @@ func (c *Client) clientAccountRequest(ctx context.Context, principal auth.Princi
 
 func accountResponseVersion(value any) int {
 	switch model := value.(type) {
+	case *wire.ExternalInstallation:
+		return model.Version
 	case *wire.AmoMarketSettings:
 		return model.Version
 	case *wire.InstallationDealSettings:

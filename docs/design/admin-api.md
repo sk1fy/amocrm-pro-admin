@@ -812,3 +812,35 @@ GET /api/v1/system/partner-notices требует partner_notices:read в Admin.
 Фильтр status и cursor (UUID последней записи) относятся к списку из 25
 событий, сортировка по времени создания и ID по убыванию.
 Сводка всей очереди независима от фильтра. Только чтение, no-store.
+
+## Наблюдения Соны
+
+Флаг сессии `external_widgets` открывает расширение действующего кабинета.
+Все пути менеджеров ниже относятся к `/api/v1/managers`.
+
+| Метод и путь | Данные |
+| --- | --- |
+| GET `/widget-directory/installations` | Очередь и счётчики, включая попытки |
+| GET `/widget-directory/accounts`, POST `/widget-directory/accounts/search` | Клиенты и поиск по портрету с прежними параметрами |
+| GET `/external-installations/{id}` | Детали попытки или установки |
+| PUT `/external-installations/{id}/review` | Проверка или возврат установленного виджета |
+| GET `/external-accounts/{id}` | Профиль из наблюдений, состав данных, история и попытки |
+| GET `/external-accounts/{id}/users`, `/widgets`, `/history` | Страницы с параметрами page, limit и фильтром соответствующего ресурса |
+| GET `/accounts/{id}/external-installations` | Проверенные связи обычного аккаунта Platform |
+| GET `/products/{id}/external-metrics` | Показатели за период и график по месяцам |
+
+В объединённом списке поле `source` определяет модель. `core` сохраняет
+исходную установку или клиента. У совпавшего клиента `external` хранит
+отдельную строку Соны. У `widget_browser` поле `account_id` доступно только
+после независимой проверки связи. Счётчики `external_count` и `attempt_count`
+дополняют общий итог. При `external_available=false` данные источника
+недоступны. Обновление списка требует нового снимка.
+
+Команда принимает логическое поле `reviewed`. Нужны сессия, правильный
+Origin, `X-Requested-With: admin-ui`, `Idempotency-Key` и сильный `If-Match`.
+Успешный ответ 200 содержит строку и ETag. Конфликт версии или ключа
+даёт 409. При потере ответа используется квитанция команды.
+
+Технический API читает агрегаты через GET `/api/v1/external-widgets` и
+GET `/api/v1/accounts/{account_id}/external-widgets`. Здесь account_id —
+числовой ID amoCRM. Публичная запись событий виджета принадлежит Core.

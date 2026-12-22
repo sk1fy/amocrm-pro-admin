@@ -935,6 +935,598 @@ paths:
           $ref: '#/components/responses/NotFound'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/managers/widget-directory/installations:
+    get:
+      operationId: managerListWidgetDirectoryInstallations
+      tags: [Managers]
+      security:
+      - managerSession: []
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerWidgetDirectoryInstallations'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/ManagerPlatformRateLimited'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - name: limit
+        in: query
+        required: false
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+      - name: page
+        in: query
+        description: Номер страницы текущего снимка. Требует cursor от этого снимка.
+        schema: {type: integer, minimum: 1, maximum: 10000}
+      - name: cursor
+        in: query
+        required: false
+        schema: {type: string}
+      - name: q
+        in: query
+        required: false
+        schema: {type: string, maxLength: 200}
+      - name: review
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [all, reviewed, unreviewed]
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [install, reinstall]
+      - name: state
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [all, current, installed, removed, reinstalled, reauth_required]
+      - name: authorization
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [authorized, reauth_required, disabled, unknown]
+      - name: last_lifecycle_event
+        in: query
+        required: false
+        schema: {$ref: '#/components/schemas/ManagerInstallationLifecycleEvent'}
+      - name: product_id
+        in: query
+        required: false
+        schema: {type: string, format: uuid}
+      - name: line
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [FREE, TOP, PRO]
+      - name: activation
+        in: query
+        required: false
+        schema: {type: string}
+      - name: access_state
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [active, inactive]
+      - name: from
+        in: query
+        required: false
+        schema: {type: string, format: date}
+      - name: to
+        in: query
+        required: false
+        schema: {type: string, format: date}
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [installed_at, -installed_at, last_connected_at, -last_connected_at]
+      x-manager-grant: clients.read
+  /api/v1/managers/widget-directory/accounts:
+    get:
+      operationId: managerListWidgetDirectoryAccounts
+      tags: [Managers]
+      security:
+      - managerSession: []
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerWidgetDirectoryAccounts'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/ManagerPlatformRateLimited'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - name: limit
+        in: query
+        required: false
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+      - name: page
+        in: query
+        description: Номер страницы текущего снимка. Требует cursor от этого снимка.
+        schema: {type: integer, minimum: 1, maximum: 40000}
+      - name: cursor
+        in: query
+        required: false
+        schema: {type: string}
+      - name: q
+        in: query
+        required: false
+        schema: {type: string, maxLength: 200}
+      - name: classification
+        in: query
+        required: false
+        description: Значение unclassified выбирает аккаунты без принадлежности.
+        schema:
+          type: array
+          items: {type: string}
+      - name: product_id
+        in: query
+        required: false
+        schema: {type: string, format: uuid}
+      - name: activation_episode_id
+        in: query
+        required: false
+        description: Видимый эпизод с подтверждённым контактом активации.
+        schema: {type: string, format: uuid}
+      - name: license_before
+        in: query
+        required: false
+        schema: {type: string, format: date-time}
+      - name: license_from
+        in: query
+        required: false
+        description: Первый включительный день срока по Москве.
+        schema: {type: string, format: date}
+      - name: license_to
+        in: query
+        required: false
+        description: Последний включительный день срока по Москве.
+        schema: {type: string, format: date}
+      - name: data_group
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [receiving, no_data, blocked, trial, expired]
+      - name: tariff
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [FREE, TOP, PRO, trial]
+      - name: renewal_channel
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [direct, partner]
+      - name: active_users_min
+        in: query
+        required: false
+        schema: {type: integer, minimum: 0}
+      - name: active_users_max
+        in: query
+        required: false
+        schema: {type: integer, minimum: 0}
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [amo_account_id, current_domain, display_name, license_until, -license_until]
+      x-manager-grant: clients.read
+  /api/v1/managers/widget-directory/accounts/search:
+    post:
+      operationId: managerSearchWidgetDirectoryAccounts
+      tags: [Managers]
+      security:
+      - managerSession: []
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerWidgetDirectoryAccounts'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/ManagerPlatformRateLimited'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+      parameters:
+      - {$ref: '#/components/parameters/RequestedWith'}
+      - {$ref: '#/components/parameters/ManagerOrigin'}
+      - {$ref: '#/components/parameters/RequestID'}
+      - name: limit
+        in: query
+        required: false
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+      - name: page
+        in: query
+        description: Номер страницы текущего снимка. Требует cursor от этого снимка.
+        schema: {type: integer, minimum: 1, maximum: 40000}
+      - name: cursor
+        in: query
+        required: false
+        schema: {type: string}
+      - name: q
+        in: query
+        required: false
+        schema: {type: string, maxLength: 200}
+      - name: classification
+        in: query
+        required: false
+        description: Значение unclassified выбирает аккаунты без принадлежности.
+        schema:
+          type: array
+          items: {type: string}
+      - name: product_id
+        in: query
+        required: false
+        schema: {type: string, format: uuid}
+      - name: activation_episode_id
+        in: query
+        required: false
+        description: Видимый эпизод с подтверждённым контактом активации.
+        schema: {type: string, format: uuid}
+      - name: license_before
+        in: query
+        required: false
+        schema: {type: string, format: date-time}
+      - name: license_from
+        in: query
+        required: false
+        description: Первый включительный день срока по Москве.
+        schema: {type: string, format: date}
+      - name: license_to
+        in: query
+        required: false
+        description: Последний включительный день срока по Москве.
+        schema: {type: string, format: date}
+      - name: data_group
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [receiving, no_data, blocked, trial, expired]
+      - name: tariff
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [FREE, TOP, PRO, trial]
+      - name: renewal_channel
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [direct, partner]
+      - name: active_users_min
+        in: query
+        required: false
+        schema: {type: integer, minimum: 0}
+      - name: active_users_max
+        in: query
+        required: false
+        schema: {type: integer, minimum: 0}
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [amo_account_id, current_domain, display_name, license_until, -license_until]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                portrait_filter: {$ref: '#/components/schemas/ManagerPortraitFilter'}
+              required: [portrait_filter]
+      x-manager-grant: clients.read
+      description: До 3 уровней и 30 условий. Тип значения задаёт поле шаблона. Операция чтения.
+  /api/v1/managers/external-installations/{id}:
+    get:
+      operationId: managerGetExternalInstallation
+      tags: [Managers]
+      security:
+      - managerSession: []
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - name: id
+        in: path
+        schema: {type: string, format: uuid}
+        required: true
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerExternalDetails'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/InvalidArgument'}
+        '429': {$ref: '#/components/responses/ManagerPlatformRateLimited'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+      x-manager-grant: clients.read
+  /api/v1/managers/external-accounts/{id}:
+    get:
+      operationId: managerGetExternalAccount
+      tags: [Managers]
+      security:
+      - managerSession: []
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - name: id
+        in: path
+        schema: {type: string, format: uuid}
+        required: true
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerExternalDetails'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/InvalidArgument'}
+        '429': {$ref: '#/components/responses/ManagerPlatformRateLimited'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+      x-manager-grant: clients.read
+  /api/v1/managers/accounts/{id}/external-installations:
+    get:
+      operationId: managerListAccountExternalInstallations
+      tags: [Managers]
+      security:
+      - managerSession: []
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - name: id
+        in: path
+        schema: {type: string, format: uuid}
+        required: true
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerExternalInstallations'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/InvalidArgument'}
+        '429': {$ref: '#/components/responses/ManagerPlatformRateLimited'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+      x-manager-grant: clients.read
+  /api/v1/managers/external-installations/{id}/review:
+    put:
+      operationId: managerReviewExternalInstallation
+      tags: [Managers]
+      security:
+      - managerSession: []
+      parameters:
+      - {$ref: '#/components/parameters/RequestedWith'}
+      - {$ref: '#/components/parameters/ManagerOrigin'}
+      - {$ref: '#/components/parameters/RequestID'}
+      - name: id
+        in: path
+        schema: {type: string, format: uuid}
+        required: true
+      - {$ref: '#/components/parameters/ManagerIdempotencyKey'}
+      - {$ref: '#/components/parameters/ManagerIfMatch'}
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerExternalInstallation'}
+          headers:
+            ETag:
+              schema: {type: string}
+        '202':
+          description: Исход не подтверждён. Опросить команду по Location.
+          headers:
+            Location:
+              schema: {type: string}
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerOperation'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/InvalidArgument'}
+        '429': {$ref: '#/components/responses/ManagerPlatformRateLimited'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+      x-manager-grant: clients.write
+      x-additional-grant: clients.read
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ManagerExternalReviewInput'}
+  /api/v1/managers/products/{id}/external-metrics:
+    get:
+      operationId: managerGetProductExternalMetrics
+      tags: [Managers]
+      security:
+      - managerSession: []
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - name: id
+        in: path
+        schema: {type: string, format: uuid}
+        required: true
+      - name: from
+        in: query
+        schema: {type: string, format: date}
+        required: false
+      - name: to
+        in: query
+        schema: {type: string, format: date}
+        required: false
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerExternalMetrics'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/InvalidArgument'}
+        '429': {$ref: '#/components/responses/ManagerPlatformRateLimited'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+      x-manager-grant: stats.read
+      x-additional-grant: catalog.read
+  /api/v1/managers/external-accounts/{id}/users:
+    get:
+      operationId: managerListExternalAccountUsers
+      tags: [Managers]
+      security:
+      - managerSession: []
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - name: id
+        in: path
+        schema: {type: string, format: uuid}
+        required: true
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+        required: false
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1}
+        required: false
+      - name: filter
+        in: query
+        schema:
+          type: string
+          enum: [all, active, inactive, admins]
+        required: false
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerExternalUsers'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/InvalidArgument'}
+        '429': {$ref: '#/components/responses/ManagerPlatformRateLimited'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+      x-manager-grant: clients.read
+  /api/v1/managers/external-accounts/{id}/widgets:
+    get:
+      operationId: managerListExternalAccountWidgets
+      tags: [Managers]
+      security:
+      - managerSession: []
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - name: id
+        in: path
+        schema: {type: string, format: uuid}
+        required: true
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+        required: false
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1}
+        required: false
+      - name: exclude_ours
+        in: query
+        schema: {type: boolean}
+        required: false
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerExternalWidgets'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/InvalidArgument'}
+        '429': {$ref: '#/components/responses/ManagerPlatformRateLimited'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+      x-manager-grant: clients.read
+  /api/v1/managers/external-accounts/{id}/history:
+    get:
+      operationId: managerListExternalAccountHistory
+      tags: [Managers]
+      security:
+      - managerSession: []
+      parameters:
+      - {$ref: '#/components/parameters/RequestID'}
+      - name: id
+        in: path
+        schema: {type: string, format: uuid}
+        required: true
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 100, default: 25}
+        required: false
+      - name: page
+        in: query
+        schema: {type: integer, minimum: 1}
+        required: false
+      responses:
+        '200':
+          description: Успех
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ManagerExternalHistoryList'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/InvalidArgument'}
+        '429': {$ref: '#/components/responses/ManagerPlatformRateLimited'}
+        '503': {$ref: '#/components/responses/ManagerPlatformUnavailable'}
+      x-manager-grant: clients.read
   /api/v1/managers/installations:
     get:
       operationId: listManagerInstallations
@@ -4446,6 +5038,43 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/external-widgets:
+    get:
+      operationId: listExternalWidgetDiagnostics
+      tags: [Integrations]
+      description: Для чтения диагностики внешних виджетов требуются права integrations:read.
+      parameters:
+        - $ref: '#/components/parameters/RequestID'
+      responses:
+        '200':
+          description: Диагностика без контактов и данных авторизации.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExternalWidgetDiagnostics'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/ExternalWidgetUnavailable'}
+  /api/v1/accounts/{account_id}/external-widgets:
+    get:
+      operationId: getAccountExternalWidgetDiagnostics
+      tags: [Accounts]
+      description: Для чтения диагностики внешних виджетов требуются права integrations:read, accounts:read и connections:read.
+      parameters:
+        - $ref: '#/components/parameters/RequestID'
+        - $ref: '#/components/parameters/AccountID'
+      responses:
+        '200':
+          description: Диагностика без контактов и данных авторизации.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExternalWidgetDiagnostics'}
+        '400': {$ref: '#/components/responses/InvalidArgument'}
+        '401': {$ref: '#/components/responses/Unauthenticated'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '503': {$ref: '#/components/responses/ExternalWidgetUnavailable'}
   /api/v1/integrations:
     get:
       tags: [Integrations]
@@ -7570,6 +8199,335 @@ components:
         next_run_at: {type: string, format: date-time}
         retry_version: {type: integer, minimum: 1, maximum: 2147483647}
         can_retry: {type: boolean}
+    ManagerExternalInstallation:
+      type: object
+      additionalProperties: false
+      properties:
+        source:
+          type: string
+          enum: [widget_browser]
+        id: {type: string, format: uuid}
+        external_account_id: {type: string, format: uuid}
+        account_id:
+          type: [string, 'null']
+          format: uuid
+        amo_account_id: {$ref: '#/components/schemas/ManagerAmoID'}
+        account_domain: {type: string}
+        account_name:
+          type: [string, 'null']
+        timezone:
+          type: [string, 'null']
+        product_id: {type: string, format: uuid}
+        product_code:
+          type: string
+          enum: [sona_a5x]
+        product_name: {type: string}
+        product_line:
+          type: string
+          enum: [FREE]
+        status:
+          type: string
+          enum: [started, installed_reported]
+        trust:
+          type: string
+          enum: [unverified]
+        link_state:
+          type: string
+          enum: [unlinked, matched, conflict, verified]
+        started_at:
+          type: [string, 'null']
+          format: date-time
+        installed_observed_at:
+          type: [string, 'null']
+          format: date-time
+        last_installed_at:
+          type: [string, 'null']
+          format: date-time
+        started_observed_at:
+          type: [string, 'null']
+          format: date-time
+        first_installed_observed_at:
+          type: [string, 'null']
+          format: date-time
+        last_received_at: {type: string, format: date-time}
+        mode:
+          type: [string, 'null']
+        widget_version:
+          type: [string, 'null']
+        contact:
+          type: [object, 'null']
+          additionalProperties: false
+          properties:
+            name: {type: string}
+            phone: {type: string}
+          required: [name, phone]
+        review: {$ref: '#/components/schemas/ManagerReview'}
+        version: {type: integer, minimum: 1}
+        usage_days: {type: integer, minimum: 0}
+        users_active:
+          type: [integer, 'null']
+          minimum: 0
+        tariff_name:
+          type: [string, 'null']
+        trial_end:
+          type: [integer, 'null']
+          minimum: 0
+      required: [source, id, external_account_id, account_id, amo_account_id, account_domain, account_name, timezone, product_id, product_code, product_name,
+        product_line, status, trust, link_state, started_at, installed_observed_at, last_installed_at, started_observed_at, first_installed_observed_at, last_received_at,
+        mode, widget_version, contact, review, version, usage_days, users_active, tariff_name, trial_end]
+    ManagerExternalInstallations:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ManagerExternalInstallation'}
+      required: [items]
+    ManagerExternalReviewInput:
+      type: object
+      additionalProperties: false
+      properties:
+        reviewed: {type: boolean}
+      required: [reviewed]
+    ManagerExternalComponent:
+      type: object
+      additionalProperties: false
+      properties:
+        state:
+          type: string
+          enum: [unknown, fresh, stale, unavailable, partial]
+        observed_at:
+          type: [string, 'null']
+          format: date-time
+        received_at:
+          type: [string, 'null']
+          format: date-time
+        complete:
+          type: [boolean, 'null']
+        error_code:
+          type: [string, 'null']
+        partial_at:
+          type: [string, 'null']
+          format: date-time
+      required: [state, observed_at, received_at, complete, error_code, partial_at]
+    ManagerExternalAttempt:
+      type: object
+      additionalProperties: false
+      properties:
+        started_at:
+          type: [string, 'null']
+          format: date-time
+        installed_at:
+          type: [string, 'null']
+          format: date-time
+        mode:
+          type: [string, 'null']
+      required: [started_at, installed_at, mode]
+    ManagerExternalHistory:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum: [activation.started, installation.observed, account, users, license, widgets, usage, source_error, reviewed, returned, recovered]
+        received_at: {type: string, format: date-time}
+        observed_at:
+          type: [string, 'null']
+          format: date-time
+        actor_name: {type: string}
+        actor_id:
+          type: [string, 'null']
+          format: uuid
+        component:
+          type: [string, 'null']
+      required: [kind, received_at, observed_at, actor_id, component]
+    ManagerExternalLicense:
+      type: object
+      additionalProperties: false
+      properties:
+        tariff_id: {type: integer, minimum: 0}
+        tariffName: {type: string}
+        pay_type: {type: string}
+        paid_till: {type: integer, minimum: 0}
+        trial_end: {type: integer, minimum: 0}
+    ManagerExternalDetails:
+      type: object
+      additionalProperties: false
+      properties:
+        installation: {$ref: '#/components/schemas/ManagerExternalInstallation'}
+        components:
+          type: object
+          additionalProperties: false
+          properties:
+            account: {$ref: '#/components/schemas/ManagerExternalComponent'}
+            users: {$ref: '#/components/schemas/ManagerExternalComponent'}
+            license: {$ref: '#/components/schemas/ManagerExternalComponent'}
+            widgets: {$ref: '#/components/schemas/ManagerExternalComponent'}
+          required: [account, users, license, widgets]
+        license: {$ref: '#/components/schemas/ManagerExternalLicense'}
+        users_active:
+          type: [integer, 'null']
+          minimum: 0
+        users_total:
+          type: [integer, 'null']
+          minimum: 0
+        widgets_active:
+          type: [integer, 'null']
+          minimum: 0
+        attempts:
+          type: array
+          items: {$ref: '#/components/schemas/ManagerExternalAttempt'}
+        history:
+          type: array
+          items: {$ref: '#/components/schemas/ManagerExternalHistory'}
+      required: [installation, components, license, users_active, users_total, widgets_active, attempts, history]
+    ManagerExternalUser:
+      type: object
+      additionalProperties: false
+      properties:
+        id: {$ref: '#/components/schemas/ManagerAmoID'}
+        name: {type: string}
+        is_active: {type: boolean}
+        is_admin: {type: boolean}
+      required: [id, name]
+    ManagerExternalWidget:
+      type: object
+      additionalProperties: false
+      properties:
+        code: {type: string}
+        is_active_in_account: {type: boolean}
+        version: {type: string}
+      required: [code, is_active_in_account]
+    ManagerExternalMonth:
+      type: object
+      additionalProperties: false
+      properties:
+        month: {type: string}
+        new_installations: {type: integer, minimum: 0}
+        existing: {type: integer, minimum: 0}
+      required: [month, new_installations, existing]
+    ManagerExternalMetrics:
+      type: object
+      additionalProperties: false
+      properties:
+        started: {type: integer, minimum: 0}
+        new_installations: {type: integer, minimum: 0}
+        activated_reported: {type: integer, minimum: 0}
+        with_contact: {type: integer, minimum: 0}
+        reviewed: {type: integer, minimum: 0}
+        observed_30d: {type: integer, minimum: 0}
+        active_usage: {type: integer, minimum: 0}
+        usage_days_required: {type: integer, minimum: 0}
+        usage_window_days: {type: integer, minimum: 0}
+        months:
+          type: array
+          items: {$ref: '#/components/schemas/ManagerExternalMonth'}
+      required: [started, new_installations, activated_reported, with_contact, reviewed, observed_30d, active_usage, usage_days_required, usage_window_days,
+        months]
+    ManagerWidgetDirectoryInstallations:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            oneOf:
+            - {$ref: '#/components/schemas/ManagerCoreDirectoryInstallation'}
+            - {$ref: '#/components/schemas/ManagerExternalInstallation'}
+        next_cursor:
+          type: [string, 'null']
+        snapshot_at: {type: string, format: date-time}
+        query_hash: {type: string}
+        summary: {$ref: '#/components/schemas/ManagerInstallationSummary'}
+        queue_counts:
+          description: Counts before applying the review filter, from the same snapshot.
+          allOf:
+          - {$ref: '#/components/schemas/ManagerInstallationSummary'}
+        sources:
+          type: array
+          items: {$ref: '#/components/schemas/SourceStatus'}
+        external_available: {type: boolean}
+        external_count: {type: integer, minimum: 0}
+        attempt_count: {type: integer, minimum: 0}
+      required: [items, next_cursor, snapshot_at, query_hash, summary, sources, external_available, external_count, attempt_count]
+    ManagerCoreDirectoryInstallation:
+      type: object
+      additionalProperties: false
+      properties:
+        source:
+          type: string
+          enum: [core]
+        core: {$ref: '#/components/schemas/ManagerInstallation'}
+      required: [source, core]
+    ManagerWidgetDirectoryAccounts:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            oneOf:
+            - {$ref: '#/components/schemas/ManagerCoreDirectoryAccount'}
+            - {$ref: '#/components/schemas/ManagerExternalInstallation'}
+        next_cursor:
+          type: [string, 'null']
+        snapshot_at: {type: string, format: date-time}
+        query_hash: {type: string}
+        summary: {$ref: '#/components/schemas/ManagerAccountListSummary'}
+        activation_phone: {type: string, pattern: '^\+[1-9][0-9]{7,14}$', description: Телефон подтверждённого контакта исходного эпизода., maxLength: 16}
+        sources:
+          type: array
+          items: {$ref: '#/components/schemas/SourceStatus'}
+        external_available: {type: boolean}
+        external_count: {type: integer, minimum: 0}
+        attempt_count: {type: integer, minimum: 0}
+      required: [items, next_cursor, snapshot_at, query_hash, summary, sources, external_available, external_count, attempt_count]
+    ManagerCoreDirectoryAccount:
+      type: object
+      additionalProperties: false
+      properties:
+        source:
+          type: string
+          enum: [core]
+        core: {$ref: '#/components/schemas/ManagerAccountSummary'}
+        external: {$ref: '#/components/schemas/ManagerExternalInstallation'}
+      required: [source, core]
+    ManagerExternalUsers:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ManagerExternalUser'}
+        total: {type: integer, minimum: 0}
+      required: [items, total]
+    ManagerExternalWidgets:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ManagerExternalWidget'}
+        total: {type: integer, minimum: 0}
+      required: [items, total]
+    ManagerExternalHistoryList:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/ManagerExternalHistory'}
+        total: {type: integer, minimum: 0}
+      required: [items, total]
+    ManagerReview:
+      type: object
+      additionalProperties: false
+      required: [reviewed]
+      properties:
+        reviewed: {type: boolean}
+        reviewed_by: {type: string, format: uuid}
+        reviewed_at: {type: string, format: date-time}
+        reviewed_by_name: {type: string}
     ManagerInstallation:
       type: object
       additionalProperties: false
@@ -8018,11 +8976,30 @@ components:
     EmployeeStatus:
       type: string
       enum: [active, disabled]
+    ExternalWidgetDiagnostics:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [enabled, product_code, rejected, last_received_at, widget_version]
+            properties:
+              enabled: {type: boolean}
+              product_code: {type: string, enum: [sona_a5x]}
+              rejected: {type: integer, minimum: 0}
+              last_received_at: {type: [string, 'null'], format: date-time}
+              widget_version: {type: [string, 'null'], maxLength: 64}
     ManagerMe:
       type: object
       additionalProperties: false
       required: [id, email, name, grants]
       properties:
+        external_widgets: {type: boolean}
         tracks_activity:
           type: boolean
           description: Present and true when the manager session is renewed by foreground activity.
@@ -8042,6 +9019,7 @@ components:
       additionalProperties: false
       required: [id, email, name, role, permissions]
       properties:
+        external_widgets: {type: boolean}
         id:
           type: string
           format: uuid
@@ -9162,6 +10140,11 @@ components:
       headers:
         Retry-After:
           $ref: '#/components/headers/RetryAfter'
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorEnvelope'}
+    ExternalWidgetUnavailable:
+      description: External widget diagnostics unavailable.
       content:
         application/json:
           schema: {$ref: '#/components/schemas/ErrorEnvelope'}

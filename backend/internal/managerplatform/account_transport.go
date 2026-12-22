@@ -24,6 +24,28 @@ func (c *Client) callAccount(ctx context.Context, action accountAction, actor st
 		return nil
 	}
 	switch action {
+	case "listWidgetDirectoryInstallations":
+		return c.wire.ListWidgetDirectoryInstallations(ctx, &wire.ListWidgetDirectoryInstallationsParams{XPlatformActor: actor, XPlatformWidgetLifecycle: new("1")}, editQuery)
+	case "listWidgetDirectoryAccounts":
+		return c.wire.ListWidgetDirectoryAccounts(ctx, &wire.ListWidgetDirectoryAccountsParams{XPlatformActor: actor}, editQuery)
+	case "searchWidgetDirectoryAccounts":
+		return c.wire.SearchWidgetDirectoryAccountsWithBody(ctx, &wire.SearchWidgetDirectoryAccountsParams{XPlatformActor: actor}, media, bytes.NewReader(body), editQuery)
+	case "getExternalInstallation":
+		return c.wire.GetExternalInstallation(ctx, target, &wire.GetExternalInstallationParams{XPlatformActor: actor}, editQuery)
+	case "getExternalAccount":
+		return c.wire.GetExternalAccount(ctx, target, &wire.GetExternalAccountParams{XPlatformActor: actor}, editQuery)
+	case "listAccountExternalInstallations":
+		return c.wire.ListAccountExternalInstallations(ctx, target, &wire.ListAccountExternalInstallationsParams{XPlatformActor: actor}, editQuery)
+	case "reviewExternalInstallation":
+		return c.wire.ReviewExternalInstallationWithBody(ctx, target, &wire.ReviewExternalInstallationParams{XPlatformActor: actor, IdempotencyKey: item.Key, IfMatch: etag}, media, bytes.NewReader(body), editQuery)
+	case "getProductExternalMetrics":
+		return c.wire.GetProductExternalMetrics(ctx, target, &wire.GetProductExternalMetricsParams{XPlatformActor: actor}, editQuery)
+	case "listExternalAccountUsers":
+		return c.wire.ListExternalAccountUsers(ctx, target, &wire.ListExternalAccountUsersParams{XPlatformActor: actor}, editQuery)
+	case "listExternalAccountWidgets":
+		return c.wire.ListExternalAccountWidgets(ctx, target, &wire.ListExternalAccountWidgetsParams{XPlatformActor: actor}, editQuery)
+	case "listExternalAccountHistory":
+		return c.wire.ListExternalAccountHistory(ctx, target, &wire.ListExternalAccountHistoryParams{XPlatformActor: actor}, editQuery)
 	case "listFeed":
 		return c.wire.ListFeed(ctx, &wire.ListFeedParams{XPlatformWidgetLifecycle: new("1"), XPlatformActor: actor}, editQuery)
 	case "listAccountHistory":

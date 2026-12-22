@@ -11,9 +11,19 @@ import { StatusBadge } from '../../components/StatusBadge'
 import page from '../../components/page.module.css'
 import { formatNull, formatTime } from '../../lib/format'
 import styles from './AccountWidgets.module.css'
+import { ExternalWidgetSources } from '../integrations/ExternalWidgetSources'
 
 export function AccountWidgets() {
   const { accountId } = useRouteParams<{ accountId: string }>()
+  return (
+    <>
+      <ConnectionTable accountId={accountId} />
+      <ExternalWidgetSources accountId={accountId} />
+    </>
+  )
+}
+
+function ConnectionTable({ accountId }: { accountId: string }) {
   const account = useQuery({
     queryKey: keys.account(accountId),
     queryFn: () => fetchAccount(accountId),

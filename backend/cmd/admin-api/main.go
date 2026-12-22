@@ -147,6 +147,7 @@ func run() error {
 	collect := configured && os.Getenv("PARTNER_TELEGRAM_COLLECT") == "true"
 	deliver := configured && os.Getenv("PARTNER_TELEGRAM_DELIVER") == "true"
 	public := httpapi.New(httpapi.Dependencies{
+		ExternalWidgets: cfg.ExternalWidgets,
 		Notices:         partnernotify.Journal{Pool: pool, Collect: collect, Deliver: deliver},
 		PartnerOrigin:   cfg.PartnerPublicOrigin,
 		Partners:        directory,
