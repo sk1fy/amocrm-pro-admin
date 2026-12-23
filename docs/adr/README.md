@@ -81,3 +81,5 @@
 - [0065. События Telegram](0065-partner-notices.md).
 - [0066. Доставка Telegram](0066-partner-dispatch.md).
 - [0067. Окружения Telegram](0067-telegram-environments.md).
+
+- [0068. Внешние виджеты в кабинете менеджеров](0068-external-widget-observations.md).

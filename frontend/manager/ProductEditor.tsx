@@ -128,12 +128,14 @@ function EditorSection({
 }
 
 export function ProductEditor({
+  directory,
   product,
   attempt,
   editable,
   formId,
   showTechnical,
 }: {
+  directory?: boolean
   product?: Product
   attempt: ReturnType<typeof useAccountCommand>
   editable: boolean
@@ -147,6 +149,7 @@ export function ProductEditor({
   const [error, setError] = useState('')
   const { draft, state } = attempt.entry
   const fields: Fields = { ...initial, ...draft?.values }
+  const browserSource = directory && fields.code === 'sona_a5x'
   const edit = (name: keyof Fields, value: string) =>
     attempt.edit(name, value, initial, product?.version ?? 0)
 
@@ -160,6 +163,10 @@ export function ProductEditor({
       ]),
     ]
     const links = applyLinks(fields, originalLinks, parts)
+    if (browserSource && (fields.line !== 'FREE' || refs.length || fields.tariff_version)) {
+      setError('Сона относится к категории FREE. Уберите привязку Core и версию тарифа.')
+      return
+    }
     if (
       refs.length > 100 ||
       refs.some((ref) => !isUUID(ref)) ||
@@ -264,7 +271,11 @@ export function ProductEditor({
           <div className={styles.fieldRow}>
             <label>
               Категория
-              <select value={fields.line} onChange={(event) => edit('line', event.target.value)}>
+              <select
+                disabled={browserSource && !!product}
+                value={fields.line}
+                onChange={(event) => edit('line', event.target.value)}
+              >
                 <option>FREE</option>
                 <option>TOP</option>
                 <option>PRO</option>
@@ -382,17 +393,19 @@ export function ProductEditor({
             <p>Нет ссылок.</p>
           )}
         </EditorSection>
-        <EditorSection
-          section="tariffs"
-          description="Стоимость за весь срок в месяцах. Для расчёта за каждого пользователя отметьте «за польз.»."
-        >
-          <ProductTariffs
-            draft={fields.tariff_options}
-            editable={editable}
-            onChange={(value) => edit('tariff_options', value)}
-          />
-        </EditorSection>
-        {showTechnical ? (
+        {!browserSource && (
+          <EditorSection
+            section="tariffs"
+            description="Стоимость за весь срок в месяцах. Для расчёта за каждого пользователя отметьте «за польз.»."
+          >
+            <ProductTariffs
+              draft={fields.tariff_options}
+              editable={editable}
+              onChange={(value) => edit('tariff_options', value)}
+            />
+          </EditorSection>
+        )}
+        {showTechnical && !browserSource ? (
           <details className={styles.details}>
             <summary>Технические данные</summary>
             <label>
@@ -416,7 +429,7 @@ export function ProductEditor({
             )}
           </details>
         ) : null}
-        {showTechnical && editable ? (
+        {showTechnical && editable && !browserSource ? (
           <label className={styles.details}>
             {product ? 'Добавить UUID интеграции Core' : 'Подтверждённые интеграции'}
             <textarea

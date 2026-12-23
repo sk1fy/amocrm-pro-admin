@@ -75,8 +75,122 @@ export type Installation = {
 
 type InstallationSummary = { total: number; reviewed: number; unreviewed: number }
 
+export type ExternalInstallation = {
+  source: 'widget_browser'
+  id: InstallationId
+  external_account_id: string
+  account_id: string | null
+  amo_account_id: AmoAccountId
+  account_domain: string
+  account_name: string | null
+  timezone: string | null
+  product_id: string
+  product_code: 'sona_a5x'
+  product_name: string
+  product_line: 'FREE'
+  status: 'started' | 'installed_reported'
+  trust: 'unverified'
+  link_state: 'unlinked' | 'matched' | 'conflict' | 'verified'
+  started_at: string | null
+  started_observed_at: string | null
+  installed_observed_at: string | null
+  first_installed_observed_at: string | null
+  last_installed_at: string | null
+  last_received_at: string
+  mode: 'new' | 'existing' | null
+  widget_version: string | null
+  contact: Pick<InstallationContact, 'name' | 'phone'> | null
+  review: Installation['review']
+  version: number
+  usage_days: number
+  users_active: number | null
+  tariff_name: string | null
+  trial_end: number | null
+}
+
+export function parseExternalInstallation(value: unknown): ExternalInstallation {
+  const row = record(value)
+  const review = record(row.review)
+  const contact = row.contact === null ? null : record(row.contact)
+  const link = row.link_state
+  if (
+    row.source !== 'widget_browser' ||
+    row.product_code !== 'sona_a5x' ||
+    row.product_line !== 'FREE' ||
+    row.trust !== 'unverified' ||
+    !isInstallationId(row.id) ||
+    !isUUID(row.product_id) ||
+    !isUUID(row.external_account_id) ||
+    !isAmoAccountId(row.amo_account_id) ||
+    (link !== 'unlinked' && link !== 'matched' && link !== 'verified' && link !== 'conflict') ||
+    (row.account_id !== null && (!isUUID(row.account_id) || link !== 'verified')) ||
+    (row.status !== 'started' && row.status !== 'installed_reported') ||
+    (row.mode !== 'new' && row.mode !== 'existing' && row.mode !== null) ||
+    (row.trial_end !== null && integer(row.trial_end, 1) > 253402300799) ||
+    typeof review.reviewed !== 'boolean' ||
+    (review.reviewed_by !== undefined && !isUUID(review.reviewed_by)) ||
+    (row.status === 'started' &&
+      (review.reviewed ||
+        !row.started_at ||
+        row.mode !== null ||
+        row.installed_observed_at !== null)) ||
+    (row.status === 'installed_reported' && (!row.installed_observed_at || row.mode === null))
+  )
+    invalidResponse()
+  const phone = contact?.phone
+  if (contact && (!isActivationPhone(phone) || !/^\+7\d{10}$/.test(phone))) invalidResponse()
+  return {
+    source: row.source,
+    id: row.id,
+    external_account_id: row.external_account_id,
+    account_id: row.account_id,
+    amo_account_id: row.amo_account_id,
+    account_domain: string(row.account_domain),
+    account_name: row.account_name === null ? null : string(row.account_name),
+    timezone: row.timezone === null ? null : string(row.timezone),
+    product_id: row.product_id,
+    product_code: row.product_code,
+    product_name: string(row.product_name),
+    product_line: row.product_line,
+    status: row.status,
+    trust: row.trust,
+    link_state: link,
+    started_at: nullableDate(row.started_at),
+    started_observed_at: nullableDate(row.started_observed_at),
+    installed_observed_at: nullableDate(row.installed_observed_at),
+    first_installed_observed_at: nullableDate(row.first_installed_observed_at),
+    last_installed_at: nullableDate(row.last_installed_at),
+    last_received_at: date(row.last_received_at),
+    mode: row.mode,
+    widget_version: row.widget_version === null ? null : string(row.widget_version),
+    contact: contact ? { name: string(contact.name), phone: string(phone) } : null,
+    review: {
+      reviewed: review.reviewed,
+      reviewed_at: optionalDate(review.reviewed_at),
+      reviewed_by: review.reviewed_by,
+      reviewed_by_name: optionalString(review.reviewed_by_name),
+    },
+    version: integer(row.version, 1),
+    usage_days: integer(row.usage_days, 0),
+    users_active: row.users_active === null ? null : integer(row.users_active, 0),
+    tariff_name: row.tariff_name === null ? null : string(row.tariff_name),
+    trial_end: row.trial_end === null ? null : integer(row.trial_end, 1),
+  }
+}
+
+export function directorySummary(page: Record<string, unknown>) {
+  if (typeof page.external_available !== 'boolean') invalidResponse()
+  return {
+    available: page.external_available,
+    count: integer(page.external_count, 0),
+    attempts: integer(page.attempt_count, 0),
+    queryHash: string(page.query_hash),
+  }
+}
+
 export type InstallationPage = {
-  items: Installation[]
+  items: (Installation | ExternalInstallation)[]
+  directory?: ReturnType<typeof directorySummary>
   next_cursor: string | null
   snapshot_at: string
   summary: InstallationSummary
@@ -85,6 +199,7 @@ export type InstallationPage = {
 }
 
 export type ReviewCommand = Readonly<{
+  external?: boolean
   installationId: InstallationId
   reviewed: boolean
   key: string
@@ -324,9 +439,11 @@ function parseSummary(value: unknown): InstallationSummary {
 export async function listInstallations(
   search: string,
   signal: AbortSignal,
+  directory = false,
 ): Promise<InstallationPage> {
+  const path = directory ? managerApi + '/widget-directory/installations' : installationsPath
   const page = record(
-    await apiFetch<unknown>(search ? installationsPath + '?' + search : installationsPath, {
+    await apiFetch<unknown>(search ? path + '?' + search : path, {
       signal,
     }),
   )
@@ -337,7 +454,12 @@ export async function listInstallations(
   if (source.backend !== 'platform' || source.status !== 'available') invalidResponse()
 
   return {
-    items: page.items.map(parseInstallation),
+    items: page.items.map((item) => {
+      if (!directory) return parseInstallation(item)
+      const row = record(item)
+      return row.source === 'core' ? parseInstallation(row.core) : parseExternalInstallation(row)
+    }),
+    directory: directory ? directorySummary(page) : undefined,
     next_cursor: page.next_cursor === null ? null : string(page.next_cursor),
     snapshot_at: date(page.snapshot_at),
     summary: parseSummary(page.summary),
@@ -354,8 +476,9 @@ export async function submitReview(
   command: ReviewCommand,
   signal: AbortSignal,
 ): Promise<ReviewResult> {
-  const { data, status, retryNotBefore } = await apiFetchResponse<unknown>(
-    installationsPath + '/' + command.installationId + '/review',
+  const path = command.external ? managerApi + '/external-installations' : installationsPath
+  const { data, status, retryNotBefore, etag } = await apiFetchResponse<unknown>(
+    path + '/' + command.installationId + '/review',
     {
       signal,
       method: 'PUT',
@@ -368,7 +491,10 @@ export async function submitReview(
     return { kind: 'pending', operationId: result.id, retryNotBefore }
   }
   if (status !== 200) invalidResponse()
-  const installation = parseInstallation(result)
+  const installation = command.external
+    ? parseExternalInstallation(result)
+    : parseInstallation(result)
+  if (command.external && etag !== '"' + installation.version + '"') invalidResponse()
   if (
     installation.id !== command.installationId ||
     installation.review.reviewed !== command.reviewed

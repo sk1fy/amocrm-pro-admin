@@ -821,3 +821,31 @@ event_key и идентификаторы Telegram остаются в базе.
 циклы обработки, включая проверки до отправки. Возраст считается от
 created_at старейшего pending или sending. Итоги за сутки считаются
 по updated_at. Флаги процесса показывают конфигурацию, а не здоровье бота.
+
+## Внешние виджеты · Сона
+
+При `external_widgets=true` в сессии кабинет менеджеров читает общие
+списки из Platform через Admin. Без этого флага используются прежние
+списки и карточки. Ниже пути относительно `/api/v1/managers`.
+
+| Поле | Источник |
+| --- | --- |
+| Установки, сортировка и вкладки проверки | `GET /widget-directory/installations`, единый снимок, `summary` и `queue_counts` |
+| Клиенты и фильтры портрета | `GET /widget-directory/accounts` и `POST /widget-directory/accounts/search` |
+| Состав выборки | `external_count` включает попытки. Из него вычитают `attempt_count` для числа внешних установок. При `external_available=false` показывается предупреждение |
+| Код продукта, категория, версия и контакт | Строка `widget_browser`, поля `product_code`, `product_line`, `widget_version`, `contact`. Строка `core` сохраняет исходные сведения во вложенном `core` |
+| Даты подключения | `started_at`, `installed_observed_at`, `last_installed_at` и `last_received_at` по времени приёма. Время браузера отдельно в `started_observed_at` и `first_installed_observed_at` |
+| Подробности в очереди | `GET /external-installations/{id}`, последние попытки и события, `components` и `usage_days` в окне FREE |
+| Отметка | `PUT /external-installations/{id}/review`, версия строки, ключ повтора, имя сотрудника из Admin. При неизвестном исходе проверяется квитанция операции |
+| Отдельный профиль | `GET /external-accounts/{id}`, где id взят из `external_account_id`. Название, домен, часовой пояс и версия из `installation` |
+| Профиль в обычной карточке | Только проверенные связи из `GET /accounts/{id}/external-installations`. Данные двух источников показаны отдельно |
+| Тариф и состав | `license`, `users_active`, `users_total`, `widgets_active`, признак полноты и время в `components`. Даты тарифа передаются в секундах Unix |
+| Пользователи и установленные виджеты | `GET /external-accounts/{id}/users` с `filter` и `/widgets?exclude_ours=true`. Только активные сторонние публичные коды. Отдельная пагинация по `page` и `limit` |
+| История | `GET /external-accounts/{id}/history`. События и время приёма без исходных тел сообщений |
+| Статистика Соны | `GET /products/{id}/external-metrics`, график новых установок за 12 месяцев, ранее установленные отдельно. Период отбора задают `from` и `to` |
+
+В техническом кабинете `GET /api/v1/external-widgets` показывает приём,
+код, число отказов, дату и версию последнего сообщения. Вариант
+`GET /api/v1/accounts/{id}/external-widgets` использует ID amoCRM и
+только проверенную связь. Контакт, описание профиля и команды OAuth
+в технической диагностике отсутствуют.

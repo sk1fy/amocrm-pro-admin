@@ -781,6 +781,36 @@ func (e CoreDiagnosticEventSchemaVersion) Valid() bool {
 	}
 }
 
+// Defines values for CoreDirectoryAccountSource.
+const (
+	CoreDirectoryAccountSourceCore CoreDirectoryAccountSource = "core"
+)
+
+// Valid indicates whether the value is a known member of the CoreDirectoryAccountSource enum.
+func (e CoreDirectoryAccountSource) Valid() bool {
+	switch e {
+	case CoreDirectoryAccountSourceCore:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CoreDirectoryInstallationSource.
+const (
+	CoreDirectoryInstallationSourceCore CoreDirectoryInstallationSource = "core"
+)
+
+// Valid indicates whether the value is a known member of the CoreDirectoryInstallationSource enum.
+func (e CoreDirectoryInstallationSource) Valid() bool {
+	switch e {
+	case CoreDirectoryInstallationSourceCore:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CoreLifecycleEventEvidenceSource.
 const (
 	CoreOauth     CoreLifecycleEventEvidenceSource = "core_oauth"
@@ -943,6 +973,180 @@ func (e EventRelatedRefsKind) Valid() bool {
 	case EventRelatedRefsKindInstallation:
 		return true
 	case EventRelatedRefsKindProduct:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalComponentState.
+const (
+	ExternalComponentStateFresh       ExternalComponentState = "fresh"
+	ExternalComponentStatePartial     ExternalComponentState = "partial"
+	ExternalComponentStateStale       ExternalComponentState = "stale"
+	ExternalComponentStateUnavailable ExternalComponentState = "unavailable"
+	ExternalComponentStateUnknown     ExternalComponentState = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ExternalComponentState enum.
+func (e ExternalComponentState) Valid() bool {
+	switch e {
+	case ExternalComponentStateFresh:
+		return true
+	case ExternalComponentStatePartial:
+		return true
+	case ExternalComponentStateStale:
+		return true
+	case ExternalComponentStateUnavailable:
+		return true
+	case ExternalComponentStateUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalHistoryKind.
+const (
+	ExternalHistoryKindAccount              ExternalHistoryKind = "account"
+	ExternalHistoryKindActivationStarted    ExternalHistoryKind = "activation.started"
+	ExternalHistoryKindInstallationObserved ExternalHistoryKind = "installation.observed"
+	ExternalHistoryKindLicense              ExternalHistoryKind = "license"
+	ExternalHistoryKindRecovered            ExternalHistoryKind = "recovered"
+	ExternalHistoryKindReturned             ExternalHistoryKind = "returned"
+	ExternalHistoryKindReviewed             ExternalHistoryKind = "reviewed"
+	ExternalHistoryKindSourceError          ExternalHistoryKind = "source_error"
+	ExternalHistoryKindUsage                ExternalHistoryKind = "usage"
+	ExternalHistoryKindUsers                ExternalHistoryKind = "users"
+	ExternalHistoryKindWidgets              ExternalHistoryKind = "widgets"
+)
+
+// Valid indicates whether the value is a known member of the ExternalHistoryKind enum.
+func (e ExternalHistoryKind) Valid() bool {
+	switch e {
+	case ExternalHistoryKindAccount:
+		return true
+	case ExternalHistoryKindActivationStarted:
+		return true
+	case ExternalHistoryKindInstallationObserved:
+		return true
+	case ExternalHistoryKindLicense:
+		return true
+	case ExternalHistoryKindRecovered:
+		return true
+	case ExternalHistoryKindReturned:
+		return true
+	case ExternalHistoryKindReviewed:
+		return true
+	case ExternalHistoryKindSourceError:
+		return true
+	case ExternalHistoryKindUsage:
+		return true
+	case ExternalHistoryKindUsers:
+		return true
+	case ExternalHistoryKindWidgets:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalInstallationLinkState.
+const (
+	Conflict ExternalInstallationLinkState = "conflict"
+	Matched  ExternalInstallationLinkState = "matched"
+	Unlinked ExternalInstallationLinkState = "unlinked"
+	Verified ExternalInstallationLinkState = "verified"
+)
+
+// Valid indicates whether the value is a known member of the ExternalInstallationLinkState enum.
+func (e ExternalInstallationLinkState) Valid() bool {
+	switch e {
+	case Conflict:
+		return true
+	case Matched:
+		return true
+	case Unlinked:
+		return true
+	case Verified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalInstallationProductCode.
+const (
+	SonaA5x ExternalInstallationProductCode = "sona_a5x"
+)
+
+// Valid indicates whether the value is a known member of the ExternalInstallationProductCode enum.
+func (e ExternalInstallationProductCode) Valid() bool {
+	switch e {
+	case SonaA5x:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalInstallationProductLine.
+const (
+	ExternalInstallationProductLineFREE ExternalInstallationProductLine = "FREE"
+)
+
+// Valid indicates whether the value is a known member of the ExternalInstallationProductLine enum.
+func (e ExternalInstallationProductLine) Valid() bool {
+	switch e {
+	case ExternalInstallationProductLineFREE:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalInstallationSource.
+const (
+	WidgetBrowser ExternalInstallationSource = "widget_browser"
+)
+
+// Valid indicates whether the value is a known member of the ExternalInstallationSource enum.
+func (e ExternalInstallationSource) Valid() bool {
+	switch e {
+	case WidgetBrowser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalInstallationStatus.
+const (
+	InstalledReported ExternalInstallationStatus = "installed_reported"
+	Started           ExternalInstallationStatus = "started"
+)
+
+// Valid indicates whether the value is a known member of the ExternalInstallationStatus enum.
+func (e ExternalInstallationStatus) Valid() bool {
+	switch e {
+	case InstalledReported:
+		return true
+	case Started:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExternalInstallationTrust.
+const (
+	Unverified ExternalInstallationTrust = "unverified"
+)
+
+// Valid indicates whether the value is a known member of the ExternalInstallationTrust enum.
+func (e ExternalInstallationTrust) Valid() bool {
+	switch e {
+	case Unverified:
 		return true
 	default:
 		return false
@@ -1803,13 +2007,85 @@ func (e ProofClaimsAud) Valid() bool {
 
 // Defines values for ProofClaimsIss.
 const (
-	Core ProofClaimsIss = "core"
+	ProofClaimsIssCore ProofClaimsIss = "core"
 )
 
 // Valid indicates whether the value is a known member of the ProofClaimsIss enum.
 func (e ProofClaimsIss) Valid() bool {
 	switch e {
-	case Core:
+	case ProofClaimsIssCore:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SonaEventConsentVersion.
+const (
+	SonaRakursV2 SonaEventConsentVersion = "sona-rakurs-v2"
+)
+
+// Valid indicates whether the value is a known member of the SonaEventConsentVersion enum.
+func (e SonaEventConsentVersion) Valid() bool {
+	switch e {
+	case SonaRakursV2:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SonaEventType.
+const (
+	SonaEventTypeAccount              SonaEventType = "account"
+	SonaEventTypeActivationStarted    SonaEventType = "activation.started"
+	SonaEventTypeInstallationObserved SonaEventType = "installation.observed"
+	SonaEventTypeLicense              SonaEventType = "license"
+	SonaEventTypeSourceError          SonaEventType = "source_error"
+	SonaEventTypeUsage                SonaEventType = "usage"
+	SonaEventTypeUsers                SonaEventType = "users"
+	SonaEventTypeWidgets              SonaEventType = "widgets"
+)
+
+// Valid indicates whether the value is a known member of the SonaEventType enum.
+func (e SonaEventType) Valid() bool {
+	switch e {
+	case SonaEventTypeAccount:
+		return true
+	case SonaEventTypeActivationStarted:
+		return true
+	case SonaEventTypeInstallationObserved:
+		return true
+	case SonaEventTypeLicense:
+		return true
+	case SonaEventTypeSourceError:
+		return true
+	case SonaEventTypeUsage:
+		return true
+	case SonaEventTypeUsers:
+		return true
+	case SonaEventTypeWidgets:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SonaReceiptResult.
+const (
+	SonaReceiptResultAccepted  SonaReceiptResult = "accepted"
+	SonaReceiptResultDuplicate SonaReceiptResult = "duplicate"
+	SonaReceiptResultStale     SonaReceiptResult = "stale"
+)
+
+// Valid indicates whether the value is a known member of the SonaReceiptResult enum.
+func (e SonaReceiptResult) Valid() bool {
+	switch e {
+	case SonaReceiptResultAccepted:
+		return true
+	case SonaReceiptResultDuplicate:
+		return true
+	case SonaReceiptResultStale:
 		return true
 	default:
 		return false
@@ -2248,6 +2524,30 @@ func (e ListAccountWidgetsParamsState) Valid() bool {
 	}
 }
 
+// Defines values for ListExternalAccountUsersParamsFilter.
+const (
+	ListExternalAccountUsersParamsFilterActive   ListExternalAccountUsersParamsFilter = "active"
+	ListExternalAccountUsersParamsFilterAdmins   ListExternalAccountUsersParamsFilter = "admins"
+	ListExternalAccountUsersParamsFilterAll      ListExternalAccountUsersParamsFilter = "all"
+	ListExternalAccountUsersParamsFilterInactive ListExternalAccountUsersParamsFilter = "inactive"
+)
+
+// Valid indicates whether the value is a known member of the ListExternalAccountUsersParamsFilter enum.
+func (e ListExternalAccountUsersParamsFilter) Valid() bool {
+	switch e {
+	case ListExternalAccountUsersParamsFilterActive:
+		return true
+	case ListExternalAccountUsersParamsFilterAdmins:
+		return true
+	case ListExternalAccountUsersParamsFilterAll:
+		return true
+	case ListExternalAccountUsersParamsFilterInactive:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListFeedParamsKind.
 const (
 	ListFeedParamsKindAccessRenewed            ListFeedParamsKind = "access_renewed"
@@ -2451,22 +2751,22 @@ func (e ListInstallationsParamsAccessState) Valid() bool {
 
 // Defines values for ListInstallationsParamsSort.
 const (
-	InstalledAt          ListInstallationsParamsSort = "installed_at"
-	LastConnectedAt      ListInstallationsParamsSort = "last_connected_at"
-	MinusInstalledAt     ListInstallationsParamsSort = "-installed_at"
-	MinusLastConnectedAt ListInstallationsParamsSort = "-last_connected_at"
+	ListInstallationsParamsSortInstalledAt          ListInstallationsParamsSort = "installed_at"
+	ListInstallationsParamsSortLastConnectedAt      ListInstallationsParamsSort = "last_connected_at"
+	ListInstallationsParamsSortMinusInstalledAt     ListInstallationsParamsSort = "-installed_at"
+	ListInstallationsParamsSortMinusLastConnectedAt ListInstallationsParamsSort = "-last_connected_at"
 )
 
 // Valid indicates whether the value is a known member of the ListInstallationsParamsSort enum.
 func (e ListInstallationsParamsSort) Valid() bool {
 	switch e {
-	case InstalledAt:
+	case ListInstallationsParamsSortInstalledAt:
 		return true
-	case LastConnectedAt:
+	case ListInstallationsParamsSortLastConnectedAt:
 		return true
-	case MinusInstalledAt:
+	case ListInstallationsParamsSortMinusInstalledAt:
 		return true
-	case MinusLastConnectedAt:
+	case ListInstallationsParamsSortMinusLastConnectedAt:
 		return true
 	default:
 		return false
@@ -2623,6 +2923,354 @@ func (e UpdateProductJSONBodyLine) Valid() bool {
 	case UpdateProductJSONBodyLinePRO:
 		return true
 	case UpdateProductJSONBodyLineTOP:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWidgetDirectoryAccountsParamsDataGroup.
+const (
+	ListWidgetDirectoryAccountsParamsDataGroupBlocked   ListWidgetDirectoryAccountsParamsDataGroup = "blocked"
+	ListWidgetDirectoryAccountsParamsDataGroupExpired   ListWidgetDirectoryAccountsParamsDataGroup = "expired"
+	ListWidgetDirectoryAccountsParamsDataGroupNoData    ListWidgetDirectoryAccountsParamsDataGroup = "no_data"
+	ListWidgetDirectoryAccountsParamsDataGroupReceiving ListWidgetDirectoryAccountsParamsDataGroup = "receiving"
+	ListWidgetDirectoryAccountsParamsDataGroupTrial     ListWidgetDirectoryAccountsParamsDataGroup = "trial"
+)
+
+// Valid indicates whether the value is a known member of the ListWidgetDirectoryAccountsParamsDataGroup enum.
+func (e ListWidgetDirectoryAccountsParamsDataGroup) Valid() bool {
+	switch e {
+	case ListWidgetDirectoryAccountsParamsDataGroupBlocked:
+		return true
+	case ListWidgetDirectoryAccountsParamsDataGroupExpired:
+		return true
+	case ListWidgetDirectoryAccountsParamsDataGroupNoData:
+		return true
+	case ListWidgetDirectoryAccountsParamsDataGroupReceiving:
+		return true
+	case ListWidgetDirectoryAccountsParamsDataGroupTrial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWidgetDirectoryAccountsParamsTariff.
+const (
+	ListWidgetDirectoryAccountsParamsTariffFREE  ListWidgetDirectoryAccountsParamsTariff = "FREE"
+	ListWidgetDirectoryAccountsParamsTariffPRO   ListWidgetDirectoryAccountsParamsTariff = "PRO"
+	ListWidgetDirectoryAccountsParamsTariffTOP   ListWidgetDirectoryAccountsParamsTariff = "TOP"
+	ListWidgetDirectoryAccountsParamsTariffTrial ListWidgetDirectoryAccountsParamsTariff = "trial"
+)
+
+// Valid indicates whether the value is a known member of the ListWidgetDirectoryAccountsParamsTariff enum.
+func (e ListWidgetDirectoryAccountsParamsTariff) Valid() bool {
+	switch e {
+	case ListWidgetDirectoryAccountsParamsTariffFREE:
+		return true
+	case ListWidgetDirectoryAccountsParamsTariffPRO:
+		return true
+	case ListWidgetDirectoryAccountsParamsTariffTOP:
+		return true
+	case ListWidgetDirectoryAccountsParamsTariffTrial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWidgetDirectoryAccountsParamsRenewalChannel.
+const (
+	ListWidgetDirectoryAccountsParamsRenewalChannelDirect  ListWidgetDirectoryAccountsParamsRenewalChannel = "direct"
+	ListWidgetDirectoryAccountsParamsRenewalChannelPartner ListWidgetDirectoryAccountsParamsRenewalChannel = "partner"
+)
+
+// Valid indicates whether the value is a known member of the ListWidgetDirectoryAccountsParamsRenewalChannel enum.
+func (e ListWidgetDirectoryAccountsParamsRenewalChannel) Valid() bool {
+	switch e {
+	case ListWidgetDirectoryAccountsParamsRenewalChannelDirect:
+		return true
+	case ListWidgetDirectoryAccountsParamsRenewalChannelPartner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWidgetDirectoryAccountsParamsSort.
+const (
+	ListWidgetDirectoryAccountsParamsSortAmoAccountId      ListWidgetDirectoryAccountsParamsSort = "amo_account_id"
+	ListWidgetDirectoryAccountsParamsSortCurrentDomain     ListWidgetDirectoryAccountsParamsSort = "current_domain"
+	ListWidgetDirectoryAccountsParamsSortDisplayName       ListWidgetDirectoryAccountsParamsSort = "display_name"
+	ListWidgetDirectoryAccountsParamsSortLicenseUntil      ListWidgetDirectoryAccountsParamsSort = "license_until"
+	ListWidgetDirectoryAccountsParamsSortMinusLicenseUntil ListWidgetDirectoryAccountsParamsSort = "-license_until"
+)
+
+// Valid indicates whether the value is a known member of the ListWidgetDirectoryAccountsParamsSort enum.
+func (e ListWidgetDirectoryAccountsParamsSort) Valid() bool {
+	switch e {
+	case ListWidgetDirectoryAccountsParamsSortAmoAccountId:
+		return true
+	case ListWidgetDirectoryAccountsParamsSortCurrentDomain:
+		return true
+	case ListWidgetDirectoryAccountsParamsSortDisplayName:
+		return true
+	case ListWidgetDirectoryAccountsParamsSortLicenseUntil:
+		return true
+	case ListWidgetDirectoryAccountsParamsSortMinusLicenseUntil:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchWidgetDirectoryAccountsParamsDataGroup.
+const (
+	SearchWidgetDirectoryAccountsParamsDataGroupBlocked   SearchWidgetDirectoryAccountsParamsDataGroup = "blocked"
+	SearchWidgetDirectoryAccountsParamsDataGroupExpired   SearchWidgetDirectoryAccountsParamsDataGroup = "expired"
+	SearchWidgetDirectoryAccountsParamsDataGroupNoData    SearchWidgetDirectoryAccountsParamsDataGroup = "no_data"
+	SearchWidgetDirectoryAccountsParamsDataGroupReceiving SearchWidgetDirectoryAccountsParamsDataGroup = "receiving"
+	SearchWidgetDirectoryAccountsParamsDataGroupTrial     SearchWidgetDirectoryAccountsParamsDataGroup = "trial"
+)
+
+// Valid indicates whether the value is a known member of the SearchWidgetDirectoryAccountsParamsDataGroup enum.
+func (e SearchWidgetDirectoryAccountsParamsDataGroup) Valid() bool {
+	switch e {
+	case SearchWidgetDirectoryAccountsParamsDataGroupBlocked:
+		return true
+	case SearchWidgetDirectoryAccountsParamsDataGroupExpired:
+		return true
+	case SearchWidgetDirectoryAccountsParamsDataGroupNoData:
+		return true
+	case SearchWidgetDirectoryAccountsParamsDataGroupReceiving:
+		return true
+	case SearchWidgetDirectoryAccountsParamsDataGroupTrial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchWidgetDirectoryAccountsParamsTariff.
+const (
+	SearchWidgetDirectoryAccountsParamsTariffFREE  SearchWidgetDirectoryAccountsParamsTariff = "FREE"
+	SearchWidgetDirectoryAccountsParamsTariffPRO   SearchWidgetDirectoryAccountsParamsTariff = "PRO"
+	SearchWidgetDirectoryAccountsParamsTariffTOP   SearchWidgetDirectoryAccountsParamsTariff = "TOP"
+	SearchWidgetDirectoryAccountsParamsTariffTrial SearchWidgetDirectoryAccountsParamsTariff = "trial"
+)
+
+// Valid indicates whether the value is a known member of the SearchWidgetDirectoryAccountsParamsTariff enum.
+func (e SearchWidgetDirectoryAccountsParamsTariff) Valid() bool {
+	switch e {
+	case SearchWidgetDirectoryAccountsParamsTariffFREE:
+		return true
+	case SearchWidgetDirectoryAccountsParamsTariffPRO:
+		return true
+	case SearchWidgetDirectoryAccountsParamsTariffTOP:
+		return true
+	case SearchWidgetDirectoryAccountsParamsTariffTrial:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchWidgetDirectoryAccountsParamsRenewalChannel.
+const (
+	SearchWidgetDirectoryAccountsParamsRenewalChannelDirect  SearchWidgetDirectoryAccountsParamsRenewalChannel = "direct"
+	SearchWidgetDirectoryAccountsParamsRenewalChannelPartner SearchWidgetDirectoryAccountsParamsRenewalChannel = "partner"
+)
+
+// Valid indicates whether the value is a known member of the SearchWidgetDirectoryAccountsParamsRenewalChannel enum.
+func (e SearchWidgetDirectoryAccountsParamsRenewalChannel) Valid() bool {
+	switch e {
+	case SearchWidgetDirectoryAccountsParamsRenewalChannelDirect:
+		return true
+	case SearchWidgetDirectoryAccountsParamsRenewalChannelPartner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SearchWidgetDirectoryAccountsParamsSort.
+const (
+	SearchWidgetDirectoryAccountsParamsSortAmoAccountId      SearchWidgetDirectoryAccountsParamsSort = "amo_account_id"
+	SearchWidgetDirectoryAccountsParamsSortCurrentDomain     SearchWidgetDirectoryAccountsParamsSort = "current_domain"
+	SearchWidgetDirectoryAccountsParamsSortDisplayName       SearchWidgetDirectoryAccountsParamsSort = "display_name"
+	SearchWidgetDirectoryAccountsParamsSortLicenseUntil      SearchWidgetDirectoryAccountsParamsSort = "license_until"
+	SearchWidgetDirectoryAccountsParamsSortMinusLicenseUntil SearchWidgetDirectoryAccountsParamsSort = "-license_until"
+)
+
+// Valid indicates whether the value is a known member of the SearchWidgetDirectoryAccountsParamsSort enum.
+func (e SearchWidgetDirectoryAccountsParamsSort) Valid() bool {
+	switch e {
+	case SearchWidgetDirectoryAccountsParamsSortAmoAccountId:
+		return true
+	case SearchWidgetDirectoryAccountsParamsSortCurrentDomain:
+		return true
+	case SearchWidgetDirectoryAccountsParamsSortDisplayName:
+		return true
+	case SearchWidgetDirectoryAccountsParamsSortLicenseUntil:
+		return true
+	case SearchWidgetDirectoryAccountsParamsSortMinusLicenseUntil:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWidgetDirectoryInstallationsParamsReview.
+const (
+	ListWidgetDirectoryInstallationsParamsReviewAll        ListWidgetDirectoryInstallationsParamsReview = "all"
+	ListWidgetDirectoryInstallationsParamsReviewReviewed   ListWidgetDirectoryInstallationsParamsReview = "reviewed"
+	ListWidgetDirectoryInstallationsParamsReviewUnreviewed ListWidgetDirectoryInstallationsParamsReview = "unreviewed"
+)
+
+// Valid indicates whether the value is a known member of the ListWidgetDirectoryInstallationsParamsReview enum.
+func (e ListWidgetDirectoryInstallationsParamsReview) Valid() bool {
+	switch e {
+	case ListWidgetDirectoryInstallationsParamsReviewAll:
+		return true
+	case ListWidgetDirectoryInstallationsParamsReviewReviewed:
+		return true
+	case ListWidgetDirectoryInstallationsParamsReviewUnreviewed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWidgetDirectoryInstallationsParamsKind.
+const (
+	ListWidgetDirectoryInstallationsParamsKindInstall   ListWidgetDirectoryInstallationsParamsKind = "install"
+	ListWidgetDirectoryInstallationsParamsKindReinstall ListWidgetDirectoryInstallationsParamsKind = "reinstall"
+)
+
+// Valid indicates whether the value is a known member of the ListWidgetDirectoryInstallationsParamsKind enum.
+func (e ListWidgetDirectoryInstallationsParamsKind) Valid() bool {
+	switch e {
+	case ListWidgetDirectoryInstallationsParamsKindInstall:
+		return true
+	case ListWidgetDirectoryInstallationsParamsKindReinstall:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWidgetDirectoryInstallationsParamsState.
+const (
+	ListWidgetDirectoryInstallationsParamsStateAll            ListWidgetDirectoryInstallationsParamsState = "all"
+	ListWidgetDirectoryInstallationsParamsStateCurrent        ListWidgetDirectoryInstallationsParamsState = "current"
+	ListWidgetDirectoryInstallationsParamsStateInstalled      ListWidgetDirectoryInstallationsParamsState = "installed"
+	ListWidgetDirectoryInstallationsParamsStateReauthRequired ListWidgetDirectoryInstallationsParamsState = "reauth_required"
+	ListWidgetDirectoryInstallationsParamsStateReinstalled    ListWidgetDirectoryInstallationsParamsState = "reinstalled"
+	ListWidgetDirectoryInstallationsParamsStateRemoved        ListWidgetDirectoryInstallationsParamsState = "removed"
+)
+
+// Valid indicates whether the value is a known member of the ListWidgetDirectoryInstallationsParamsState enum.
+func (e ListWidgetDirectoryInstallationsParamsState) Valid() bool {
+	switch e {
+	case ListWidgetDirectoryInstallationsParamsStateAll:
+		return true
+	case ListWidgetDirectoryInstallationsParamsStateCurrent:
+		return true
+	case ListWidgetDirectoryInstallationsParamsStateInstalled:
+		return true
+	case ListWidgetDirectoryInstallationsParamsStateReauthRequired:
+		return true
+	case ListWidgetDirectoryInstallationsParamsStateReinstalled:
+		return true
+	case ListWidgetDirectoryInstallationsParamsStateRemoved:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWidgetDirectoryInstallationsParamsAuthorization.
+const (
+	ListWidgetDirectoryInstallationsParamsAuthorizationAuthorized     ListWidgetDirectoryInstallationsParamsAuthorization = "authorized"
+	ListWidgetDirectoryInstallationsParamsAuthorizationDisabled       ListWidgetDirectoryInstallationsParamsAuthorization = "disabled"
+	ListWidgetDirectoryInstallationsParamsAuthorizationReauthRequired ListWidgetDirectoryInstallationsParamsAuthorization = "reauth_required"
+	ListWidgetDirectoryInstallationsParamsAuthorizationUnknown        ListWidgetDirectoryInstallationsParamsAuthorization = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ListWidgetDirectoryInstallationsParamsAuthorization enum.
+func (e ListWidgetDirectoryInstallationsParamsAuthorization) Valid() bool {
+	switch e {
+	case ListWidgetDirectoryInstallationsParamsAuthorizationAuthorized:
+		return true
+	case ListWidgetDirectoryInstallationsParamsAuthorizationDisabled:
+		return true
+	case ListWidgetDirectoryInstallationsParamsAuthorizationReauthRequired:
+		return true
+	case ListWidgetDirectoryInstallationsParamsAuthorizationUnknown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWidgetDirectoryInstallationsParamsLine.
+const (
+	ListWidgetDirectoryInstallationsParamsLineFREE ListWidgetDirectoryInstallationsParamsLine = "FREE"
+	ListWidgetDirectoryInstallationsParamsLinePRO  ListWidgetDirectoryInstallationsParamsLine = "PRO"
+	ListWidgetDirectoryInstallationsParamsLineTOP  ListWidgetDirectoryInstallationsParamsLine = "TOP"
+)
+
+// Valid indicates whether the value is a known member of the ListWidgetDirectoryInstallationsParamsLine enum.
+func (e ListWidgetDirectoryInstallationsParamsLine) Valid() bool {
+	switch e {
+	case ListWidgetDirectoryInstallationsParamsLineFREE:
+		return true
+	case ListWidgetDirectoryInstallationsParamsLinePRO:
+		return true
+	case ListWidgetDirectoryInstallationsParamsLineTOP:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWidgetDirectoryInstallationsParamsAccessState.
+const (
+	ListWidgetDirectoryInstallationsParamsAccessStateActive   ListWidgetDirectoryInstallationsParamsAccessState = "active"
+	ListWidgetDirectoryInstallationsParamsAccessStateInactive ListWidgetDirectoryInstallationsParamsAccessState = "inactive"
+)
+
+// Valid indicates whether the value is a known member of the ListWidgetDirectoryInstallationsParamsAccessState enum.
+func (e ListWidgetDirectoryInstallationsParamsAccessState) Valid() bool {
+	switch e {
+	case ListWidgetDirectoryInstallationsParamsAccessStateActive:
+		return true
+	case ListWidgetDirectoryInstallationsParamsAccessStateInactive:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListWidgetDirectoryInstallationsParamsSort.
+const (
+	ListWidgetDirectoryInstallationsParamsSortInstalledAt          ListWidgetDirectoryInstallationsParamsSort = "installed_at"
+	ListWidgetDirectoryInstallationsParamsSortLastConnectedAt      ListWidgetDirectoryInstallationsParamsSort = "last_connected_at"
+	ListWidgetDirectoryInstallationsParamsSortMinusInstalledAt     ListWidgetDirectoryInstallationsParamsSort = "-installed_at"
+	ListWidgetDirectoryInstallationsParamsSortMinusLastConnectedAt ListWidgetDirectoryInstallationsParamsSort = "-last_connected_at"
+)
+
+// Valid indicates whether the value is a known member of the ListWidgetDirectoryInstallationsParamsSort enum.
+func (e ListWidgetDirectoryInstallationsParamsSort) Valid() bool {
+	switch e {
+	case ListWidgetDirectoryInstallationsParamsSortInstalledAt:
+		return true
+	case ListWidgetDirectoryInstallationsParamsSortLastConnectedAt:
+		return true
+	case ListWidgetDirectoryInstallationsParamsSortMinusInstalledAt:
+		return true
+	case ListWidgetDirectoryInstallationsParamsSortMinusLastConnectedAt:
 		return true
 	default:
 		return false
@@ -3164,6 +3812,25 @@ type CoreDiagnosticEventKind string
 // CoreDiagnosticEventSchemaVersion defines model for CoreDiagnosticEvent.SchemaVersion.
 type CoreDiagnosticEventSchemaVersion int
 
+// CoreDirectoryAccount defines model for CoreDirectoryAccount.
+type CoreDirectoryAccount struct {
+	Core     AccountSummary             `json:"core"`
+	External *ExternalInstallation      `json:"external,omitempty"`
+	Source   CoreDirectoryAccountSource `json:"source"`
+}
+
+// CoreDirectoryAccountSource defines model for CoreDirectoryAccount.Source.
+type CoreDirectoryAccountSource string
+
+// CoreDirectoryInstallation defines model for CoreDirectoryInstallation.
+type CoreDirectoryInstallation struct {
+	Core   Installation                    `json:"core"`
+	Source CoreDirectoryInstallationSource `json:"source"`
+}
+
+// CoreDirectoryInstallationSource defines model for CoreDirectoryInstallation.Source.
+type CoreDirectoryInstallationSource string
+
 // CoreLifecycleEvent defines model for CoreLifecycleEvent.
 type CoreLifecycleEvent struct {
 	// AccountDomain Verified canonical hostname for installed, reinstalled and reauthorized events. Older messages may omit it.
@@ -3263,6 +3930,183 @@ type EventList struct {
 	QueryHash  string                    `json:"query_hash"`
 	SnapshotAt time.Time                 `json:"snapshot_at"`
 	Total      *int                      `json:"total,omitempty"`
+}
+
+// ExternalAttempt defines model for ExternalAttempt.
+type ExternalAttempt struct {
+	InstalledAt nullable.Nullable[time.Time] `json:"installed_at"`
+	Mode        nullable.Nullable[string]    `json:"mode"`
+	StartedAt   nullable.Nullable[time.Time] `json:"started_at"`
+}
+
+// ExternalComponent defines model for ExternalComponent.
+type ExternalComponent struct {
+	Complete   nullable.Nullable[bool]      `json:"complete"`
+	ErrorCode  nullable.Nullable[string]    `json:"error_code"`
+	ObservedAt nullable.Nullable[time.Time] `json:"observed_at"`
+	PartialAt  nullable.Nullable[time.Time] `json:"partial_at"`
+	ReceivedAt nullable.Nullable[time.Time] `json:"received_at"`
+	State      ExternalComponentState       `json:"state"`
+}
+
+// ExternalComponentState defines model for ExternalComponent.State.
+type ExternalComponentState string
+
+// ExternalDetails defines model for ExternalDetails.
+type ExternalDetails struct {
+	Attempts   []ExternalAttempt `json:"attempts"`
+	Components struct {
+		Account ExternalComponent `json:"account"`
+		License ExternalComponent `json:"license"`
+		Users   ExternalComponent `json:"users"`
+		Widgets ExternalComponent `json:"widgets"`
+	} `json:"components"`
+	History       []ExternalHistory      `json:"history"`
+	Installation  ExternalInstallation   `json:"installation"`
+	License       ExternalLicense        `json:"license"`
+	UsersActive   nullable.Nullable[int] `json:"users_active"`
+	UsersTotal    nullable.Nullable[int] `json:"users_total"`
+	WidgetsActive nullable.Nullable[int] `json:"widgets_active"`
+}
+
+// ExternalHistory defines model for ExternalHistory.
+type ExternalHistory struct {
+	ActorId    nullable.Nullable[openapi_types.UUID] `json:"actor_id"`
+	Component  nullable.Nullable[string]             `json:"component"`
+	Kind       ExternalHistoryKind                   `json:"kind"`
+	ObservedAt nullable.Nullable[time.Time]          `json:"observed_at"`
+	ReceivedAt time.Time                             `json:"received_at"`
+}
+
+// ExternalHistoryKind defines model for ExternalHistory.Kind.
+type ExternalHistoryKind string
+
+// ExternalHistoryList defines model for ExternalHistoryList.
+type ExternalHistoryList struct {
+	Items []ExternalHistory `json:"items"`
+	Total int               `json:"total"`
+}
+
+// ExternalInstallation defines model for ExternalInstallation.
+type ExternalInstallation struct {
+	AccountDomain string                                `json:"account_domain"`
+	AccountId     nullable.Nullable[openapi_types.UUID] `json:"account_id"`
+	AccountName   nullable.Nullable[string]             `json:"account_name"`
+	AmoAccountId  AmoID                                 `json:"amo_account_id"`
+	Contact       nullable.Nullable[struct {
+		Name  string `json:"name"`
+		Phone string `json:"phone"`
+	}] `json:"contact"`
+	ExternalAccountId        openapi_types.UUID              `json:"external_account_id"`
+	FirstInstalledObservedAt nullable.Nullable[time.Time]    `json:"first_installed_observed_at"`
+	Id                       openapi_types.UUID              `json:"id"`
+	InstalledObservedAt      nullable.Nullable[time.Time]    `json:"installed_observed_at"`
+	LastInstalledAt          nullable.Nullable[time.Time]    `json:"last_installed_at"`
+	LastReceivedAt           time.Time                       `json:"last_received_at"`
+	LinkState                ExternalInstallationLinkState   `json:"link_state"`
+	Mode                     nullable.Nullable[string]       `json:"mode"`
+	ProductCode              ExternalInstallationProductCode `json:"product_code"`
+	ProductId                openapi_types.UUID              `json:"product_id"`
+	ProductLine              ExternalInstallationProductLine `json:"product_line"`
+	ProductName              string                          `json:"product_name"`
+	Review                   Review                          `json:"review"`
+	Source                   ExternalInstallationSource      `json:"source"`
+	StartedAt                nullable.Nullable[time.Time]    `json:"started_at"`
+	StartedObservedAt        nullable.Nullable[time.Time]    `json:"started_observed_at"`
+	Status                   ExternalInstallationStatus      `json:"status"`
+	TariffName               nullable.Nullable[string]       `json:"tariff_name"`
+	Timezone                 nullable.Nullable[string]       `json:"timezone"`
+	TrialEnd                 nullable.Nullable[int]          `json:"trial_end"`
+	Trust                    ExternalInstallationTrust       `json:"trust"`
+	UsageDays                int                             `json:"usage_days"`
+	UsersActive              nullable.Nullable[int]          `json:"users_active"`
+	Version                  int                             `json:"version"`
+	WidgetVersion            nullable.Nullable[string]       `json:"widget_version"`
+}
+
+// ExternalInstallationLinkState defines model for ExternalInstallation.LinkState.
+type ExternalInstallationLinkState string
+
+// ExternalInstallationProductCode defines model for ExternalInstallation.ProductCode.
+type ExternalInstallationProductCode string
+
+// ExternalInstallationProductLine defines model for ExternalInstallation.ProductLine.
+type ExternalInstallationProductLine string
+
+// ExternalInstallationSource defines model for ExternalInstallation.Source.
+type ExternalInstallationSource string
+
+// ExternalInstallationStatus defines model for ExternalInstallation.Status.
+type ExternalInstallationStatus string
+
+// ExternalInstallationTrust defines model for ExternalInstallation.Trust.
+type ExternalInstallationTrust string
+
+// ExternalInstallations defines model for ExternalInstallations.
+type ExternalInstallations struct {
+	Items []ExternalInstallation `json:"items"`
+}
+
+// ExternalLicense defines model for ExternalLicense.
+type ExternalLicense struct {
+	PaidTill   *int    `json:"paid_till,omitempty"`
+	PayType    *string `json:"pay_type,omitempty"`
+	TariffName *string `json:"tariffName,omitempty"`
+	TariffId   *int    `json:"tariff_id,omitempty"`
+	TrialEnd   *int    `json:"trial_end,omitempty"`
+}
+
+// ExternalMetrics defines model for ExternalMetrics.
+type ExternalMetrics struct {
+	ActivatedReported int             `json:"activated_reported"`
+	ActiveUsage       int             `json:"active_usage"`
+	Months            []ExternalMonth `json:"months"`
+	NewInstallations  int             `json:"new_installations"`
+	Observed30d       int             `json:"observed_30d"`
+	Reviewed          int             `json:"reviewed"`
+	Started           int             `json:"started"`
+	UsageDaysRequired int             `json:"usage_days_required"`
+	UsageWindowDays   int             `json:"usage_window_days"`
+	WithContact       int             `json:"with_contact"`
+}
+
+// ExternalMonth defines model for ExternalMonth.
+type ExternalMonth struct {
+	Existing         int    `json:"existing"`
+	Month            string `json:"month"`
+	NewInstallations int    `json:"new_installations"`
+}
+
+// ExternalReviewInput defines model for ExternalReviewInput.
+type ExternalReviewInput struct {
+	Reviewed bool `json:"reviewed"`
+}
+
+// ExternalUser defines model for ExternalUser.
+type ExternalUser struct {
+	Id       AmoID  `json:"id"`
+	IsActive *bool  `json:"is_active,omitempty"`
+	IsAdmin  *bool  `json:"is_admin,omitempty"`
+	Name     string `json:"name"`
+}
+
+// ExternalUsers defines model for ExternalUsers.
+type ExternalUsers struct {
+	Items []ExternalUser `json:"items"`
+	Total int            `json:"total"`
+}
+
+// ExternalWidget defines model for ExternalWidget.
+type ExternalWidget struct {
+	Code              string  `json:"code"`
+	IsActiveInAccount bool    `json:"is_active_in_account"`
+	Version           *string `json:"version,omitempty"`
+}
+
+// ExternalWidgets defines model for ExternalWidgets.
+type ExternalWidgets struct {
+	Items []ExternalWidget `json:"items"`
+	Total int              `json:"total"`
 }
 
 // FreeWidgetCycle defines model for FreeWidgetCycle.
@@ -4028,6 +4872,49 @@ type SetProductCompanyWorkflow struct {
 	SourceAccountId      AmoID              `json:"source_account_id"`
 }
 
+// SonaError defines model for SonaError.
+type SonaError struct {
+	Error struct {
+		Code string `json:"code"`
+	} `json:"error"`
+}
+
+// SonaEvent defines model for SonaEvent.
+type SonaEvent struct {
+	AmoAccountId   AmoID                   `json:"amo_account_id"`
+	AmoUserId      AmoID                   `json:"amo_user_id"`
+	AttemptId      openapi_types.UUID      `json:"attempt_id"`
+	ConsentVersion SonaEventConsentVersion `json:"consent_version"`
+
+	// Data Строгая проверка варианта data по type как в публичном контракте /api/v1/external-widgets/sona_a5x/events.
+	Data       map[string]interface{} `json:"data"`
+	Domain     string                 `json:"domain"`
+	EventId    openapi_types.UUID     `json:"event_id"`
+	ObservedAt time.Time              `json:"observed_at"`
+	Type       SonaEventType          `json:"type"`
+}
+
+// SonaEventConsentVersion defines model for SonaEvent.ConsentVersion.
+type SonaEventConsentVersion string
+
+// SonaEventType defines model for SonaEvent.Type.
+type SonaEventType string
+
+// SonaReceipt defines model for SonaReceipt.
+type SonaReceipt struct {
+	EventId openapi_types.UUID `json:"event_id"`
+	Result  SonaReceiptResult  `json:"result"`
+}
+
+// SonaReceiptResult defines model for SonaReceipt.Result.
+type SonaReceiptResult string
+
+// SonaStatus defines model for SonaStatus.
+type SonaStatus struct {
+	LastReceivedAt nullable.Nullable[time.Time] `json:"last_received_at"`
+	WidgetVersion  nullable.Nullable[string]    `json:"widget_version"`
+}
+
 // TrialPolicy defines model for TrialPolicy.
 type TrialPolicy struct {
 	DurationDays nullable.Nullable[int] `json:"duration_days"`
@@ -4081,6 +4968,45 @@ type WidgetCatalogPolicy struct {
 
 // WidgetCatalogPolicyAvailability defines model for WidgetCatalogPolicy.Availability.
 type WidgetCatalogPolicyAvailability string
+
+// WidgetDirectoryAccounts defines model for WidgetDirectoryAccounts.
+type WidgetDirectoryAccounts struct {
+	// ActivationPhone Телефон подтверждённого контакта исходного эпизода.
+	ActivationPhone   *string                              `json:"activation_phone,omitempty"`
+	AttemptCount      int                                  `json:"attempt_count"`
+	ExternalAvailable bool                                 `json:"external_available"`
+	ExternalCount     int                                  `json:"external_count"`
+	Items             []WidgetDirectoryAccounts_Items_Item `json:"items"`
+	NextCursor        nullable.Nullable[string]            `json:"next_cursor"`
+	QueryHash         string                               `json:"query_hash"`
+	SnapshotAt        time.Time                            `json:"snapshot_at"`
+	Summary           AccountListSummary                   `json:"summary"`
+}
+
+// WidgetDirectoryAccounts_Items_Item defines model for WidgetDirectoryAccounts.items.Item.
+type WidgetDirectoryAccounts_Items_Item struct {
+	union json.RawMessage
+}
+
+// WidgetDirectoryInstallations defines model for WidgetDirectoryInstallations.
+type WidgetDirectoryInstallations struct {
+	AttemptCount      int                                       `json:"attempt_count"`
+	ExternalAvailable bool                                      `json:"external_available"`
+	ExternalCount     int                                       `json:"external_count"`
+	Items             []WidgetDirectoryInstallations_Items_Item `json:"items"`
+	NextCursor        nullable.Nullable[string]                 `json:"next_cursor"`
+	QueryHash         string                                    `json:"query_hash"`
+
+	// QueueCounts Counts before applying the review filter, from the same snapshot.
+	QueueCounts *InstallationSummary `json:"queue_counts,omitempty"`
+	SnapshotAt  time.Time            `json:"snapshot_at"`
+	Summary     InstallationSummary  `json:"summary"`
+}
+
+// WidgetDirectoryInstallations_Items_Item defines model for WidgetDirectoryInstallations.items.Item.
+type WidgetDirectoryInstallations_Items_Item struct {
+	union json.RawMessage
+}
 
 // Actor defines model for Actor.
 type Actor = string
@@ -4236,6 +5162,11 @@ type RequestAccountCallReportParams struct {
 type GetAccountCRMUsersParams struct {
 	Active         *bool `form:"active,omitempty" json:"active,omitempty"`
 	Admin          *bool `form:"admin,omitempty" json:"admin,omitempty"`
+	XPlatformActor Actor `json:"X-Platform-Actor"`
+}
+
+// ListAccountExternalInstallationsParams defines parameters for ListAccountExternalInstallations.
+type ListAccountExternalInstallationsParams struct {
 	XPlatformActor Actor `json:"X-Platform-Actor"`
 }
 
@@ -4459,6 +5390,49 @@ type GetCommandReceiptParams struct {
 // GetCompanyWorkflowMetadataParams defines parameters for GetCompanyWorkflowMetadata.
 type GetCompanyWorkflowMetadataParams struct {
 	XPlatformActor Actor `json:"X-Platform-Actor"`
+}
+
+// GetExternalAccountParams defines parameters for GetExternalAccount.
+type GetExternalAccountParams struct {
+	XPlatformActor Actor `json:"X-Platform-Actor"`
+}
+
+// ListExternalAccountHistoryParams defines parameters for ListExternalAccountHistory.
+type ListExternalAccountHistoryParams struct {
+	Limit          *int  `form:"limit,omitempty" json:"limit,omitempty"`
+	Page           *int  `form:"page,omitempty" json:"page,omitempty"`
+	XPlatformActor Actor `json:"X-Platform-Actor"`
+}
+
+// ListExternalAccountUsersParams defines parameters for ListExternalAccountUsers.
+type ListExternalAccountUsersParams struct {
+	Limit          *int                                  `form:"limit,omitempty" json:"limit,omitempty"`
+	Page           *int                                  `form:"page,omitempty" json:"page,omitempty"`
+	Filter         *ListExternalAccountUsersParamsFilter `form:"filter,omitempty" json:"filter,omitempty"`
+	XPlatformActor Actor                                 `json:"X-Platform-Actor"`
+}
+
+// ListExternalAccountUsersParamsFilter defines parameters for ListExternalAccountUsers.
+type ListExternalAccountUsersParamsFilter string
+
+// ListExternalAccountWidgetsParams defines parameters for ListExternalAccountWidgets.
+type ListExternalAccountWidgetsParams struct {
+	Limit          *int  `form:"limit,omitempty" json:"limit,omitempty"`
+	Page           *int  `form:"page,omitempty" json:"page,omitempty"`
+	ExcludeOurs    *bool `form:"exclude_ours,omitempty" json:"exclude_ours,omitempty"`
+	XPlatformActor Actor `json:"X-Platform-Actor"`
+}
+
+// GetExternalInstallationParams defines parameters for GetExternalInstallation.
+type GetExternalInstallationParams struct {
+	XPlatformActor Actor `json:"X-Platform-Actor"`
+}
+
+// ReviewExternalInstallationParams defines parameters for ReviewExternalInstallation.
+type ReviewExternalInstallationParams struct {
+	XPlatformActor Actor          `json:"X-Platform-Actor"`
+	IdempotencyKey IdempotencyKey `json:"Idempotency-Key"`
+	IfMatch        IfMatch        `json:"If-Match"`
 }
 
 // ListFeedParams defines parameters for ListFeed.
@@ -4744,12 +5718,157 @@ type SetProductCompanyWorkflowParams struct {
 	IfMatch        IfMatch        `json:"If-Match"`
 }
 
+// GetProductExternalMetricsParams defines parameters for GetProductExternalMetrics.
+type GetProductExternalMetricsParams struct {
+	From           *openapi_types.Date `form:"from,omitempty" json:"from,omitempty"`
+	To             *openapi_types.Date `form:"to,omitempty" json:"to,omitempty"`
+	XPlatformActor Actor               `json:"X-Platform-Actor"`
+}
+
 // GetProductMetricsParams defines parameters for GetProductMetrics.
 type GetProductMetricsParams struct {
 	From           *openapi_types.Date `form:"from,omitempty" json:"from,omitempty"`
 	To             *openapi_types.Date `form:"to,omitempty" json:"to,omitempty"`
 	XPlatformActor Actor               `json:"X-Platform-Actor"`
 }
+
+// ListWidgetDirectoryAccountsParams defines parameters for ListWidgetDirectoryAccounts.
+type ListWidgetDirectoryAccountsParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Page Номер страницы текущего снимка. Требует cursor от этого снимка.
+	Page   *int    `form:"page,omitempty" json:"page,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Classification Значение unclassified выбирает аккаунты без принадлежности.
+	Classification *[]string           `form:"classification,omitempty" json:"classification,omitempty"`
+	ProductId      *openapi_types.UUID `form:"product_id,omitempty" json:"product_id,omitempty"`
+
+	// ActivationEpisodeId Видимый эпизод с подтверждённым контактом активации.
+	ActivationEpisodeId *openapi_types.UUID `form:"activation_episode_id,omitempty" json:"activation_episode_id,omitempty"`
+	LicenseBefore       *time.Time          `form:"license_before,omitempty" json:"license_before,omitempty"`
+
+	// LicenseFrom Первый включительный день срока по Москве.
+	LicenseFrom *openapi_types.Date `form:"license_from,omitempty" json:"license_from,omitempty"`
+
+	// LicenseTo Последний включительный день срока по Москве.
+	LicenseTo      *openapi_types.Date                              `form:"license_to,omitempty" json:"license_to,omitempty"`
+	DataGroup      *ListWidgetDirectoryAccountsParamsDataGroup      `form:"data_group,omitempty" json:"data_group,omitempty"`
+	Tariff         *ListWidgetDirectoryAccountsParamsTariff         `form:"tariff,omitempty" json:"tariff,omitempty"`
+	RenewalChannel *ListWidgetDirectoryAccountsParamsRenewalChannel `form:"renewal_channel,omitempty" json:"renewal_channel,omitempty"`
+	ActiveUsersMin *int                                             `form:"active_users_min,omitempty" json:"active_users_min,omitempty"`
+	ActiveUsersMax *int                                             `form:"active_users_max,omitempty" json:"active_users_max,omitempty"`
+	Sort           *ListWidgetDirectoryAccountsParamsSort           `form:"sort,omitempty" json:"sort,omitempty"`
+	XPlatformActor Actor                                            `json:"X-Platform-Actor"`
+}
+
+// ListWidgetDirectoryAccountsParamsDataGroup defines parameters for ListWidgetDirectoryAccounts.
+type ListWidgetDirectoryAccountsParamsDataGroup string
+
+// ListWidgetDirectoryAccountsParamsTariff defines parameters for ListWidgetDirectoryAccounts.
+type ListWidgetDirectoryAccountsParamsTariff string
+
+// ListWidgetDirectoryAccountsParamsRenewalChannel defines parameters for ListWidgetDirectoryAccounts.
+type ListWidgetDirectoryAccountsParamsRenewalChannel string
+
+// ListWidgetDirectoryAccountsParamsSort defines parameters for ListWidgetDirectoryAccounts.
+type ListWidgetDirectoryAccountsParamsSort string
+
+// SearchWidgetDirectoryAccountsJSONBody defines parameters for SearchWidgetDirectoryAccounts.
+type SearchWidgetDirectoryAccountsJSONBody struct {
+	PortraitFilter PortraitFilter `json:"portrait_filter"`
+}
+
+// SearchWidgetDirectoryAccountsParams defines parameters for SearchWidgetDirectoryAccounts.
+type SearchWidgetDirectoryAccountsParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Page Номер страницы текущего снимка. Требует cursor от этого снимка.
+	Page   *int    `form:"page,omitempty" json:"page,omitempty"`
+	Cursor *string `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Q      *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Classification Значение unclassified выбирает аккаунты без принадлежности.
+	Classification *[]string           `form:"classification,omitempty" json:"classification,omitempty"`
+	ProductId      *openapi_types.UUID `form:"product_id,omitempty" json:"product_id,omitempty"`
+
+	// ActivationEpisodeId Видимый эпизод с подтверждённым контактом активации.
+	ActivationEpisodeId *openapi_types.UUID `form:"activation_episode_id,omitempty" json:"activation_episode_id,omitempty"`
+	LicenseBefore       *time.Time          `form:"license_before,omitempty" json:"license_before,omitempty"`
+
+	// LicenseFrom Первый включительный день срока по Москве.
+	LicenseFrom *openapi_types.Date `form:"license_from,omitempty" json:"license_from,omitempty"`
+
+	// LicenseTo Последний включительный день срока по Москве.
+	LicenseTo      *openapi_types.Date                                `form:"license_to,omitempty" json:"license_to,omitempty"`
+	DataGroup      *SearchWidgetDirectoryAccountsParamsDataGroup      `form:"data_group,omitempty" json:"data_group,omitempty"`
+	Tariff         *SearchWidgetDirectoryAccountsParamsTariff         `form:"tariff,omitempty" json:"tariff,omitempty"`
+	RenewalChannel *SearchWidgetDirectoryAccountsParamsRenewalChannel `form:"renewal_channel,omitempty" json:"renewal_channel,omitempty"`
+	ActiveUsersMin *int                                               `form:"active_users_min,omitempty" json:"active_users_min,omitempty"`
+	ActiveUsersMax *int                                               `form:"active_users_max,omitempty" json:"active_users_max,omitempty"`
+	Sort           *SearchWidgetDirectoryAccountsParamsSort           `form:"sort,omitempty" json:"sort,omitempty"`
+	XPlatformActor Actor                                              `json:"X-Platform-Actor"`
+}
+
+// SearchWidgetDirectoryAccountsParamsDataGroup defines parameters for SearchWidgetDirectoryAccounts.
+type SearchWidgetDirectoryAccountsParamsDataGroup string
+
+// SearchWidgetDirectoryAccountsParamsTariff defines parameters for SearchWidgetDirectoryAccounts.
+type SearchWidgetDirectoryAccountsParamsTariff string
+
+// SearchWidgetDirectoryAccountsParamsRenewalChannel defines parameters for SearchWidgetDirectoryAccounts.
+type SearchWidgetDirectoryAccountsParamsRenewalChannel string
+
+// SearchWidgetDirectoryAccountsParamsSort defines parameters for SearchWidgetDirectoryAccounts.
+type SearchWidgetDirectoryAccountsParamsSort string
+
+// ListWidgetDirectoryInstallationsParams defines parameters for ListWidgetDirectoryInstallations.
+type ListWidgetDirectoryInstallationsParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Page Номер страницы текущего снимка. Требует cursor от этого снимка.
+	Page               *int                                                 `form:"page,omitempty" json:"page,omitempty"`
+	Cursor             *string                                              `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Q                  *string                                              `form:"q,omitempty" json:"q,omitempty"`
+	Review             *ListWidgetDirectoryInstallationsParamsReview        `form:"review,omitempty" json:"review,omitempty"`
+	Kind               *ListWidgetDirectoryInstallationsParamsKind          `form:"kind,omitempty" json:"kind,omitempty"`
+	State              *ListWidgetDirectoryInstallationsParamsState         `form:"state,omitempty" json:"state,omitempty"`
+	Authorization      *ListWidgetDirectoryInstallationsParamsAuthorization `form:"authorization,omitempty" json:"authorization,omitempty"`
+	LastLifecycleEvent *LifecycleKind                                       `form:"last_lifecycle_event,omitempty" json:"last_lifecycle_event,omitempty"`
+	ProductId          *openapi_types.UUID                                  `form:"product_id,omitempty" json:"product_id,omitempty"`
+	Line               *ListWidgetDirectoryInstallationsParamsLine          `form:"line,omitempty" json:"line,omitempty"`
+	Activation         *string                                              `form:"activation,omitempty" json:"activation,omitempty"`
+	AccessState        *ListWidgetDirectoryInstallationsParamsAccessState   `form:"access_state,omitempty" json:"access_state,omitempty"`
+	From               *openapi_types.Date                                  `form:"from,omitempty" json:"from,omitempty"`
+	To                 *openapi_types.Date                                  `form:"to,omitempty" json:"to,omitempty"`
+	Sort               *ListWidgetDirectoryInstallationsParamsSort          `form:"sort,omitempty" json:"sort,omitempty"`
+
+	// XPlatformWidgetLifecycle Версия BFF с поддержкой расширенных данных установки, карточки и автора продления.
+	XPlatformWidgetLifecycle *WidgetLifecycle `json:"X-Platform-Widget-Lifecycle,omitempty"`
+	XPlatformActor           Actor            `json:"X-Platform-Actor"`
+}
+
+// ListWidgetDirectoryInstallationsParamsReview defines parameters for ListWidgetDirectoryInstallations.
+type ListWidgetDirectoryInstallationsParamsReview string
+
+// ListWidgetDirectoryInstallationsParamsKind defines parameters for ListWidgetDirectoryInstallations.
+type ListWidgetDirectoryInstallationsParamsKind string
+
+// ListWidgetDirectoryInstallationsParamsState defines parameters for ListWidgetDirectoryInstallations.
+type ListWidgetDirectoryInstallationsParamsState string
+
+// ListWidgetDirectoryInstallationsParamsAuthorization defines parameters for ListWidgetDirectoryInstallations.
+type ListWidgetDirectoryInstallationsParamsAuthorization string
+
+// ListWidgetDirectoryInstallationsParamsLine defines parameters for ListWidgetDirectoryInstallations.
+type ListWidgetDirectoryInstallationsParamsLine string
+
+// ListWidgetDirectoryInstallationsParamsAccessState defines parameters for ListWidgetDirectoryInstallations.
+type ListWidgetDirectoryInstallationsParamsAccessState string
+
+// ListWidgetDirectoryInstallationsParamsSort defines parameters for ListWidgetDirectoryInstallations.
+type ListWidgetDirectoryInstallationsParamsSort string
 
 // SearchAccountsJSONRequestBody defines body for SearchAccounts for application/json ContentType.
 type SearchAccountsJSONRequestBody SearchAccountsJSONBody
@@ -4781,6 +5900,9 @@ type ChangeAccountSubscriptionJSONRequestBody ChangeAccountSubscriptionJSONBody
 // SetAmoMarketSettingsJSONRequestBody defines body for SetAmoMarketSettings for application/json ContentType.
 type SetAmoMarketSettingsJSONRequestBody = SetAmoMarketSettings
 
+// ReviewExternalInstallationJSONRequestBody defines body for ReviewExternalInstallation for application/json ContentType.
+type ReviewExternalInstallationJSONRequestBody = ExternalReviewInput
+
 // SetInstallationDealSettingsJSONRequestBody defines body for SetInstallationDealSettings for application/json ContentType.
 type SetInstallationDealSettingsJSONRequestBody = SetInstallationDealSettings
 
@@ -4810,6 +5932,9 @@ type UpdateProductJSONRequestBody UpdateProductJSONBody
 
 // SetProductCompanyWorkflowJSONRequestBody defines body for SetProductCompanyWorkflow for application/json ContentType.
 type SetProductCompanyWorkflowJSONRequestBody = SetProductCompanyWorkflow
+
+// SearchWidgetDirectoryAccountsJSONRequestBody defines body for SearchWidgetDirectoryAccounts for application/json ContentType.
+type SearchWidgetDirectoryAccountsJSONRequestBody SearchWidgetDirectoryAccountsJSONBody
 
 // AsPortraitFilter0 returns the union data inside the PortraitFilter as a PortraitFilter0
 func (t PortraitFilter) AsPortraitFilter0() (PortraitFilter0, error) {
@@ -4961,6 +6086,130 @@ func (t *PortraitFilter) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsCoreDirectoryAccount returns the union data inside the WidgetDirectoryAccounts_Items_Item as a CoreDirectoryAccount
+func (t WidgetDirectoryAccounts_Items_Item) AsCoreDirectoryAccount() (CoreDirectoryAccount, error) {
+	var body CoreDirectoryAccount
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCoreDirectoryAccount overwrites any union data inside the WidgetDirectoryAccounts_Items_Item as the provided CoreDirectoryAccount
+func (t *WidgetDirectoryAccounts_Items_Item) FromCoreDirectoryAccount(v CoreDirectoryAccount) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCoreDirectoryAccount performs a merge with any union data inside the WidgetDirectoryAccounts_Items_Item, using the provided CoreDirectoryAccount
+func (t *WidgetDirectoryAccounts_Items_Item) MergeCoreDirectoryAccount(v CoreDirectoryAccount) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsExternalInstallation returns the union data inside the WidgetDirectoryAccounts_Items_Item as a ExternalInstallation
+func (t WidgetDirectoryAccounts_Items_Item) AsExternalInstallation() (ExternalInstallation, error) {
+	var body ExternalInstallation
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromExternalInstallation overwrites any union data inside the WidgetDirectoryAccounts_Items_Item as the provided ExternalInstallation
+func (t *WidgetDirectoryAccounts_Items_Item) FromExternalInstallation(v ExternalInstallation) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeExternalInstallation performs a merge with any union data inside the WidgetDirectoryAccounts_Items_Item, using the provided ExternalInstallation
+func (t *WidgetDirectoryAccounts_Items_Item) MergeExternalInstallation(v ExternalInstallation) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t WidgetDirectoryAccounts_Items_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *WidgetDirectoryAccounts_Items_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsCoreDirectoryInstallation returns the union data inside the WidgetDirectoryInstallations_Items_Item as a CoreDirectoryInstallation
+func (t WidgetDirectoryInstallations_Items_Item) AsCoreDirectoryInstallation() (CoreDirectoryInstallation, error) {
+	var body CoreDirectoryInstallation
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCoreDirectoryInstallation overwrites any union data inside the WidgetDirectoryInstallations_Items_Item as the provided CoreDirectoryInstallation
+func (t *WidgetDirectoryInstallations_Items_Item) FromCoreDirectoryInstallation(v CoreDirectoryInstallation) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeCoreDirectoryInstallation performs a merge with any union data inside the WidgetDirectoryInstallations_Items_Item, using the provided CoreDirectoryInstallation
+func (t *WidgetDirectoryInstallations_Items_Item) MergeCoreDirectoryInstallation(v CoreDirectoryInstallation) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsExternalInstallation returns the union data inside the WidgetDirectoryInstallations_Items_Item as a ExternalInstallation
+func (t WidgetDirectoryInstallations_Items_Item) AsExternalInstallation() (ExternalInstallation, error) {
+	var body ExternalInstallation
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromExternalInstallation overwrites any union data inside the WidgetDirectoryInstallations_Items_Item as the provided ExternalInstallation
+func (t *WidgetDirectoryInstallations_Items_Item) FromExternalInstallation(v ExternalInstallation) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeExternalInstallation performs a merge with any union data inside the WidgetDirectoryInstallations_Items_Item, using the provided ExternalInstallation
+func (t *WidgetDirectoryInstallations_Items_Item) MergeExternalInstallation(v ExternalInstallation) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t WidgetDirectoryInstallations_Items_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *WidgetDirectoryInstallations_Items_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
 
@@ -5066,6 +6315,9 @@ type ClientInterface interface {
 
 	// GetAccountCRMUsers performs a GET /internal/platform/v1/managers/accounts/{id}/crm-users (the `GetAccountCRMUsers` operationId) request.
 	GetAccountCRMUsers(ctx context.Context, id openapi_types.UUID, params *GetAccountCRMUsersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListAccountExternalInstallations performs a GET /internal/platform/v1/managers/accounts/{id}/external-installations (the `ListAccountExternalInstallations` operationId) request.
+	ListAccountExternalInstallations(ctx context.Context, id openapi_types.UUID, params *ListAccountExternalInstallationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListAccountHistory performs a GET /internal/platform/v1/managers/accounts/{id}/history (the `ListAccountHistory` operationId) request.
 	ListAccountHistory(ctx context.Context, id openapi_types.UUID, params *ListAccountHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -5178,6 +6430,29 @@ type ClientInterface interface {
 
 	// GetCompanyWorkflowMetadata performs a GET /internal/platform/v1/managers/company-workflow-metadata (the `GetCompanyWorkflowMetadata` operationId) request.
 	GetCompanyWorkflowMetadata(ctx context.Context, params *GetCompanyWorkflowMetadataParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetExternalAccount performs a GET /internal/platform/v1/managers/external-accounts/{id} (the `GetExternalAccount` operationId) request.
+	GetExternalAccount(ctx context.Context, id openapi_types.UUID, params *GetExternalAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListExternalAccountHistory performs a GET /internal/platform/v1/managers/external-accounts/{id}/history (the `ListExternalAccountHistory` operationId) request.
+	ListExternalAccountHistory(ctx context.Context, id openapi_types.UUID, params *ListExternalAccountHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListExternalAccountUsers performs a GET /internal/platform/v1/managers/external-accounts/{id}/users (the `ListExternalAccountUsers` operationId) request.
+	ListExternalAccountUsers(ctx context.Context, id openapi_types.UUID, params *ListExternalAccountUsersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListExternalAccountWidgets performs a GET /internal/platform/v1/managers/external-accounts/{id}/widgets (the `ListExternalAccountWidgets` operationId) request.
+	ListExternalAccountWidgets(ctx context.Context, id openapi_types.UUID, params *ListExternalAccountWidgetsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetExternalInstallation performs a GET /internal/platform/v1/managers/external-installations/{id} (the `GetExternalInstallation` operationId) request.
+	GetExternalInstallation(ctx context.Context, id openapi_types.UUID, params *GetExternalInstallationParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReviewExternalInstallationWithBody performs a PUT /internal/platform/v1/managers/external-installations/{id}/review (the `ReviewExternalInstallation` operationId) request,
+	// with any type of body and a specified content type.
+	ReviewExternalInstallationWithBody(ctx context.Context, id openapi_types.UUID, params *ReviewExternalInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReviewExternalInstallation performs a PUT /internal/platform/v1/managers/external-installations/{id}/review (the `ReviewExternalInstallation` operationId) request.
+	// Takes a body of the `application/json` content type.
+	ReviewExternalInstallation(ctx context.Context, id openapi_types.UUID, params *ReviewExternalInstallationParams, body ReviewExternalInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListFeed performs a GET /internal/platform/v1/managers/feed (the `ListFeed` operationId) request.
 	ListFeed(ctx context.Context, params *ListFeedParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -5299,8 +6574,29 @@ type ClientInterface interface {
 	// Команда product.company_workflow.set. Первая запись меняет виртуальную версию 1 на 2. Проверяет принятую карточку продукта и свежее полное поколение метаданных в SQL. 409/422 сохраняют receipt. 503 откатывает резервирование ключа. Точный повтор успеха возвращает сохранённые байты и ETag даже после outage или rebind, при текущем catalog.manage и видимом продукте. write_ready всегда false.
 	SetProductCompanyWorkflow(ctx context.Context, id openapi_types.UUID, params *SetProductCompanyWorkflowParams, body SetProductCompanyWorkflowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetProductExternalMetrics performs a GET /internal/platform/v1/managers/products/{id}/external-metrics (the `GetProductExternalMetrics` operationId) request.
+	GetProductExternalMetrics(ctx context.Context, id openapi_types.UUID, params *GetProductExternalMetricsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetProductMetrics performs a GET /internal/platform/v1/managers/products/{id}/metrics (the `GetProductMetrics` operationId) request.
 	GetProductMetrics(ctx context.Context, id openapi_types.UUID, params *GetProductMetricsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWidgetDirectoryAccounts performs a GET /internal/platform/v1/managers/widget-directory/accounts (the `ListWidgetDirectoryAccounts` operationId) request.
+	ListWidgetDirectoryAccounts(ctx context.Context, params *ListWidgetDirectoryAccountsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SearchWidgetDirectoryAccountsWithBody performs a POST /internal/platform/v1/managers/widget-directory/accounts/search (the `SearchWidgetDirectoryAccounts` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// До 3 уровней и 30 условий. Тип значения задаёт поле шаблона. Операция чтения.
+	SearchWidgetDirectoryAccountsWithBody(ctx context.Context, params *SearchWidgetDirectoryAccountsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SearchWidgetDirectoryAccounts performs a POST /internal/platform/v1/managers/widget-directory/accounts/search (the `SearchWidgetDirectoryAccounts` operationId) request.
+	// Takes a body of the `application/json` content type.
+	//
+	// До 3 уровней и 30 условий. Тип значения задаёт поле шаблона. Операция чтения.
+	SearchWidgetDirectoryAccounts(ctx context.Context, params *SearchWidgetDirectoryAccountsParams, body SearchWidgetDirectoryAccountsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWidgetDirectoryInstallations performs a GET /internal/platform/v1/managers/widget-directory/installations (the `ListWidgetDirectoryInstallations` operationId) request.
+	ListWidgetDirectoryInstallations(ctx context.Context, params *ListWidgetDirectoryInstallationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 // ReadAmoMarketSnapshots performs a GET /internal/platform/v1/amo-market/snapshots (the `ReadAmoMarketSnapshots` operationId) request.
@@ -5405,6 +6701,19 @@ func (c *Client) RequestAccountCallReport(ctx context.Context, id openapi_types.
 // GetAccountCRMUsers performs a GET /internal/platform/v1/managers/accounts/{id}/crm-users (the `GetAccountCRMUsers` operationId) request.
 func (c *Client) GetAccountCRMUsers(ctx context.Context, id openapi_types.UUID, params *GetAccountCRMUsersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAccountCRMUsersRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListAccountExternalInstallations performs a GET /internal/platform/v1/managers/accounts/{id}/external-installations (the `ListAccountExternalInstallations` operationId) request.
+func (c *Client) ListAccountExternalInstallations(ctx context.Context, id openapi_types.UUID, params *ListAccountExternalInstallationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAccountExternalInstallationsRequest(c.Server, id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -5797,6 +7106,99 @@ func (c *Client) GetCommandReceipt(ctx context.Context, id openapi_types.UUID, p
 // GetCompanyWorkflowMetadata performs a GET /internal/platform/v1/managers/company-workflow-metadata (the `GetCompanyWorkflowMetadata` operationId) request.
 func (c *Client) GetCompanyWorkflowMetadata(ctx context.Context, params *GetCompanyWorkflowMetadataParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetCompanyWorkflowMetadataRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetExternalAccount performs a GET /internal/platform/v1/managers/external-accounts/{id} (the `GetExternalAccount` operationId) request.
+func (c *Client) GetExternalAccount(ctx context.Context, id openapi_types.UUID, params *GetExternalAccountParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetExternalAccountRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListExternalAccountHistory performs a GET /internal/platform/v1/managers/external-accounts/{id}/history (the `ListExternalAccountHistory` operationId) request.
+func (c *Client) ListExternalAccountHistory(ctx context.Context, id openapi_types.UUID, params *ListExternalAccountHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListExternalAccountHistoryRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListExternalAccountUsers performs a GET /internal/platform/v1/managers/external-accounts/{id}/users (the `ListExternalAccountUsers` operationId) request.
+func (c *Client) ListExternalAccountUsers(ctx context.Context, id openapi_types.UUID, params *ListExternalAccountUsersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListExternalAccountUsersRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListExternalAccountWidgets performs a GET /internal/platform/v1/managers/external-accounts/{id}/widgets (the `ListExternalAccountWidgets` operationId) request.
+func (c *Client) ListExternalAccountWidgets(ctx context.Context, id openapi_types.UUID, params *ListExternalAccountWidgetsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListExternalAccountWidgetsRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetExternalInstallation performs a GET /internal/platform/v1/managers/external-installations/{id} (the `GetExternalInstallation` operationId) request.
+func (c *Client) GetExternalInstallation(ctx context.Context, id openapi_types.UUID, params *GetExternalInstallationParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetExternalInstallationRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReviewExternalInstallationWithBody performs a PUT /internal/platform/v1/managers/external-installations/{id}/review (the `ReviewExternalInstallation` operationId) request,
+// with any type of body and a specified content type.
+func (c *Client) ReviewExternalInstallationWithBody(ctx context.Context, id openapi_types.UUID, params *ReviewExternalInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReviewExternalInstallationRequestWithBody(c.Server, id, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReviewExternalInstallation performs a PUT /internal/platform/v1/managers/external-installations/{id}/review (the `ReviewExternalInstallation` operationId) request.
+// Takes a body of the `application/json` content type.
+func (c *Client) ReviewExternalInstallation(ctx context.Context, id openapi_types.UUID, params *ReviewExternalInstallationParams, body ReviewExternalInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReviewExternalInstallationRequest(c.Server, id, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -6227,9 +7629,80 @@ func (c *Client) SetProductCompanyWorkflow(ctx context.Context, id openapi_types
 	return c.Client.Do(req)
 }
 
+// GetProductExternalMetrics performs a GET /internal/platform/v1/managers/products/{id}/external-metrics (the `GetProductExternalMetrics` operationId) request.
+func (c *Client) GetProductExternalMetrics(ctx context.Context, id openapi_types.UUID, params *GetProductExternalMetricsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetProductExternalMetricsRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetProductMetrics performs a GET /internal/platform/v1/managers/products/{id}/metrics (the `GetProductMetrics` operationId) request.
 func (c *Client) GetProductMetrics(ctx context.Context, id openapi_types.UUID, params *GetProductMetricsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetProductMetricsRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWidgetDirectoryAccounts performs a GET /internal/platform/v1/managers/widget-directory/accounts (the `ListWidgetDirectoryAccounts` operationId) request.
+func (c *Client) ListWidgetDirectoryAccounts(ctx context.Context, params *ListWidgetDirectoryAccountsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWidgetDirectoryAccountsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SearchWidgetDirectoryAccountsWithBody performs a POST /internal/platform/v1/managers/widget-directory/accounts/search (the `SearchWidgetDirectoryAccounts` operationId) request,
+// with any type of body and a specified content type.
+//
+// До 3 уровней и 30 условий. Тип значения задаёт поле шаблона. Операция чтения.
+func (c *Client) SearchWidgetDirectoryAccountsWithBody(ctx context.Context, params *SearchWidgetDirectoryAccountsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSearchWidgetDirectoryAccountsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SearchWidgetDirectoryAccounts performs a POST /internal/platform/v1/managers/widget-directory/accounts/search (the `SearchWidgetDirectoryAccounts` operationId) request.
+// Takes a body of the `application/json` content type.
+//
+// До 3 уровней и 30 условий. Тип значения задаёт поле шаблона. Операция чтения.
+func (c *Client) SearchWidgetDirectoryAccounts(ctx context.Context, params *SearchWidgetDirectoryAccountsParams, body SearchWidgetDirectoryAccountsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSearchWidgetDirectoryAccountsRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWidgetDirectoryInstallations performs a GET /internal/platform/v1/managers/widget-directory/installations (the `ListWidgetDirectoryInstallations` operationId) request.
+func (c *Client) ListWidgetDirectoryInstallations(ctx context.Context, params *ListWidgetDirectoryInstallationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWidgetDirectoryInstallationsRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -7021,6 +8494,53 @@ func NewGetAccountCRMUsersRequest(server string, id openapi_types.UUID, params *
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListAccountExternalInstallationsRequest constructs an http.Request for the ListAccountExternalInstallations method
+func NewListAccountExternalInstallationsRequest(server string, id openapi_types.UUID, params *ListAccountExternalInstallationsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/accounts/%s/external-installations", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -8489,6 +10009,460 @@ func NewGetCompanyWorkflowMetadataRequest(server string, params *GetCompanyWorkf
 		}
 
 		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetExternalAccountRequest constructs an http.Request for the GetExternalAccount method
+func NewGetExternalAccountRequest(server string, id openapi_types.UUID, params *GetExternalAccountParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/external-accounts/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListExternalAccountHistoryRequest constructs an http.Request for the ListExternalAccountHistory method
+func NewListExternalAccountHistoryRequest(server string, id openapi_types.UUID, params *ListExternalAccountHistoryParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/external-accounts/%s/history", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListExternalAccountUsersRequest constructs an http.Request for the ListExternalAccountUsers method
+func NewListExternalAccountUsersRequest(server string, id openapi_types.UUID, params *ListExternalAccountUsersParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/external-accounts/%s/users", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Filter != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "filter", *params.Filter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListExternalAccountWidgetsRequest constructs an http.Request for the ListExternalAccountWidgets method
+func NewListExternalAccountWidgetsRequest(server string, id openapi_types.UUID, params *ListExternalAccountWidgetsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/external-accounts/%s/widgets", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ExcludeOurs != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "exclude_ours", *params.ExcludeOurs, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewGetExternalInstallationRequest constructs an http.Request for the GetExternalInstallation method
+func NewGetExternalInstallationRequest(server string, id openapi_types.UUID, params *GetExternalInstallationParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/external-installations/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewReviewExternalInstallationRequest calls the generic ReviewExternalInstallation builder with application/json body
+func NewReviewExternalInstallationRequest(server string, id openapi_types.UUID, params *ReviewExternalInstallationParams, body ReviewExternalInstallationJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReviewExternalInstallationRequestWithBody(server, id, params, "application/json", bodyReader)
+}
+
+// NewReviewExternalInstallationRequestWithBody constructs an http.Request for the ReviewExternalInstallation method, with any body, and a specified content type
+func NewReviewExternalInstallationRequestWithBody(server string, id openapi_types.UUID, params *ReviewExternalInstallationParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/external-installations/%s/review", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "Idempotency-Key", params.IdempotencyKey, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: "uuid"})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("Idempotency-Key", headerParam1)
+
+		var headerParam2 string
+
+		headerParam2, err = runtime.StyleParamWithOptions("simple", false, "If-Match", params.IfMatch, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("If-Match", headerParam2)
 
 	}
 
@@ -10188,6 +12162,92 @@ func NewSetProductCompanyWorkflowRequestWithBody(server string, id openapi_types
 	return req, nil
 }
 
+// NewGetProductExternalMetricsRequest constructs an http.Request for the GetProductExternalMetrics method
+func NewGetProductExternalMetricsRequest(server string, id openapi_types.UUID, params *GetProductExternalMetricsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/products/%s/external-metrics", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
 // NewGetProductMetricsRequest constructs an http.Request for the GetProductMetrics method
 func NewGetProductMetricsRequest(server string, id openapi_types.UUID, params *GetProductMetricsParams) (*http.Request, error) {
 	var err error
@@ -10268,6 +12328,771 @@ func NewGetProductMetricsRequest(server string, id openapi_types.UUID, params *G
 		}
 
 		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListWidgetDirectoryAccountsRequest constructs an http.Request for the ListWidgetDirectoryAccounts method
+func NewListWidgetDirectoryAccountsRequest(server string, params *ListWidgetDirectoryAccountsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/widget-directory/accounts")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Classification != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "classification", *params.Classification, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ProductId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "product_id", *params.ProductId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ActivationEpisodeId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "activation_episode_id", *params.ActivationEpisodeId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.LicenseBefore != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "license_before", *params.LicenseBefore, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.LicenseFrom != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "license_from", *params.LicenseFrom, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.LicenseTo != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "license_to", *params.LicenseTo, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DataGroup != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "data_group", *params.DataGroup, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Tariff != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tariff", *params.Tariff, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.RenewalChannel != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "renewal_channel", *params.RenewalChannel, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ActiveUsersMin != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "active_users_min", *params.ActiveUsersMin, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ActiveUsersMax != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "active_users_max", *params.ActiveUsersMax, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Sort != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sort", *params.Sort, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewSearchWidgetDirectoryAccountsRequest calls the generic SearchWidgetDirectoryAccounts builder with application/json body
+func NewSearchWidgetDirectoryAccountsRequest(server string, params *SearchWidgetDirectoryAccountsParams, body SearchWidgetDirectoryAccountsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSearchWidgetDirectoryAccountsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewSearchWidgetDirectoryAccountsRequestWithBody constructs an http.Request for the SearchWidgetDirectoryAccounts method, with any body, and a specified content type
+func NewSearchWidgetDirectoryAccountsRequestWithBody(server string, params *SearchWidgetDirectoryAccountsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/widget-directory/accounts/search")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Classification != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "classification", *params.Classification, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ProductId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "product_id", *params.ProductId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ActivationEpisodeId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "activation_episode_id", *params.ActivationEpisodeId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.LicenseBefore != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "license_before", *params.LicenseBefore, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.LicenseFrom != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "license_from", *params.LicenseFrom, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.LicenseTo != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "license_to", *params.LicenseTo, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.DataGroup != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "data_group", *params.DataGroup, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Tariff != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "tariff", *params.Tariff, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.RenewalChannel != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "renewal_channel", *params.RenewalChannel, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ActiveUsersMin != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "active_users_min", *params.ActiveUsersMin, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ActiveUsersMax != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "active_users_max", *params.ActiveUsersMax, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Sort != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sort", *params.Sort, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam0)
+
+	}
+
+	return req, nil
+}
+
+// NewListWidgetDirectoryInstallationsRequest constructs an http.Request for the ListWidgetDirectoryInstallations method
+func NewListWidgetDirectoryInstallationsRequest(server string, params *ListWidgetDirectoryInstallationsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/internal/platform/v1/managers/widget-directory/installations")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "page", *params.Page, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Review != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "review", *params.Review, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", *params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.State != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "state", *params.State, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Authorization != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "authorization", *params.Authorization, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.LastLifecycleEvent != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "last_lifecycle_event", *params.LastLifecycleEvent, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ProductId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "product_id", *params.ProductId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Line != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "line", *params.Line, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Activation != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "activation", *params.Activation, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.AccessState != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "access_state", *params.AccessState, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.From != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", *params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.To != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", *params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Sort != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "sort", *params.Sort, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		if params.XPlatformWidgetLifecycle != nil {
+			var headerParam0 string
+
+			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Widget-Lifecycle", *params.XPlatformWidgetLifecycle, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Platform-Widget-Lifecycle", headerParam0)
+		}
+
+		var headerParam1 string
+
+		headerParam1, err = runtime.StyleParamWithOptions("simple", false, "X-Platform-Actor", params.XPlatformActor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Platform-Actor", headerParam1)
 
 	}
 
@@ -10363,6 +13188,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetAccountCRMUsersWithResponse(ctx context.Context, id openapi_types.UUID, params *GetAccountCRMUsersParams, reqEditors ...RequestEditorFn) (*GetAccountCRMUsersResponse, error)
+
+	// ListAccountExternalInstallationsWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/external-installations (the `ListAccountExternalInstallations` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListAccountExternalInstallationsWithResponse(ctx context.Context, id openapi_types.UUID, params *ListAccountExternalInstallationsParams, reqEditors ...RequestEditorFn) (*ListAccountExternalInstallationsResponse, error)
 
 	// ListAccountHistoryWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/history (the `ListAccountHistory` operationId) request.
 	//
@@ -10513,6 +13343,41 @@ type ClientWithResponsesInterface interface {
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetCompanyWorkflowMetadataWithResponse(ctx context.Context, params *GetCompanyWorkflowMetadataParams, reqEditors ...RequestEditorFn) (*GetCompanyWorkflowMetadataResponse, error)
+
+	// GetExternalAccountWithResponse performs a GET /internal/platform/v1/managers/external-accounts/{id} (the `GetExternalAccount` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetExternalAccountWithResponse(ctx context.Context, id openapi_types.UUID, params *GetExternalAccountParams, reqEditors ...RequestEditorFn) (*GetExternalAccountResponse, error)
+
+	// ListExternalAccountHistoryWithResponse performs a GET /internal/platform/v1/managers/external-accounts/{id}/history (the `ListExternalAccountHistory` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListExternalAccountHistoryWithResponse(ctx context.Context, id openapi_types.UUID, params *ListExternalAccountHistoryParams, reqEditors ...RequestEditorFn) (*ListExternalAccountHistoryResponse, error)
+
+	// ListExternalAccountUsersWithResponse performs a GET /internal/platform/v1/managers/external-accounts/{id}/users (the `ListExternalAccountUsers` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListExternalAccountUsersWithResponse(ctx context.Context, id openapi_types.UUID, params *ListExternalAccountUsersParams, reqEditors ...RequestEditorFn) (*ListExternalAccountUsersResponse, error)
+
+	// ListExternalAccountWidgetsWithResponse performs a GET /internal/platform/v1/managers/external-accounts/{id}/widgets (the `ListExternalAccountWidgets` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListExternalAccountWidgetsWithResponse(ctx context.Context, id openapi_types.UUID, params *ListExternalAccountWidgetsParams, reqEditors ...RequestEditorFn) (*ListExternalAccountWidgetsResponse, error)
+
+	// GetExternalInstallationWithResponse performs a GET /internal/platform/v1/managers/external-installations/{id} (the `GetExternalInstallation` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetExternalInstallationWithResponse(ctx context.Context, id openapi_types.UUID, params *GetExternalInstallationParams, reqEditors ...RequestEditorFn) (*GetExternalInstallationResponse, error)
+
+	// ReviewExternalInstallationWithBodyWithResponse performs a PUT /internal/platform/v1/managers/external-installations/{id}/review (the `ReviewExternalInstallation` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ReviewExternalInstallationWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *ReviewExternalInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReviewExternalInstallationResponse, error)
+
+	// ReviewExternalInstallationWithResponse performs a PUT /internal/platform/v1/managers/external-installations/{id}/review (the `ReviewExternalInstallation` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	ReviewExternalInstallationWithResponse(ctx context.Context, id openapi_types.UUID, params *ReviewExternalInstallationParams, body ReviewExternalInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*ReviewExternalInstallationResponse, error)
 
 	// ListFeedWithResponse performs a GET /internal/platform/v1/managers/feed (the `ListFeed` operationId) request.
 	//
@@ -10674,10 +13539,39 @@ type ClientWithResponsesInterface interface {
 	// Команда product.company_workflow.set. Первая запись меняет виртуальную версию 1 на 2. Проверяет принятую карточку продукта и свежее полное поколение метаданных в SQL. 409/422 сохраняют receipt. 503 откатывает резервирование ключа. Точный повтор успеха возвращает сохранённые байты и ETag даже после outage или rebind, при текущем catalog.manage и видимом продукте. write_ready всегда false.
 	SetProductCompanyWorkflowWithResponse(ctx context.Context, id openapi_types.UUID, params *SetProductCompanyWorkflowParams, body SetProductCompanyWorkflowJSONRequestBody, reqEditors ...RequestEditorFn) (*SetProductCompanyWorkflowResponse, error)
 
+	// GetProductExternalMetricsWithResponse performs a GET /internal/platform/v1/managers/products/{id}/external-metrics (the `GetProductExternalMetrics` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetProductExternalMetricsWithResponse(ctx context.Context, id openapi_types.UUID, params *GetProductExternalMetricsParams, reqEditors ...RequestEditorFn) (*GetProductExternalMetricsResponse, error)
+
 	// GetProductMetricsWithResponse performs a GET /internal/platform/v1/managers/products/{id}/metrics (the `GetProductMetrics` operationId) request.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	GetProductMetricsWithResponse(ctx context.Context, id openapi_types.UUID, params *GetProductMetricsParams, reqEditors ...RequestEditorFn) (*GetProductMetricsResponse, error)
+
+	// ListWidgetDirectoryAccountsWithResponse performs a GET /internal/platform/v1/managers/widget-directory/accounts (the `ListWidgetDirectoryAccounts` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListWidgetDirectoryAccountsWithResponse(ctx context.Context, params *ListWidgetDirectoryAccountsParams, reqEditors ...RequestEditorFn) (*ListWidgetDirectoryAccountsResponse, error)
+
+	// SearchWidgetDirectoryAccountsWithBodyWithResponse performs a POST /internal/platform/v1/managers/widget-directory/accounts/search (the `SearchWidgetDirectoryAccounts` operationId) request,
+	// with any type of body and a specified content type.
+	//
+	// До 3 уровней и 30 условий. Тип значения задаёт поле шаблона. Операция чтения.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	SearchWidgetDirectoryAccountsWithBodyWithResponse(ctx context.Context, params *SearchWidgetDirectoryAccountsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SearchWidgetDirectoryAccountsResponse, error)
+
+	// SearchWidgetDirectoryAccountsWithResponse performs a POST /internal/platform/v1/managers/widget-directory/accounts/search (the `SearchWidgetDirectoryAccounts` operationId) request.
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// До 3 уровней и 30 условий. Тип значения задаёт поле шаблона. Операция чтения.
+	SearchWidgetDirectoryAccountsWithResponse(ctx context.Context, params *SearchWidgetDirectoryAccountsParams, body SearchWidgetDirectoryAccountsJSONRequestBody, reqEditors ...RequestEditorFn) (*SearchWidgetDirectoryAccountsResponse, error)
+
+	// ListWidgetDirectoryInstallationsWithResponse performs a GET /internal/platform/v1/managers/widget-directory/installations (the `ListWidgetDirectoryInstallations` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	ListWidgetDirectoryInstallationsWithResponse(ctx context.Context, params *ListWidgetDirectoryInstallationsParams, reqEditors ...RequestEditorFn) (*ListWidgetDirectoryInstallationsResponse, error)
 }
 
 // ReadAmoMarketSnapshotsResponse503Headers the declared response headers of an HTTP 503 response for ReadAmoMarketSnapshots
@@ -11322,6 +14216,117 @@ func (r GetAccountCRMUsersResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAccountCRMUsersResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListAccountExternalInstallationsResponse429Headers the declared response headers of an HTTP 429 response for ListAccountExternalInstallations
+type ListAccountExternalInstallationsResponse429Headers struct {
+	RetryAfter *string
+}
+
+// ListAccountExternalInstallationsResponse503Headers the declared response headers of an HTTP 503 response for ListAccountExternalInstallations
+type ListAccountExternalInstallationsResponse503Headers struct {
+	RetryAfter *string
+}
+
+type ListAccountExternalInstallationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExternalInstallations
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *Error429
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListAccountExternalInstallationsResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *ListAccountExternalInstallationsResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListAccountExternalInstallationsResponse) GetJSON200() *ExternalInstallations {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListAccountExternalInstallationsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListAccountExternalInstallationsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListAccountExternalInstallationsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListAccountExternalInstallationsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListAccountExternalInstallationsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListAccountExternalInstallationsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListAccountExternalInstallationsResponse) GetJSON429() *Error429 {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListAccountExternalInstallationsResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListAccountExternalInstallationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAccountExternalInstallationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAccountExternalInstallationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListAccountExternalInstallationsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -13228,6 +16233,679 @@ func (r GetCompanyWorkflowMetadataResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetCompanyWorkflowMetadataResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetExternalAccountResponse429Headers the declared response headers of an HTTP 429 response for GetExternalAccount
+type GetExternalAccountResponse429Headers struct {
+	RetryAfter *string
+}
+
+// GetExternalAccountResponse503Headers the declared response headers of an HTTP 503 response for GetExternalAccount
+type GetExternalAccountResponse503Headers struct {
+	RetryAfter *string
+}
+
+type GetExternalAccountResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExternalDetails
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *Error429
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetExternalAccountResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *GetExternalAccountResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetExternalAccountResponse) GetJSON200() *ExternalDetails {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetExternalAccountResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetExternalAccountResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetExternalAccountResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetExternalAccountResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetExternalAccountResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetExternalAccountResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r GetExternalAccountResponse) GetJSON429() *Error429 {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetExternalAccountResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetExternalAccountResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetExternalAccountResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetExternalAccountResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetExternalAccountResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListExternalAccountHistoryResponse429Headers the declared response headers of an HTTP 429 response for ListExternalAccountHistory
+type ListExternalAccountHistoryResponse429Headers struct {
+	RetryAfter *string
+}
+
+// ListExternalAccountHistoryResponse503Headers the declared response headers of an HTTP 503 response for ListExternalAccountHistory
+type ListExternalAccountHistoryResponse503Headers struct {
+	RetryAfter *string
+}
+
+type ListExternalAccountHistoryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExternalHistoryList
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *Error429
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListExternalAccountHistoryResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *ListExternalAccountHistoryResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListExternalAccountHistoryResponse) GetJSON200() *ExternalHistoryList {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListExternalAccountHistoryResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListExternalAccountHistoryResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListExternalAccountHistoryResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListExternalAccountHistoryResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListExternalAccountHistoryResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListExternalAccountHistoryResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListExternalAccountHistoryResponse) GetJSON429() *Error429 {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListExternalAccountHistoryResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListExternalAccountHistoryResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListExternalAccountHistoryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListExternalAccountHistoryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListExternalAccountHistoryResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListExternalAccountUsersResponse429Headers the declared response headers of an HTTP 429 response for ListExternalAccountUsers
+type ListExternalAccountUsersResponse429Headers struct {
+	RetryAfter *string
+}
+
+// ListExternalAccountUsersResponse503Headers the declared response headers of an HTTP 503 response for ListExternalAccountUsers
+type ListExternalAccountUsersResponse503Headers struct {
+	RetryAfter *string
+}
+
+type ListExternalAccountUsersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExternalUsers
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *Error429
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListExternalAccountUsersResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *ListExternalAccountUsersResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListExternalAccountUsersResponse) GetJSON200() *ExternalUsers {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListExternalAccountUsersResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListExternalAccountUsersResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListExternalAccountUsersResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListExternalAccountUsersResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListExternalAccountUsersResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListExternalAccountUsersResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListExternalAccountUsersResponse) GetJSON429() *Error429 {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListExternalAccountUsersResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListExternalAccountUsersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListExternalAccountUsersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListExternalAccountUsersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListExternalAccountUsersResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListExternalAccountWidgetsResponse429Headers the declared response headers of an HTTP 429 response for ListExternalAccountWidgets
+type ListExternalAccountWidgetsResponse429Headers struct {
+	RetryAfter *string
+}
+
+// ListExternalAccountWidgetsResponse503Headers the declared response headers of an HTTP 503 response for ListExternalAccountWidgets
+type ListExternalAccountWidgetsResponse503Headers struct {
+	RetryAfter *string
+}
+
+type ListExternalAccountWidgetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExternalWidgets
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *Error429
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListExternalAccountWidgetsResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *ListExternalAccountWidgetsResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListExternalAccountWidgetsResponse) GetJSON200() *ExternalWidgets {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListExternalAccountWidgetsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListExternalAccountWidgetsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListExternalAccountWidgetsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListExternalAccountWidgetsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ListExternalAccountWidgetsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ListExternalAccountWidgetsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListExternalAccountWidgetsResponse) GetJSON429() *Error429 {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListExternalAccountWidgetsResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListExternalAccountWidgetsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListExternalAccountWidgetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListExternalAccountWidgetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListExternalAccountWidgetsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetExternalInstallationResponse429Headers the declared response headers of an HTTP 429 response for GetExternalInstallation
+type GetExternalInstallationResponse429Headers struct {
+	RetryAfter *string
+}
+
+// GetExternalInstallationResponse503Headers the declared response headers of an HTTP 503 response for GetExternalInstallation
+type GetExternalInstallationResponse503Headers struct {
+	RetryAfter *string
+}
+
+type GetExternalInstallationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExternalDetails
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *Error429
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetExternalInstallationResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *GetExternalInstallationResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetExternalInstallationResponse) GetJSON200() *ExternalDetails {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetExternalInstallationResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetExternalInstallationResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetExternalInstallationResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetExternalInstallationResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetExternalInstallationResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetExternalInstallationResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r GetExternalInstallationResponse) GetJSON429() *Error429 {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetExternalInstallationResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetExternalInstallationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetExternalInstallationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetExternalInstallationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetExternalInstallationResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ReviewExternalInstallationResponse200Headers the declared response headers of an HTTP 200 response for ReviewExternalInstallation
+type ReviewExternalInstallationResponse200Headers struct {
+	ETag *string
+}
+
+// ReviewExternalInstallationResponse429Headers the declared response headers of an HTTP 429 response for ReviewExternalInstallation
+type ReviewExternalInstallationResponse429Headers struct {
+	RetryAfter *string
+}
+
+// ReviewExternalInstallationResponse503Headers the declared response headers of an HTTP 503 response for ReviewExternalInstallation
+type ReviewExternalInstallationResponse503Headers struct {
+	RetryAfter *string
+}
+
+type ReviewExternalInstallationResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExternalInstallation
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *Error429
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ReviewExternalInstallationResponse200Headers
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ReviewExternalInstallationResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *ReviewExternalInstallationResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ReviewExternalInstallationResponse) GetJSON200() *ExternalInstallation {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ReviewExternalInstallationResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ReviewExternalInstallationResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ReviewExternalInstallationResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ReviewExternalInstallationResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r ReviewExternalInstallationResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r ReviewExternalInstallationResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ReviewExternalInstallationResponse) GetJSON429() *Error429 {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ReviewExternalInstallationResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ReviewExternalInstallationResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ReviewExternalInstallationResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReviewExternalInstallationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReviewExternalInstallationResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -15363,6 +19041,117 @@ func (r SetProductCompanyWorkflowResponse) ContentType() string {
 	return ""
 }
 
+// GetProductExternalMetricsResponse429Headers the declared response headers of an HTTP 429 response for GetProductExternalMetrics
+type GetProductExternalMetricsResponse429Headers struct {
+	RetryAfter *string
+}
+
+// GetProductExternalMetricsResponse503Headers the declared response headers of an HTTP 503 response for GetProductExternalMetrics
+type GetProductExternalMetricsResponse503Headers struct {
+	RetryAfter *string
+}
+
+type GetProductExternalMetricsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExternalMetrics
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *Error409
+	// JSON422 the response for an HTTP 422 `application/json` response
+	JSON422 *Error422
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *Error429
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *GetProductExternalMetricsResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *GetProductExternalMetricsResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetProductExternalMetricsResponse) GetJSON200() *ExternalMetrics {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r GetProductExternalMetricsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r GetProductExternalMetricsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r GetProductExternalMetricsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r GetProductExternalMetricsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r GetProductExternalMetricsResponse) GetJSON409() *Error409 {
+	return r.JSON409
+}
+
+// GetJSON422 returns the response for an HTTP 422 `application/json` response
+func (r GetProductExternalMetricsResponse) GetJSON422() *Error422 {
+	return r.JSON422
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r GetProductExternalMetricsResponse) GetJSON429() *Error429 {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r GetProductExternalMetricsResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r GetProductExternalMetricsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetProductExternalMetricsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetProductExternalMetricsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetProductExternalMetricsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetProductMetricsResponse429Headers the declared response headers of an HTTP 429 response for GetProductMetrics
 type GetProductMetricsResponse429Headers struct {
 	RetryAfter *string
@@ -15454,6 +19243,297 @@ func (r GetProductMetricsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetProductMetricsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListWidgetDirectoryAccountsResponse429Headers the declared response headers of an HTTP 429 response for ListWidgetDirectoryAccounts
+type ListWidgetDirectoryAccountsResponse429Headers struct {
+	RetryAfter *string
+}
+
+// ListWidgetDirectoryAccountsResponse503Headers the declared response headers of an HTTP 503 response for ListWidgetDirectoryAccounts
+type ListWidgetDirectoryAccountsResponse503Headers struct {
+	RetryAfter *string
+}
+
+type ListWidgetDirectoryAccountsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WidgetDirectoryAccounts
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *Error429
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListWidgetDirectoryAccountsResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *ListWidgetDirectoryAccountsResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWidgetDirectoryAccountsResponse) GetJSON200() *WidgetDirectoryAccounts {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWidgetDirectoryAccountsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWidgetDirectoryAccountsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWidgetDirectoryAccountsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWidgetDirectoryAccountsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListWidgetDirectoryAccountsResponse) GetJSON429() *Error429 {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWidgetDirectoryAccountsResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWidgetDirectoryAccountsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWidgetDirectoryAccountsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWidgetDirectoryAccountsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWidgetDirectoryAccountsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// SearchWidgetDirectoryAccountsResponse429Headers the declared response headers of an HTTP 429 response for SearchWidgetDirectoryAccounts
+type SearchWidgetDirectoryAccountsResponse429Headers struct {
+	RetryAfter *string
+}
+
+// SearchWidgetDirectoryAccountsResponse503Headers the declared response headers of an HTTP 503 response for SearchWidgetDirectoryAccounts
+type SearchWidgetDirectoryAccountsResponse503Headers struct {
+	RetryAfter *string
+}
+
+type SearchWidgetDirectoryAccountsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WidgetDirectoryAccounts
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *Error429
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *SearchWidgetDirectoryAccountsResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *SearchWidgetDirectoryAccountsResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SearchWidgetDirectoryAccountsResponse) GetJSON200() *WidgetDirectoryAccounts {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r SearchWidgetDirectoryAccountsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r SearchWidgetDirectoryAccountsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r SearchWidgetDirectoryAccountsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r SearchWidgetDirectoryAccountsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r SearchWidgetDirectoryAccountsResponse) GetJSON429() *Error429 {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r SearchWidgetDirectoryAccountsResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r SearchWidgetDirectoryAccountsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SearchWidgetDirectoryAccountsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SearchWidgetDirectoryAccountsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SearchWidgetDirectoryAccountsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListWidgetDirectoryInstallationsResponse429Headers the declared response headers of an HTTP 429 response for ListWidgetDirectoryInstallations
+type ListWidgetDirectoryInstallationsResponse429Headers struct {
+	RetryAfter *string
+}
+
+// ListWidgetDirectoryInstallationsResponse503Headers the declared response headers of an HTTP 503 response for ListWidgetDirectoryInstallations
+type ListWidgetDirectoryInstallationsResponse503Headers struct {
+	RetryAfter *string
+}
+
+type ListWidgetDirectoryInstallationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WidgetDirectoryInstallations
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *Error400
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Error401
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Error403
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *Error404
+	// JSON429 the response for an HTTP 429 `application/json` response
+	JSON429 *Error429
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *Error503
+	// Headers429 the parsed response headers for an HTTP 429 response
+	Headers429 *ListWidgetDirectoryInstallationsResponse429Headers
+	// Headers503 the parsed response headers for an HTTP 503 response
+	Headers503 *ListWidgetDirectoryInstallationsResponse503Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWidgetDirectoryInstallationsResponse) GetJSON200() *WidgetDirectoryInstallations {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r ListWidgetDirectoryInstallationsResponse) GetJSON400() *Error400 {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r ListWidgetDirectoryInstallationsResponse) GetJSON401() *Error401 {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r ListWidgetDirectoryInstallationsResponse) GetJSON403() *Error403 {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r ListWidgetDirectoryInstallationsResponse) GetJSON404() *Error404 {
+	return r.JSON404
+}
+
+// GetJSON429 returns the response for an HTTP 429 `application/json` response
+func (r ListWidgetDirectoryInstallationsResponse) GetJSON429() *Error429 {
+	return r.JSON429
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r ListWidgetDirectoryInstallationsResponse) GetJSON503() *Error503 {
+	return r.JSON503
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWidgetDirectoryInstallationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWidgetDirectoryInstallationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWidgetDirectoryInstallationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWidgetDirectoryInstallationsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -15552,6 +19632,17 @@ func (c *ClientWithResponses) GetAccountCRMUsersWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseGetAccountCRMUsersResponse(rsp)
+}
+
+// ListAccountExternalInstallationsWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/external-installations (the `ListAccountExternalInstallations` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListAccountExternalInstallationsWithResponse(ctx context.Context, id openapi_types.UUID, params *ListAccountExternalInstallationsParams, reqEditors ...RequestEditorFn) (*ListAccountExternalInstallationsResponse, error) {
+	rsp, err := c.ListAccountExternalInstallations(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAccountExternalInstallationsResponse(rsp)
 }
 
 // ListAccountHistoryWithResponse performs a GET /internal/platform/v1/managers/accounts/{id}/history (the `ListAccountHistory` operationId) request.
@@ -15870,6 +19961,83 @@ func (c *ClientWithResponses) GetCompanyWorkflowMetadataWithResponse(ctx context
 		return nil, err
 	}
 	return ParseGetCompanyWorkflowMetadataResponse(rsp)
+}
+
+// GetExternalAccountWithResponse performs a GET /internal/platform/v1/managers/external-accounts/{id} (the `GetExternalAccount` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetExternalAccountWithResponse(ctx context.Context, id openapi_types.UUID, params *GetExternalAccountParams, reqEditors ...RequestEditorFn) (*GetExternalAccountResponse, error) {
+	rsp, err := c.GetExternalAccount(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetExternalAccountResponse(rsp)
+}
+
+// ListExternalAccountHistoryWithResponse performs a GET /internal/platform/v1/managers/external-accounts/{id}/history (the `ListExternalAccountHistory` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListExternalAccountHistoryWithResponse(ctx context.Context, id openapi_types.UUID, params *ListExternalAccountHistoryParams, reqEditors ...RequestEditorFn) (*ListExternalAccountHistoryResponse, error) {
+	rsp, err := c.ListExternalAccountHistory(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListExternalAccountHistoryResponse(rsp)
+}
+
+// ListExternalAccountUsersWithResponse performs a GET /internal/platform/v1/managers/external-accounts/{id}/users (the `ListExternalAccountUsers` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListExternalAccountUsersWithResponse(ctx context.Context, id openapi_types.UUID, params *ListExternalAccountUsersParams, reqEditors ...RequestEditorFn) (*ListExternalAccountUsersResponse, error) {
+	rsp, err := c.ListExternalAccountUsers(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListExternalAccountUsersResponse(rsp)
+}
+
+// ListExternalAccountWidgetsWithResponse performs a GET /internal/platform/v1/managers/external-accounts/{id}/widgets (the `ListExternalAccountWidgets` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListExternalAccountWidgetsWithResponse(ctx context.Context, id openapi_types.UUID, params *ListExternalAccountWidgetsParams, reqEditors ...RequestEditorFn) (*ListExternalAccountWidgetsResponse, error) {
+	rsp, err := c.ListExternalAccountWidgets(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListExternalAccountWidgetsResponse(rsp)
+}
+
+// GetExternalInstallationWithResponse performs a GET /internal/platform/v1/managers/external-installations/{id} (the `GetExternalInstallation` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetExternalInstallationWithResponse(ctx context.Context, id openapi_types.UUID, params *GetExternalInstallationParams, reqEditors ...RequestEditorFn) (*GetExternalInstallationResponse, error) {
+	rsp, err := c.GetExternalInstallation(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetExternalInstallationResponse(rsp)
+}
+
+// ReviewExternalInstallationWithBodyWithResponse performs a PUT /internal/platform/v1/managers/external-installations/{id}/review (the `ReviewExternalInstallation` operationId) request,
+// with any type of body and a specified content type.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ReviewExternalInstallationWithBodyWithResponse(ctx context.Context, id openapi_types.UUID, params *ReviewExternalInstallationParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReviewExternalInstallationResponse, error) {
+	rsp, err := c.ReviewExternalInstallationWithBody(ctx, id, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReviewExternalInstallationResponse(rsp)
+}
+
+// ReviewExternalInstallationWithResponse performs a PUT /internal/platform/v1/managers/external-installations/{id}/review (the `ReviewExternalInstallation` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ReviewExternalInstallationWithResponse(ctx context.Context, id openapi_types.UUID, params *ReviewExternalInstallationParams, body ReviewExternalInstallationJSONRequestBody, reqEditors ...RequestEditorFn) (*ReviewExternalInstallationResponse, error) {
+	rsp, err := c.ReviewExternalInstallation(ctx, id, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReviewExternalInstallationResponse(rsp)
 }
 
 // ListFeedWithResponse performs a GET /internal/platform/v1/managers/feed (the `ListFeed` operationId) request.
@@ -16212,6 +20380,17 @@ func (c *ClientWithResponses) SetProductCompanyWorkflowWithResponse(ctx context.
 	return ParseSetProductCompanyWorkflowResponse(rsp)
 }
 
+// GetProductExternalMetricsWithResponse performs a GET /internal/platform/v1/managers/products/{id}/external-metrics (the `GetProductExternalMetrics` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetProductExternalMetricsWithResponse(ctx context.Context, id openapi_types.UUID, params *GetProductExternalMetricsParams, reqEditors ...RequestEditorFn) (*GetProductExternalMetricsResponse, error) {
+	rsp, err := c.GetProductExternalMetrics(ctx, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetProductExternalMetricsResponse(rsp)
+}
+
 // GetProductMetricsWithResponse performs a GET /internal/platform/v1/managers/products/{id}/metrics (the `GetProductMetrics` operationId) request.
 //
 // Returns a wrapper object for the known response body format(s).
@@ -16221,6 +20400,54 @@ func (c *ClientWithResponses) GetProductMetricsWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseGetProductMetricsResponse(rsp)
+}
+
+// ListWidgetDirectoryAccountsWithResponse performs a GET /internal/platform/v1/managers/widget-directory/accounts (the `ListWidgetDirectoryAccounts` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListWidgetDirectoryAccountsWithResponse(ctx context.Context, params *ListWidgetDirectoryAccountsParams, reqEditors ...RequestEditorFn) (*ListWidgetDirectoryAccountsResponse, error) {
+	rsp, err := c.ListWidgetDirectoryAccounts(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWidgetDirectoryAccountsResponse(rsp)
+}
+
+// SearchWidgetDirectoryAccountsWithBodyWithResponse performs a POST /internal/platform/v1/managers/widget-directory/accounts/search (the `SearchWidgetDirectoryAccounts` operationId) request,
+// with any type of body and a specified content type.
+//
+// До 3 уровней и 30 условий. Тип значения задаёт поле шаблона. Операция чтения.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) SearchWidgetDirectoryAccountsWithBodyWithResponse(ctx context.Context, params *SearchWidgetDirectoryAccountsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SearchWidgetDirectoryAccountsResponse, error) {
+	rsp, err := c.SearchWidgetDirectoryAccountsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSearchWidgetDirectoryAccountsResponse(rsp)
+}
+
+// SearchWidgetDirectoryAccountsWithResponse performs a POST /internal/platform/v1/managers/widget-directory/accounts/search (the `SearchWidgetDirectoryAccounts` operationId) request.
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// До 3 уровней и 30 условий. Тип значения задаёт поле шаблона. Операция чтения.
+func (c *ClientWithResponses) SearchWidgetDirectoryAccountsWithResponse(ctx context.Context, params *SearchWidgetDirectoryAccountsParams, body SearchWidgetDirectoryAccountsJSONRequestBody, reqEditors ...RequestEditorFn) (*SearchWidgetDirectoryAccountsResponse, error) {
+	rsp, err := c.SearchWidgetDirectoryAccounts(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSearchWidgetDirectoryAccountsResponse(rsp)
+}
+
+// ListWidgetDirectoryInstallationsWithResponse performs a GET /internal/platform/v1/managers/widget-directory/installations (the `ListWidgetDirectoryInstallations` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) ListWidgetDirectoryInstallationsWithResponse(ctx context.Context, params *ListWidgetDirectoryInstallationsParams, reqEditors ...RequestEditorFn) (*ListWidgetDirectoryInstallationsResponse, error) {
+	rsp, err := c.ListWidgetDirectoryInstallations(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWidgetDirectoryInstallationsResponse(rsp)
 }
 
 // ParseReadAmoMarketSnapshotsResponse parses an HTTP response from a ReadAmoMarketSnapshotsWithResponse call
@@ -16811,6 +21038,111 @@ func ParseGetAccountCRMUsersResponse(rsp *http.Response) (*GetAccountCRMUsersRes
 		response.Headers429 = &headers
 	case rsp.StatusCode == 503:
 		var headers GetAccountCRMUsersResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListAccountExternalInstallationsResponse parses an HTTP response from a ListAccountExternalInstallationsWithResponse call
+func ParseListAccountExternalInstallationsResponse(rsp *http.Response) (*ListAccountExternalInstallationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAccountExternalInstallationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExternalInstallations
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Error429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers ListAccountExternalInstallationsResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers ListAccountExternalInstallationsResponse503Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -18612,6 +22944,646 @@ func ParseGetCompanyWorkflowMetadataResponse(rsp *http.Response) (*GetCompanyWor
 	switch {
 	case rsp.StatusCode == 503:
 		var headers GetCompanyWorkflowMetadataResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetExternalAccountResponse parses an HTTP response from a GetExternalAccountWithResponse call
+func ParseGetExternalAccountResponse(rsp *http.Response) (*GetExternalAccountResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetExternalAccountResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExternalDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Error429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers GetExternalAccountResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers GetExternalAccountResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListExternalAccountHistoryResponse parses an HTTP response from a ListExternalAccountHistoryWithResponse call
+func ParseListExternalAccountHistoryResponse(rsp *http.Response) (*ListExternalAccountHistoryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListExternalAccountHistoryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExternalHistoryList
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Error429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers ListExternalAccountHistoryResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers ListExternalAccountHistoryResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListExternalAccountUsersResponse parses an HTTP response from a ListExternalAccountUsersWithResponse call
+func ParseListExternalAccountUsersResponse(rsp *http.Response) (*ListExternalAccountUsersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListExternalAccountUsersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExternalUsers
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Error429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers ListExternalAccountUsersResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers ListExternalAccountUsersResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListExternalAccountWidgetsResponse parses an HTTP response from a ListExternalAccountWidgetsWithResponse call
+func ParseListExternalAccountWidgetsResponse(rsp *http.Response) (*ListExternalAccountWidgetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListExternalAccountWidgetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExternalWidgets
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Error429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers ListExternalAccountWidgetsResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers ListExternalAccountWidgetsResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetExternalInstallationResponse parses an HTTP response from a GetExternalInstallationWithResponse call
+func ParseGetExternalInstallationResponse(rsp *http.Response) (*GetExternalInstallationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetExternalInstallationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExternalDetails
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Error429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers GetExternalInstallationResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers GetExternalInstallationResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseReviewExternalInstallationResponse parses an HTTP response from a ReviewExternalInstallationWithResponse call
+func ParseReviewExternalInstallationResponse(rsp *http.Response) (*ReviewExternalInstallationResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReviewExternalInstallationResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExternalInstallation
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Error429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ReviewExternalInstallationResponse200Headers
+		if values := rsp.Header.Values("ETag"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "ETag", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ETag = &value
+		}
+		response.Headers200 = &headers
+	case rsp.StatusCode == 429:
+		var headers ReviewExternalInstallationResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers ReviewExternalInstallationResponse503Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
@@ -20667,6 +25639,111 @@ func ParseSetProductCompanyWorkflowResponse(rsp *http.Response) (*SetProductComp
 	return response, nil
 }
 
+// ParseGetProductExternalMetricsResponse parses an HTTP response from a GetProductExternalMetricsWithResponse call
+func ParseGetProductExternalMetricsResponse(rsp *http.Response) (*GetProductExternalMetricsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetProductExternalMetricsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExternalMetrics
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error409
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Error422
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Error429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers GetProductExternalMetricsResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers GetProductExternalMetricsResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
 // ParseGetProductMetricsResponse parses an HTTP response from a GetProductMetricsWithResponse call
 func ParseGetProductMetricsResponse(rsp *http.Response) (*GetProductMetricsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -20745,6 +25822,279 @@ func ParseGetProductMetricsResponse(rsp *http.Response) (*GetProductMetricsRespo
 		response.Headers429 = &headers
 	case rsp.StatusCode == 503:
 		var headers GetProductMetricsResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListWidgetDirectoryAccountsResponse parses an HTTP response from a ListWidgetDirectoryAccountsWithResponse call
+func ParseListWidgetDirectoryAccountsResponse(rsp *http.Response) (*ListWidgetDirectoryAccountsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWidgetDirectoryAccountsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WidgetDirectoryAccounts
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Error429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers ListWidgetDirectoryAccountsResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers ListWidgetDirectoryAccountsResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseSearchWidgetDirectoryAccountsResponse parses an HTTP response from a SearchWidgetDirectoryAccountsWithResponse call
+func ParseSearchWidgetDirectoryAccountsResponse(rsp *http.Response) (*SearchWidgetDirectoryAccountsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SearchWidgetDirectoryAccountsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WidgetDirectoryAccounts
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Error429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers SearchWidgetDirectoryAccountsResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers SearchWidgetDirectoryAccountsResponse503Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers503 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListWidgetDirectoryInstallationsResponse parses an HTTP response from a ListWidgetDirectoryInstallationsWithResponse call
+func ParseListWidgetDirectoryInstallationsResponse(rsp *http.Response) (*ListWidgetDirectoryInstallationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWidgetDirectoryInstallationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WidgetDirectoryInstallations
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Error400
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Error401
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Error403
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Error404
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Error429
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON429 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest Error503
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 429:
+		var headers ListWidgetDirectoryInstallationsResponse429Headers
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		response.Headers429 = &headers
+	case rsp.StatusCode == 503:
+		var headers ListWidgetDirectoryInstallationsResponse503Headers
 		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

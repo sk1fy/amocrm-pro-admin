@@ -1,6 +1,7 @@
 import { apiFetch, apiSend, isUnauthorized } from '../src/api/client'
 
 type Manager = {
+  externalWidgets: boolean
   id: string
   email: string
   name: string
@@ -33,6 +34,7 @@ function parseManager(value: unknown): Manager {
     value.grants.every((grant: unknown): grant is string => typeof grant === 'string')
   ) {
     return {
+      externalWidgets: 'external_widgets' in value && value.external_widgets === true,
       widgetTechnicalControls:
         'widget_technical_controls' in value && value.widget_technical_controls === true,
       tracksActivity: 'tracks_activity' in value && value.tracks_activity === true,

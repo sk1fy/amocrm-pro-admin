@@ -18,6 +18,7 @@ import page from '../../components/page.module.css'
 import { CreateIntegration } from './IntegrationCommands'
 import { ConnectionCounts } from './ConnectionCounts'
 import { WebhookEvents } from './WebhookEvents'
+import { ExternalWidgetSources } from './ExternalWidgetSources'
 import commandStyles from './IntegrationCommands.module.css'
 import styles from './WidgetsPage.module.css'
 
@@ -48,6 +49,7 @@ export function WidgetsPage() {
       />
       <div ref={setResultSlot} className={commandStyles.results} />
       <SourcesBanner sources={list.data?.sources} />
+      {!search.cursor && <ExternalWidgetSources />}
       {list.isPending ? (
         <PageSkeleton label="Загрузка каталога интеграций…" variant="list" />
       ) : null}

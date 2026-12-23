@@ -55,14 +55,16 @@ type employeeDTO struct {
 }
 
 type meDTO struct {
-	ID          string   `json:"id"`
-	Email       string   `json:"email"`
-	Name        string   `json:"name"`
-	Role        string   `json:"role"`
-	Permissions []string `json:"permissions"`
+	ExternalWidgets bool     `json:"external_widgets,omitempty"`
+	ID              string   `json:"id"`
+	Email           string   `json:"email"`
+	Name            string   `json:"name"`
+	Role            string   `json:"role"`
+	Permissions     []string `json:"permissions"`
 }
 
 type managerMeDTO struct {
+	ExternalWidgets         bool                `json:"external_widgets,omitempty"`
 	TracksActivity          bool                `json:"tracks_activity,omitempty"`
 	WidgetTechnicalControls bool                `json:"widget_technical_controls,omitempty"`
 	ID                      string              `json:"id"`
@@ -195,11 +197,12 @@ func (h *api) loginEmployee(w http.ResponseWriter, r *http.Request, body loginRe
 	}
 	if h.sessions.Audience() == auth.Managers {
 		profile := toManagerMeDTO(account)
+		profile.ExternalWidgets = h.externalWidgets
 		profile.TracksActivity = rememberDevice != nil
 		httpx.WriteJSON(w, http.StatusOK, profile)
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, toMeDTO(account.ID, account.Email, account.Name, account.Role))
+	httpx.WriteJSON(w, http.StatusOK, h.toMeDTO(account.ID, account.Email, account.Name, account.Role))
 }
 
 func (h *api) sessionAuditMetadata() map[string]any {
@@ -233,7 +236,7 @@ func (h *api) me(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, httpx.Unauthenticated("authentication required"))
 		return
 	}
-	httpx.WriteJSON(w, http.StatusOK, toMeDTO(emp.ID, emp.Email, emp.Name, emp.Role))
+	httpx.WriteJSON(w, http.StatusOK, h.toMeDTO(emp.ID, emp.Email, emp.Name, emp.Role))
 }
 
 func (h *api) listOwnSessions(w http.ResponseWriter, r *http.Request) {
@@ -464,13 +467,14 @@ func toEmployeeDTO(emp employees.Employee) employeeDTO {
 	}
 }
 
-func toMeDTO(id uuid.UUID, email, name, role string) meDTO {
+func (h *api) toMeDTO(id uuid.UUID, email, name, role string) meDTO {
 	return meDTO{
-		ID:          id.String(),
-		Email:       email,
-		Name:        name,
-		Role:        role,
-		Permissions: rbac.Permissions(role),
+		ExternalWidgets: h.externalWidgets,
+		ID:              id.String(),
+		Email:           email,
+		Name:            name,
+		Role:            role,
+		Permissions:     rbac.Permissions(role),
 	}
 }
 

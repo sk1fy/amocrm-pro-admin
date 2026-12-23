@@ -30,8 +30,29 @@ export function getAccountLocation(search: string) {
   }
 }
 
+export function getExternalLocation(search: string) {
+  const params = new URLSearchParams(search)
+  const id = params.get('external_account')
+  if (!isUUID(id) || params.has('account')) return null
+  const tab = params.get('tab')
+  return { id, tab: isTab(tab) && tab !== 'audit' ? tab : ('widgets' as const) }
+}
+
+export function externalAccountSearch(search: string, id: string, tab: AccountTab = 'widgets') {
+  const params = new URLSearchParams(listSearch(search))
+  params.set('external_account', id)
+  params.set('tab', tab)
+  return params.toString()
+}
+
+function resetExternalPage(params: URLSearchParams) {
+  for (const key of ['external_account', 'external_filter', 'external_page', 'external_limit'])
+    params.delete(key)
+}
+
 export function accountSearch(search: string, id: string, tab: AccountTab = 'widgets') {
   const params = new URLSearchParams(search)
+  resetExternalPage(params)
   if (!isAccountId(params.get('account'))) {
     const priorTab = params.get('tab')
     if (priorTab !== null && !isTab(priorTab)) params.set('list_tab', priorTab)
@@ -78,7 +99,8 @@ export function latestAccountMarketSearch(search: string) {
 
 export function listSearch(search: string, section?: string) {
   const params = new URLSearchParams(search)
-  if (isAccountId(params.get('account'))) {
+  if (isAccountId(params.get('account')) || isUUID(params.get('external_account'))) {
+    resetExternalPage(params)
     const priorTab = params.get('list_tab')
     if (priorTab !== null) params.set('tab', priorTab)
     else params.delete('tab')

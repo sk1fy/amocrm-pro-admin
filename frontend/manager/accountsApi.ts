@@ -7,6 +7,9 @@ import {
   isAmoAccountId,
   isUUID,
   parseInstallation,
+  parseExternalInstallation,
+  directorySummary,
+  type ExternalInstallation,
   record,
 } from './installationsApi'
 import { managerApi } from './session'
@@ -289,9 +292,38 @@ export function accountPath(account: AccountId) {
   return accounts + '/' + account
 }
 
-export async function listAccounts(search: string, filter: string | null, signal: AbortSignal) {
+export type DirectoryAccount =
+  | (AccountSummary & { external?: ExternalInstallation })
+  | ExternalInstallation
+
+function parseDirectoryAccount(raw: unknown): DirectoryAccount {
+  const row = record(raw)
+  if (row.source !== 'core') {
+    const external = parseExternalInstallation(row)
+    if (external.status !== 'installed_reported') invalid()
+    return external
+  }
+  const core = parseAccountSummary(row.core)
+  if (row.external === undefined) return core
+  const external = parseExternalInstallation(row.external)
+  if (
+    external.status !== 'installed_reported' ||
+    external.amo_account_id !== core.amo_account_id ||
+    (external.account_id !== null && external.account_id !== core.account_id)
+  )
+    invalid()
+  return { ...core, external }
+}
+
+export async function listAccounts(
+  search: string,
+  filter: string | null,
+  signal: AbortSignal,
+  directory = false,
+) {
+  const path = directory ? managerApi + '/widget-directory/accounts' : accounts
   const { data } = await apiFetchResponse<unknown>(
-    accounts + (filter ? '/search' : '') + (search ? '?' + search : ''),
+    path + (filter ? '/search' : '') + (search ? '?' + search : ''),
     filter ? { signal, method: 'POST', body: '{"portrait_filter":' + filter + '}' } : { signal },
   )
   const page = record(data)
@@ -306,7 +338,8 @@ export async function listAccounts(search: string, filter: string | null, signal
   )
     invalid()
   return {
-    ...parsePage(page, parseAccountSummary),
+    ...parsePage<DirectoryAccount>(page, directory ? parseDirectoryAccount : parseAccountSummary),
+    directory: directory ? directorySummary(page) : undefined,
     total: integer(summary.total, 0),
     overview: optional(summary.overview, parseOverview),
     activationPhone,

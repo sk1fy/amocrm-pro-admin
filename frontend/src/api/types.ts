@@ -36,6 +36,7 @@ export type SourcedList<T> = {
 }
 
 export type Me = {
+  external_widgets?: boolean
   id: string
   email: string
   name: string

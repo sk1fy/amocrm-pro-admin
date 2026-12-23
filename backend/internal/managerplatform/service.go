@@ -112,6 +112,9 @@ func (s *Service) send(ctx context.Context, kind commandKind, meta CommandMeta, 
 	if err != nil {
 		return Result{}, err
 	}
+	if kind == kindExternalReview && !hasGrant(actor, auth.GrantClientsRead) {
+		return Result{}, ErrForbidden
+	}
 	raw, err := json.Marshal(body)
 	if err != nil {
 		return Result{}, fmt.Errorf("marshal manager command: %w", err)
@@ -241,6 +244,9 @@ func (s *Service) observe(ctx context.Context, item intent, sessionID uuid.UUID,
 		return Result{}, err
 	}
 	canReadReceipt := hasGrant(actor, policy.grant)
+	if item.Kind == kindExternalReview && !hasGrant(actor, auth.GrantClientsRead) {
+		return Result{}, ErrForbidden
+	}
 	if !canReadReceipt && item.Kind != kindRetryDeal {
 		return Result{}, ErrForbidden
 	}

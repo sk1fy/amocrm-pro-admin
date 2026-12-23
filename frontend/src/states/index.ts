@@ -43,6 +43,11 @@ export type StateDomain =
   | 'installation_event'
   | 'installation_authorization'
   | 'installation_activation'
+  | 'external_stage'
+  | 'external_link'
+  | 'external_collection'
+  | 'external_receiver'
+  | 'external_failure'
   | 'installation_review'
   | 'installation_contact'
   | 'installation_deal'
@@ -375,6 +380,33 @@ const dictionaries: Record<StateDomain, Record<string, StateEntry>> = {
     activated: { tone: 'ok', label: 'Активирована' },
     pending: { tone: 'attention', label: 'Ожидает активации' },
     unavailable: { tone: 'unknown', label: 'Нет сведений об активации' },
+  },
+  external_stage: {
+    started: { tone: 'attention', label: 'Активация начата' },
+    installed_reported: { tone: 'ok', label: 'Активирована по данным виджета' },
+  },
+  external_link: {
+    unlinked: { tone: 'unknown', label: 'Связь не проверена' },
+    matched: { tone: 'attention', label: 'Совпадает ID аккаунта' },
+    verified: { tone: 'ok', label: 'Связь с аккаунтом проверена' },
+    conflict: { tone: 'action', label: 'Нужно сверить аккаунт' },
+  },
+  external_collection: {
+    fresh: { tone: 'ok', label: 'Актуально' },
+    partial: { tone: 'attention', label: 'Частично' },
+    stale: { tone: 'attention', label: 'Устарело' },
+    unavailable: { tone: 'error', label: 'Источник недоступен' },
+    unknown: { tone: 'unknown', label: 'Нет данных' },
+  },
+  external_receiver: {
+    enabled: { tone: 'ok', label: 'Приём включён' },
+    disabled: { tone: 'off', label: 'Приём отключён' },
+  },
+  external_failure: {
+    forbidden: { tone: 'attention', label: 'Недостаточно прав в amoCRM' },
+    timeout: { tone: 'attention', label: 'Истекло время ожидания' },
+    unavailable: { tone: 'error', label: 'Сбой источника' },
+    incomplete: { tone: 'attention', label: 'Получены неполные данные' },
   },
   installation_contact: {
     not_entered: { tone: 'off', label: 'не введён' },

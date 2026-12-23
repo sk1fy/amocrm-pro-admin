@@ -52,11 +52,23 @@ var (
 	ManagerInvitationAccept    = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/invitations/accept"}
 	ManagerSecurityAudit       = Route{Method: http.MethodGet, Path: ManagerPrefix + "/security/audit"}
 
-	ManagerLogin                    = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/login"}
-	ManagerActivity                 = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/activity"}
-	ManagerLogout                   = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/logout"}
-	ManagerOperation                = Route{Method: http.MethodGet, Path: ManagerPrefix + "/operations/{id}"}
-	ManagerDealRetry                = Route{Method: http.MethodPost, Path: ManagerPrefix + "/installations/{id}/crm-deal/retry"}
+	ManagerLogin                            = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/login"}
+	ManagerActivity                         = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/activity"}
+	ManagerLogout                           = Route{Method: http.MethodPost, Path: ManagerPrefix + "/auth/logout"}
+	ManagerOperation                        = Route{Method: http.MethodGet, Path: ManagerPrefix + "/operations/{id}"}
+	ManagerDealRetry                        = Route{Method: http.MethodPost, Path: ManagerPrefix + "/installations/{id}/crm-deal/retry"}
+	ManagerListWidgetDirectoryInstallations = Route{Method: http.MethodGet, Path: ManagerPrefix + "/widget-directory/installations"}
+	ManagerListWidgetDirectoryAccounts      = Route{Method: http.MethodGet, Path: ManagerPrefix + "/widget-directory/accounts"}
+	ManagerSearchWidgetDirectoryAccounts    = Route{Method: http.MethodPost, Path: ManagerPrefix + "/widget-directory/accounts/search"}
+	ManagerGetExternalInstallation          = Route{Method: http.MethodGet, Path: ManagerPrefix + "/external-installations/{id}"}
+	ManagerGetExternalAccount               = Route{Method: http.MethodGet, Path: ManagerPrefix + "/external-accounts/{id}"}
+	ManagerListAccountExternalInstallations = Route{Method: http.MethodGet, Path: ManagerPrefix + "/accounts/{id}/external-installations"}
+	ManagerReviewExternalInstallation       = Route{Method: http.MethodPut, Path: ManagerPrefix + "/external-installations/{id}/review"}
+	ManagerGetProductExternalMetrics        = Route{Method: http.MethodGet, Path: ManagerPrefix + "/products/{id}/external-metrics"}
+	ManagerListExternalAccountUsers         = Route{Method: http.MethodGet, Path: ManagerPrefix + "/external-accounts/{id}/users"}
+	ManagerListExternalAccountWidgets       = Route{Method: http.MethodGet, Path: ManagerPrefix + "/external-accounts/{id}/widgets"}
+	ManagerListExternalAccountHistory       = Route{Method: http.MethodGet, Path: ManagerPrefix + "/external-accounts/{id}/history"}
+
 	ManagerInstallations            = Route{Method: http.MethodGet, Path: ManagerPrefix + "/installations"}
 	ManagerReview                   = Route{Method: http.MethodPut, Path: ManagerPrefix + "/installations/{id}/review"}
 	ManagerFeed                     = Route{Method: http.MethodGet, Path: ManagerPrefix + "/feed"}
@@ -136,6 +148,8 @@ var (
 	ConnectionJobs           = Route{Method: http.MethodGet, Path: "/api/v1/connections/{backend}/{connection_id}/jobs"}
 	ConnectionAudit          = Route{Method: http.MethodGet, Path: "/api/v1/connections/{backend}/{connection_id}/audit"}
 	Catalog                  = Route{Method: http.MethodGet, Path: "/api/v1/catalog"}
+	ExternalWidgets          = Route{Method: http.MethodGet, Path: "/api/v1/external-widgets"}
+	AccountExternalWidgets   = Route{Method: http.MethodGet, Path: "/api/v1/accounts/{account_id}/external-widgets"}
 	Integrations             = Route{Method: http.MethodGet, Path: "/api/v1/integrations"}
 	Integration              = Route{Method: http.MethodGet, Path: "/api/v1/integrations/{backend}/{integration_id}"}
 	OperationsJobs           = Route{Method: http.MethodGet, Path: "/api/v1/operations/jobs"}
@@ -161,6 +175,17 @@ var (
 	Routes            = []Route{
 		PartnerSubscription, PartnerLogin, PartnerLogout, PartnerTelegram, PartnerTelegramCommand, PartnerNotifications, PartnerActivity, PartnerMe, PartnerScope, PartnerWallet, PartnerTrial, PartnerProTrial, PartnerAccounting, PartnerPromo, PartnerRequest, PartnerOrder, PartnerCancel, ManagerPartnerOverview, ManagerPartnerPending, ManagerPartnerReminder, ManagerPartnerLegal, ManagerPartnerArchive, ManagerPartnerDirectory, ManagerPartnerCreate, ManagerPartnerDetail, ManagerPartnerUpdate, ManagerPartnerTrial, ManagerPartnerWallet, ManagerPartnerBonus, ManagerPartnerReview, ManagerPartnerPayment,
 		ManagerStaff, ManagerStaffCreate, ManagerStaffGrants, ManagerStaffMember, ManagerStaffUpdate, ManagerInvitationReissue, ManagerStaffSessionsRevoke, ManagerInvitationAccept, ManagerSecurityAudit,
+		ManagerListWidgetDirectoryInstallations,
+		ManagerListWidgetDirectoryAccounts,
+		ManagerSearchWidgetDirectoryAccounts,
+		ManagerGetExternalInstallation,
+		ManagerGetExternalAccount,
+		ManagerListAccountExternalInstallations,
+		ManagerReviewExternalInstallation,
+		ManagerGetProductExternalMetrics,
+		ManagerListExternalAccountUsers,
+		ManagerListExternalAccountWidgets,
+		ManagerListExternalAccountHistory,
 		ManagerLogin, ManagerActivity, ManagerLogout, ManagerMe, ManagerOperation, ManagerInstallations, ManagerReview, ManagerDealRetry,
 		ManagerFeed, ManagerAccountHistory,
 		ManagerAccounts,
@@ -205,7 +230,7 @@ var (
 		AccountHistory,
 		AccountJobs,
 		AccountSubscription,
-		AccountCRMUsers,
+		AccountCRMUsers, AccountExternalWidgets, ExternalWidgets,
 		Connection,
 		ConnectionJobs,
 		ConnectionAudit,

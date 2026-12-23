@@ -218,3 +218,15 @@ func TestPartnerOriginBoundary(t *testing.T) {
 		t.Fatal("enabled partner routes without manager host isolation")
 	}
 }
+
+func TestExternalWidgetsRequiresExplicitOptIn(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://admin:admin@example.invalid:5432/admin")
+	t.Setenv("APP_ENV", "development")
+	for _, flag := range []string{"", "false", "true", "mistyped"} {
+		t.Setenv("APP_EXTERNAL_WIDGETS_ENABLED", flag)
+		cfg, err := LoadAPI()
+		if (err != nil) != (flag == "mistyped") || cfg.ExternalWidgets != (flag == "true") {
+			t.Fatalf("flag %q enabled=%t error=%v", flag, cfg.ExternalWidgets, err)
+		}
+	}
+}

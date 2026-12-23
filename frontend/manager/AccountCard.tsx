@@ -4,6 +4,7 @@ import { createRequestKey } from '../src/features/operations/intents'
 import { CommandFeedback, useAccountCommand } from './accountCommands'
 import type { AccountDetail } from './accountsApi'
 import { WidgetAccessStatus } from './WidgetAccessStatus'
+import { LinkedExternalWidgets } from './ExternalAccountCard'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Timeline } from './Timeline'
 import { AccountMarketWidgets, ReauthorizationNotice, useAccountMarketWidgets } from './MarketPage'
@@ -55,6 +56,7 @@ const accountListLabels: Partial<Record<ReturnType<typeof workspaceSection>, str
 
 type AccountLocation = NonNullable<ReturnType<typeof getAccountLocation>>
 type Props = AccountAccess & {
+  directory?: boolean
   selected: AccountLocation
   search: string
   navigate: (search: string) => void
@@ -892,6 +894,7 @@ function Users({
 }
 
 export function ManagerAccountCard({
+  directory,
   selected,
   search,
   navigate,
@@ -1089,6 +1092,18 @@ export function ManagerAccountCard({
           {selected.tab === 'users' ? (
             <Users search={search} navigate={navigate} users={users} />
           ) : null}
+          {directory && selected.tab !== 'audit' && !selected.episode && (
+            <LinkedExternalWidgets
+              account={selected.id}
+              scope={scope}
+              onExpired={onExpired}
+              onForbidden={onForbidden}
+              canWrite={canWrite}
+              tab={selected.tab}
+              search={search}
+              navigate={navigate}
+            />
+          )}
         </>
       )}
     </article>

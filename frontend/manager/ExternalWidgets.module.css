@@ -1,0 +1,130 @@
+.stage {
+  font-size: 13px;
+  color: var(--color-text);
+}
+.stage span,
+.status span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+.secondary {
+  display: block;
+  margin-block: 4px;
+  color: var(--color-muted);
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 14px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--color-border-soft);
+}
+.metrics > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.metrics > div > span {
+  color: var(--color-muted);
+  font-size: 13px;
+}
+.metrics strong {
+  font-size: 16px;
+}
+.component {
+  margin-bottom: 10px;
+}
+.attempts {
+  margin-top: 16px;
+}
+.attempts summary {
+  cursor: pointer;
+  color: var(--color-link);
+  font-weight: 600;
+}
+.attempts ol {
+  padding-left: 18px;
+}
+.attempts li {
+  margin-top: 6px;
+}
+.timestamps dt {
+  max-width: 10rem;
+}
+@media (max-width: 760px) {
+  table.widgetTable,
+  table.resourceTable {
+    min-width: 0;
+    table-layout: fixed;
+  }
+  table.resourceTable :is(td, th) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 8px 4px;
+    font-size: 12px;
+  }
+  table.resourceTable th {
+    font-size: 10px;
+  }
+  table.widgetTable thead,
+  table.resourceTable:has(th:nth-child(4)) thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  table.resourceTable:has(th:nth-child(4)) tbody {
+    display: block;
+  }
+  table.resourceTable:has(th:nth-child(4)) tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(100px, auto);
+    padding: 8px;
+    border-bottom: 1px solid var(--color-border-soft);
+  }
+  table.resourceTable:has(th:nth-child(4)) tr td {
+    border: 0;
+    font-size: 13px;
+    padding-block: 4px;
+  }
+  table.resourceTable:has(th:nth-child(4)) td:nth-child(even) {
+    text-align: right;
+  }
+  table.resourceTable:has(th:nth-child(4)) td:nth-child(2)::before {
+    content: 'ID ';
+    color: var(--color-muted);
+  }
+  table.widgetTable :is(tbody, tr) {
+    display: block;
+  }
+  table.widgetTable tr td {
+    display: block;
+    overflow-wrap: anywhere;
+    padding: 10px 14px;
+    border: 0;
+  }
+  .widgetTable tr td:last-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-top: 1px solid var(--color-border-soft);
+  }
+  .widgetTable tr td:nth-child(3)::before {
+    content: 'Контакт из формы активации';
+    display: block;
+    font-size: 12px;
+    color: var(--color-muted);
+  }
+}

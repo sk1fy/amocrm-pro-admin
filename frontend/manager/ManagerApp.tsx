@@ -6,7 +6,8 @@ import { loginErrorMessage } from '../src/states/login'
 import { ManagerAccountCard } from './AccountCard'
 import { AccountCommands } from './accountCommands'
 import { AccountsPage } from './AccountsPage'
-import { getAccountLocation } from './accountsLocation'
+import { getAccountLocation, getExternalLocation } from './accountsLocation'
+import { ExternalAccountCard } from './ExternalAccountCard'
 import { Timeline } from './Timeline'
 import { MarketPage } from './MarketPage'
 import { WidgetsPage } from './WidgetsPage'
@@ -86,12 +87,14 @@ function AuthenticatedManagerApp() {
       manager.id,
       manager.grants.slice().sort(),
       manager.widgetTechnicalControls,
+      manager.externalWidgets,
     ])
     const section = workspaceSection(location.search)
     const clients = section === 'clients'
     const widgets = section === 'widgets'
     const feed = section === 'feed'
     const selected = getAccountLocation(location.search)
+    const external = manager.externalWidgets ? getExternalLocation(location.search) : null
     const canRead = manager.grants.includes('clients.read')
     const canManagePartners =
       manager.grants.includes('identity.manage') && manager.grants.includes('clients.renew')
@@ -130,7 +133,7 @@ function AuthenticatedManagerApp() {
               onExpired={expire}
               onForbidden={checkGrants}
             />
-          ) : feed && !selected ? (
+          ) : feed && !selected && !external ? (
             <Timeline
               key={scope}
               {...location}
@@ -142,6 +145,7 @@ function AuthenticatedManagerApp() {
             />
           ) : widgets ? (
             <WidgetsPage
+              directory={manager.externalWidgets}
               technicalControls={manager.widgetTechnicalControls}
               key={scope}
               {...location}
@@ -168,8 +172,19 @@ function AuthenticatedManagerApp() {
                   : 'Нет доступа к установкам.'}
               </p>
             </>
+          ) : external ? (
+            <ExternalAccountCard
+              key={external.id}
+              {...location}
+              selected={external}
+              scope={scope}
+              canWrite={manager.grants.includes('clients.write')}
+              onExpired={expire}
+              onForbidden={checkGrants}
+            />
           ) : selected ? (
             <ManagerAccountCard
+              directory={manager.externalWidgets}
               key={selected.id}
               {...location}
               selected={selected}
@@ -189,6 +204,7 @@ function AuthenticatedManagerApp() {
             />
           ) : clients ? (
             <AccountsPage
+              directory={manager.externalWidgets}
               {...location}
               scope={scope}
               managerId={manager.id}
@@ -197,6 +213,7 @@ function AuthenticatedManagerApp() {
             />
           ) : (
             <InstallationsPage
+              directory={manager.externalWidgets}
               {...location}
               scope={scope}
               canWrite={manager.grants.includes('clients.write')}
