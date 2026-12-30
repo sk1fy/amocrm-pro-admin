@@ -13,42 +13,21 @@ import (
 	"github.com/sk1fy/amocrm-pro-admin/internal/adapter"
 	"github.com/sk1fy/amocrm-pro-admin/internal/apicontract"
 	"github.com/sk1fy/amocrm-pro-admin/internal/auth"
-	"github.com/sk1fy/amocrm-pro-admin/internal/employees"
 	"github.com/sk1fy/amocrm-pro-admin/internal/managerplatform"
 	"github.com/sk1fy/amocrm-pro-admin/internal/platform/httpx"
 	wire "github.com/sk1fy/amocrm-pro-admin/internal/platformwire"
 )
 
-func registerManagerAccounts(router chi.Router, deps Dependencies) {
-	endpoints := managerplatform.AccountEndpoints()
-	if deps.ExternalWidgets {
-		endpoints = append(endpoints, managerplatform.ExternalEndpoints()...)
-	}
-	for _, endpoint := range endpoints {
-		router.Method(endpoint.Route.Method, endpoint.Route.Path, managerAccountEndpoint(deps, endpoint))
+func registerManagerAccounts(router chi.Router, service *managerplatform.Service) {
+	for _, endpoint := range managerplatform.AccountEndpoints() {
+		router.Method(endpoint.Route.Method, endpoint.Route.Path, managerAccountEndpoint(service, endpoint))
 	}
 }
 
-func managerAccountEndpoint(deps Dependencies, endpoint managerplatform.AccountEndpoint) http.HandlerFunc {
-	service := deps.ManagerPlatform
+func managerAccountEndpoint(service *managerplatform.Service, endpoint managerplatform.AccountEndpoint) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !requireManagerGrant(w, r, endpoint.Grant()) {
 			return
-		}
-		switch endpoint.Route {
-		case apicontract.ManagerReviewExternalInstallation:
-			if !requireManagerGrant(w, r, auth.GrantClientsRead) {
-				return
-			}
-		case apicontract.ManagerGetProductExternalMetrics:
-			if !requireManagerGrant(w, r, auth.GrantCatalogRead) {
-				return
-			}
-		case apicontract.ManagerListWidgetDirectoryInstallations:
-			if _, err := managerInstallationFilters(r.URL.RawQuery); err != nil {
-				httpx.WriteError(w, r, err)
-				return
-			}
 		}
 		if service == nil {
 			httpx.WriteError(w, r, httpx.BackendUnavailable("Platform unavailable"))
@@ -65,7 +44,7 @@ func managerAccountEndpoint(deps Dependencies, endpoint managerplatform.AccountE
 				writeManagerAccountError(w, r, err)
 				return
 			}
-			writeManagerAccountResponse(w, r, deps.Employees, response)
+			writeManagerAccountResponse(w, response)
 			return
 		}
 		result, err := service.MutateAccount(r.Context(), endpoint, meta, raw)
@@ -79,7 +58,7 @@ func managerAccountEndpoint(deps Dependencies, endpoint managerplatform.AccountE
 			httpx.WriteJSON(w, http.StatusAccepted, toManagerOperationResponse(result))
 			return
 		}
-		writeManagerAccountResponse(w, r, deps.Employees, result.Response)
+		writeManagerAccountResponse(w, result.Response)
 	}
 }
 
@@ -126,7 +105,7 @@ type managerAccountListResponse struct {
 	Sources []adapter.SourceStatus `json:"sources"`
 }
 
-func writeManagerAccountResponse(w http.ResponseWriter, r *http.Request, staff *employees.Store, response managerplatform.AccountResponse) {
+func writeManagerAccountResponse(w http.ResponseWriter, response managerplatform.AccountResponse) {
 	if response.ETag != "" {
 		w.Header().Set("ETag", response.ETag)
 	}
@@ -152,7 +131,7 @@ func writeManagerAccountResponse(w http.ResponseWriter, r *http.Request, staff *
 		httpx.WriteJSON(w, response.Status, managerCompanyMetadataResponse{CompanyWorkflowMetadata: value, Sources: companySources(value.Source), Observation: companyObservation(value.Source)})
 		return
 	}
-	httpx.WriteJSON(w, response.Status, externalBrowserDTO(r.Context(), staff, response.Data))
+	httpx.WriteJSON(w, response.Status, response.Data)
 }
 
 func writeManagerAccountError(w http.ResponseWriter, r *http.Request, err error) {

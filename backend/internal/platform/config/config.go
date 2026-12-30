@@ -21,7 +21,6 @@ const (
 )
 
 type API struct {
-	ExternalWidgets       bool
 	DaDataToken           string
 	RejectFixtureBackends bool
 	ServiceName           string
@@ -119,10 +118,6 @@ func LoadAPI() (API, error) {
 	if err != nil {
 		return API{}, err
 	}
-	externalWidgets, err := boolean("APP_EXTERNAL_WIDGETS_ENABLED", false)
-	if err != nil {
-		return API{}, err
-	}
 	trustProxy, err := boolean("TRUST_PROXY_HEADERS", false)
 	if err != nil {
 		return API{}, err
@@ -189,7 +184,6 @@ func LoadAPI() (API, error) {
 	}
 
 	return API{
-		ExternalWidgets:       externalWidgets,
 		ServiceName:           "admin-api",
 		DaDataToken:           strings.TrimSpace(os.Getenv("DADATA_API_TOKEN")),
 		RejectFixtureBackends: environment == envProduction,

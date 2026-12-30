@@ -3,14 +3,8 @@ import { useCallback, useRef, useState } from 'react'
 import { isApiError } from '../src/api/client'
 import { formatTime } from '../src/lib/format'
 import { ManagerLink } from './accountsLocation'
-import {
-  ReadFailure,
-  useAccountAccessError,
-  useExternalReadError,
-  type AccountAccess,
-} from './AccountsPage'
+import { ReadFailure, useAccountAccessError, type AccountAccess } from './AccountsPage'
 import { WidgetSettings } from './WidgetSettings'
-import { externalMetrics } from './externalApi'
 import {
   WidgetConnectionProblems,
   WidgetFilters,
@@ -36,17 +30,7 @@ export function productSearch(search: string, updates: Record<string, string | n
     if (value) params.set(key, value)
     else params.delete(key)
   }
-  for (const key of [
-    'account',
-    'external_account',
-    'external_filter',
-    'external_page',
-    'external_limit',
-    'widget_cursor',
-    'list_tab',
-    'tab',
-  ])
-    params.delete(key)
+  for (const key of ['account', 'widget_cursor', 'list_tab', 'tab']) params.delete(key)
   params.set('section', 'widgets')
   return params.toString()
 }
@@ -61,14 +45,12 @@ export function productQuery(search: string) {
 }
 
 export function WidgetsPage({
-  directory,
   search,
   navigate,
   grants,
   technicalControls,
   ...access
 }: AccountAccess & {
-  directory?: boolean
   search: string
   navigate: (search: string, replace?: boolean) => void
   technicalControls: boolean
@@ -110,18 +92,6 @@ export function WidgetsPage({
     enabled: canRead && Boolean(id) && !creating,
     retry: false,
   })
-  const overview = canRead && canOverview ? list.data?.overview : undefined
-  const externalId =
-    directory && canRead && canOverview && !list.isPlaceholderData
-      ? list.data?.items.find((row) => row.code === 'sona_a5x')?.id
-      : undefined
-  const external = useQuery({
-    queryKey: [...productsKey, access.scope, 'external-metrics', externalId, ''],
-    enabled: !!externalId,
-    queryFn: ({ signal }) => externalMetrics(externalId ?? '', '', signal),
-    retry: false,
-  })
-  const outsidePilot = useExternalReadError(external.error, access)
   useAccountAccessError(list.error, access.onExpired, access.onForbidden)
   useAccountAccessError(detail.error, access.onExpired, access.onForbidden)
   const product = detail.isError
@@ -218,32 +188,11 @@ export function WidgetsPage({
         </p>
       ) : (
         <>
-          {overview ? <WidgetSummary summary={overview.summary} /> : null}
-          {externalId && external.isSuccess && (
-            <p className={styles.meta}>
-              По данным виджета ·{' '}
-              <ManagerLink
-                navigate={navigate}
-                search={new URLSearchParams({
-                  section: 'installations',
-                  line: 'FREE',
-                  product_id: externalId,
-                  review: 'all',
-                }).toString()}
-              >
-                Установки Соны
-              </ManagerLink>{' '}
-              · новых {external.data.newInstallations} · активировано {external.data.activated} ·
-              наблюдались за 30 дней {external.data.observed}
-            </p>
-          )}
-          {externalId && external.isError && !outsidePilot && (
-            <ReadFailure error={external.error} retry={() => void external.refetch()} />
-          )}
+          {list.data?.overview ? <WidgetSummary summary={list.data.overview.summary} /> : null}
           <WidgetFilters
             query={query}
             canStats={canOverview}
-            summary={overview?.summary}
+            summary={list.data?.overview?.summary}
             apply={apply}
           />
           {list.isPending || list.isPlaceholderData ? (
@@ -263,11 +212,9 @@ export function WidgetsPage({
                 <p>Виджеты не найдены</p>
               ) : (
                 <WidgetTable
-                  directory={directory}
-                  external={external.isSuccess ? external.data : undefined}
                   products={list.data.items}
-                  statistics={overview?.statistics}
-                  showStats={Boolean(overview)}
+                  statistics={list.data.overview?.statistics}
+                  showStats={Boolean(list.data.overview)}
                   navigate={openProduct}
                   productLocation={productLocation}
                 />
@@ -308,9 +255,9 @@ export function WidgetsPage({
                   )}
                 </div>
               ) : null}
-              {overview ? (
+              {list.data.overview ? (
                 <WidgetConnectionProblems
-                  overview={overview}
+                  overview={list.data.overview}
                   search={search}
                   productLocation={productLocation}
                   navigate={openProduct}
@@ -326,7 +273,6 @@ export function WidgetsPage({
           key={dialogSelection}
           creating={creating}
           selection={dialogSelection}
-          directory={directory}
           technicalControls={technicalControls && (canRead || canStats || canWrite)}
           product={creating ? undefined : product}
           canWrite={canWrite}
@@ -338,15 +284,10 @@ export function WidgetsPage({
               canRead || product ? (
                 <details
                   className={settingsStyles.details}
-                  open={
-                    (directory && product?.code === 'sona_a5x') ||
-                    params.has('metrics_from') ||
-                    params.has('metrics_to')
-                  }
+                  open={params.has('metrics_from') || params.has('metrics_to')}
                 >
                   <summary>Метрики виджета</summary>
                   <ProductMetrics
-                    external={!!directory && product?.code === 'sona_a5x'}
                     id={id}
                     search={search}
                     navigate={navigate}
@@ -382,14 +323,12 @@ export function WidgetsPage({
 }
 
 function ProductMetrics({
-  external = false,
   id,
   search,
   navigate,
   embedded,
   ...access
 }: AccountAccess & {
-  external?: boolean
   id: ProductId
   search: string
   navigate: (search: string, replace?: boolean) => void
@@ -403,22 +342,11 @@ function ProductMetrics({
   }
   const queryString = query.toString()
   const metrics = useQuery({
-    queryKey: [
-      ...productsKey,
-      access.scope,
-      external ? 'external-metrics' : 'metrics',
-      id,
-      queryString,
-    ],
-    queryFn: async ({ signal }) =>
-      external
-        ? externalMetrics(id, queryString, signal)
-        : getProductMetrics(id, queryString, signal),
+    queryKey: [...productsKey, access.scope, 'metrics', id, queryString],
+    queryFn: ({ signal }) => getProductMetrics(id, queryString, signal),
     retry: false,
   })
-  const denied = useExternalReadError(external ? metrics.error : null, access)
-  useAccountAccessError(external ? null : metrics.error, access.onExpired, access.onForbidden)
-  if (denied) return <p>Нет доступа к сведениям виджета.</p>
+  useAccountAccessError(metrics.error, access.onExpired, access.onForbidden)
   return (
     <section className={styles.panel} aria-label="Метрики виджета">
       {embedded ? null : <h2>Метрики виджета</h2>}
@@ -452,39 +380,6 @@ function ProductMetrics({
         <p role="status">Загружаем метрики…</p>
       ) : metrics.isError ? (
         <ReadFailure error={metrics.error} retry={() => void metrics.refetch()} />
-      ) : 'activated' in metrics.data ? (
-        <>
-          <h3>По данным виджета</h3>
-          <dl className={styles.facts}>
-            <dt>Начали активацию</dt>
-            <dd>{metrics.data.started}</dd>
-            <dt>Новые установки</dt>
-            <dd>{metrics.data.newInstallations}</dd>
-            <dt>Прежние установки</dt>
-            <dd>{metrics.data.activated - metrics.data.newInstallations}</dd>
-            <dt>Активированы по данным виджета</dt>
-            <dd>{metrics.data.activated}</dd>
-            <dt>Получены контакты</dt>
-            <dd>
-              {metrics.data.activated
-                ? (metrics.data.contacts / metrics.data.activated).toLocaleString('ru-RU', {
-                    style: 'percent',
-                    maximumFractionDigits: 1,
-                  })
-                : '—'}
-            </dd>
-            <dt>Проверены</dt>
-            <dd>{metrics.data.reviewed}</dd>
-            <dt>Наблюдались за 30 дней</dt>
-            <dd>{metrics.data.observed}</dd>
-            <dt>Использование</dt>
-            <dd>{metrics.data.usage || 'Недостаточно данных'}</dd>
-          </dl>
-          <p className={styles.meta}>
-            Для учёта использования нужно открыть результат Соны в разные дни. Порог ·{' '}
-            {metrics.data.threshold} из {metrics.data.window} дней по UTC.
-          </p>
-        </>
       ) : (
         <>
           <dl className={styles.facts}>

@@ -14,7 +14,6 @@ const (
 	kindCompanyWorkflow          commandKind = "product.company_workflow.set"
 	kindCreateProduct            commandKind = "product.create"
 	kindUpdateProduct            commandKind = "product.update"
-	kindExternalReview           commandKind = "external_installation.review"
 	kindReview                   commandKind = "installation.review"
 	kindRetryDeal                commandKind = "installation.crm_deal.retry"
 	kindSubscription             commandKind = "account.subscription"
@@ -48,8 +47,6 @@ func (kind commandKind) policy() commandPolicy {
 		return commandPolicy{grant: auth.GrantCatalogManage, target: "product"}
 	case kindUpdateProduct, kindCompanyWorkflow:
 		return commandPolicy{grant: auth.GrantCatalogManage, target: "product", bound: true, version: true}
-	case kindExternalReview:
-		return commandPolicy{grant: auth.GrantClientsWrite, target: "external_installation", bound: true, version: true}
 	case kindReview, kindRetryDeal:
 		return commandPolicy{grant: auth.GrantClientsWrite, target: "installation", bound: true, version: true, async: kind == kindRetryDeal}
 	case kindProfile, kindPortrait, kindAuditDate:
@@ -82,7 +79,7 @@ func (policy commandPolicy) validates(meta CommandMeta) bool {
 }
 
 func (kind commandKind) pollGrant() auth.ManagerGrant {
-	if kind == kindReview || kind == kindExternalReview || kind == kindRetryDeal {
+	if kind == kindReview || kind == kindRetryDeal {
 		return auth.GrantClientsRead
 	}
 	return kind.policy().grant
