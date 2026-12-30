@@ -1,7 +1,7 @@
 import { accountCheckLabel } from './AccountChecks'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useEffect, useState, type FormEvent } from 'react'
-import { isApiError, isForbidden } from '../src/api/client'
+import { isApiError } from '../src/api/client'
 import { EmptyState } from '../src/components/EmptyState'
 import { Pagination } from '../src/components/Pagination'
 import { StatusBadge } from '../src/components/StatusBadge'
@@ -11,11 +11,10 @@ import {
   listAccounts,
   widgetCategories,
   type AccountOverviewCounts,
-  type DirectoryAccount,
+  type AccountSummary,
 } from './accountsApi'
 import {
   accountSearch,
-  externalAccountSearch,
   getAccountSearch,
   ManagerLink,
   resetAccountSearch,
@@ -49,14 +48,6 @@ export function useAccountAccessError(
     if (error.status === 401) onExpired()
     if (error.status === 403) onForbidden()
   }, [error, onExpired, onForbidden])
-}
-
-// A 403 from the optional source can mean that this manager is outside
-// the pilot. It does not invalidate a Core profile or the catalog.
-export function useExternalReadError(error: unknown, access: AccountAccess) {
-  const denied = isForbidden(error)
-  useAccountAccessError(denied ? null : error, access.onExpired, access.onForbidden)
-  return denied
 }
 
 export function ReadFailure({ error, retry }: { error: unknown; retry: () => void }) {
@@ -187,7 +178,7 @@ function ClientTable({
   search,
   navigate,
 }: {
-  items: DirectoryAccount[]
+  items: AccountSummary[]
   snapshot: string
   search: string
   navigate: (search: string) => void
@@ -224,51 +215,6 @@ function ClientTable({
         </thead>
         <tbody>
           {items.map((account) => {
-            if ('source' in account) {
-              const target = account.account_id
-                ? accountSearch(search, account.account_id)
-                : externalAccountSearch(search, account.external_account_id)
-              return (
-                <tr key={'external-' + account.external_account_id}>
-                  <td>
-                    <ManagerLink search={target} navigate={navigate}>
-                      {account.amo_account_id}
-                    </ManagerLink>
-                  </td>
-                  <td>
-                    <ManagerLink search={target} navigate={navigate}>
-                      {account.account_name ?? account.account_domain}
-                    </ManagerLink>
-                    {account.account_name && <small>{account.account_domain}</small>}
-                    <small>{account.timezone}</small>
-                    <div className={styles.tariffs}>
-                      <StatusBadge domain="product_line" state="FREE" /> По данным виджета
-                    </div>
-                  </td>
-                  <td>
-                    {account.trial_end === null ? (
-                      EMPTY
-                    ) : (
-                      <>
-                        <time>{formatTime(new Date(account.trial_end * 1000).toISOString())}</time>
-                        <small>Пробный период</small>
-                      </>
-                    )}
-                  </td>
-                  <td>{account.tariff_name ?? EMPTY}</td>
-                  <td>{account.users_active ?? EMPTY}</td>
-                  <td>
-                    <StatusBadge domain="external_link" state={account.link_state} variant="text" />
-                  </td>
-                  <td>
-                    <time dateTime={account.last_received_at}>
-                      {formatTime(account.last_received_at)}
-                    </time>
-                    <small>Последнее сообщение Соны</small>
-                  </td>
-                </tr>
-              )
-            }
             const link = accountSearch(search, account.account_id)
             const subdomain = account.current_domain?.split('.')[0]
             const name = account.display_name
@@ -326,28 +272,6 @@ function ClientTable({
                       ))}
                     </div>
                   ) : null}
-                  {account.external && (
-                    <details>
-                      <summary>Сона · FREE · По данным виджета</summary>
-                      <StatusBadge
-                        domain="external_link"
-                        state={account.external.link_state}
-                        variant="text"
-                      />
-                      <small>{account.external.account_domain}</small>
-                      {!account.external.account_id && (
-                        <ManagerLink
-                          search={externalAccountSearch(
-                            search,
-                            account.external.external_account_id,
-                          )}
-                          navigate={navigate}
-                        >
-                          Открыть профиль Соны
-                        </ManagerLink>
-                      )}
-                    </details>
-                  )}
                 </td>
                 <td>
                   {license.day ? <time dateTime={license.day}>{license.dateLabel}</time> : EMPTY}
@@ -441,7 +365,6 @@ function ClientTable({
 }
 
 export function AccountsPage({
-  directory,
   search,
   navigate,
   scope,
@@ -449,7 +372,6 @@ export function AccountsPage({
   onExpired,
   onForbidden,
 }: AccountAccess & {
-  directory?: boolean
   search: string
   navigate: (search: string, replace?: boolean) => void
   managerId: string
@@ -464,7 +386,7 @@ export function AccountsPage({
   const queryString = params.toString()
   const page = useQuery({
     queryKey: [...accountsKey, scope, queryString, filterKey],
-    queryFn: ({ signal }) => listAccounts(queryString, filter, signal, directory),
+    queryFn: ({ signal }) => listAccounts(queryString, filter, signal),
     enabled: !invalid && !resetCursor,
     refetchOnMount: hasActivationFilter ? 'always' : true,
     placeholderData: hasActivationFilter ? undefined : keepPreviousData,
@@ -703,12 +625,6 @@ export function AccountsPage({
         )
       ) : ready ? (
         <div className={styles.results}>
-          {ready.directory &&
-            (ready.directory.available ? (
-              <p className={styles.meta}>По данным виджета · {ready.directory.count}</p>
-            ) : (
-              <p role="status">Данные внешних виджетов недоступны. Список и счётчики неполные.</p>
-            ))}
           {ready.items.length ? (
             <ClientTable
               items={ready.items}

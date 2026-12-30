@@ -13,12 +13,10 @@ const reviewGroups = [
 ] as const
 
 export function InstallationFilters({
-  directory,
   filters,
   apply,
   summary,
 }: {
-  directory?: boolean
   filters: URLSearchParams
   apply: (changes: Changes) => void
   summary: Partial<InstallationPage['summary']> | undefined
@@ -76,7 +74,7 @@ export function InstallationFilters({
         <select
           name="state"
           aria-label="Состояние установки"
-          value={!directory && state === 'current' ? 'installed' : state}
+          value={state === 'current' ? 'installed' : state}
           onChange={(event) =>
             apply({ state: event.target.value, kind: null, q: draft.value.trim(), cursor: null })
           }
@@ -84,24 +82,11 @@ export function InstallationFilters({
           {state === 'reauth_required' && (
             <option value="reauth_required">Нужен повторный вход</option>
           )}
-          {directory && <option value="current">Текущие и попытки</option>}
           <option value="all">Все состояния</option>
           <option value="installed">Установленные</option>
           <option value="removed">Удалённые</option>
           <option value="reinstalled">Переустановленные</option>
         </select>
-        {directory && (
-          <select
-            aria-label="Категория виджета"
-            value={filters.get('line') ?? ''}
-            onChange={(event) => apply({ line: event.target.value, cursor: null })}
-          >
-            <option value="">Все категории</option>
-            <option>FREE</option>
-            <option>TOP</option>
-            <option>PRO</option>
-          </select>
-        )}
         <button
           type="button"
           className={styles.periodButton}

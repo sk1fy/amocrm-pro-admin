@@ -3,7 +3,6 @@ import { StatusBadge } from '../src/components/StatusBadge'
 import { formatTime } from '../src/lib/format'
 import { accountSearch, listSearch, ManagerLink } from './accountsLocation'
 import type { Product, ProductOverview } from './productsApi'
-import type { ExternalMetrics } from './externalApi'
 import { separateProductLinks } from './productLinks'
 import styles from './WidgetsCatalog.module.css'
 
@@ -169,13 +168,7 @@ export function WidgetFilters({
   )
 }
 
-function InstallationsChart({
-  stats,
-  external,
-}: {
-  stats: Pick<Statistics, 'months' | 'installations'> & { recent?: number }
-  external?: ExternalMetrics
-}) {
+function InstallationsChart({ stats }: { stats: Statistics }) {
   const highest = Math.max(1, ...stats.months.map(({ count }) => count))
   const months = stats.months.map(({ month, count }) => ({
     month,
@@ -200,13 +193,9 @@ function InstallationsChart({
       </div>
       <div>
         <strong>{value(stats.installations)}</strong>
-        {external ? (
-          <small>Прежние · {value(external.activated - external.newInstallations)}</small>
-        ) : (
-          <small title="Подтверждённые установки за последние 30 дней">
-            +{value(stats.recent)} за 30 дн.
-          </small>
-        )}
+        <small title="Подтверждённые установки за последние 30 дней">
+          +{value(stats.recent)} за 30 дн.
+        </small>
       </div>
     </div>
   )
@@ -298,16 +287,12 @@ function WidgetLinks({ links }: Pick<Product, 'links'>) {
 }
 
 export function WidgetTable({
-  directory,
-  external,
   products,
   statistics,
   showStats,
   productLocation,
   navigate,
 }: {
-  directory?: boolean
-  external?: ExternalMetrics
   products: Product[]
   statistics?: ProductOverview['statistics']
   showStats: boolean
@@ -341,7 +326,6 @@ export function WidgetTable({
         <tbody>
           {products.map((row) => {
             const stats = statistics?.[row.id]
-            const observed = directory && row.code === 'sona_a5x'
             const location = productLocation(row.id)
             return (
               <tr key={row.id}>
@@ -356,46 +340,8 @@ export function WidgetTable({
                     ) : null}
                   </div>
                   <small>{row.code}</small>
-                  {observed && <small>По данным виджета</small>}
                 </td>
-                {showStats && observed ? (
-                  <>
-                    <td>
-                      {external ? (
-                        <InstallationsChart
-                          stats={{
-                            months: external.months,
-                            installations: external.newInstallations,
-                          }}
-                          external={external}
-                        />
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className={styles.reported}>
-                      {external ? (
-                        <>
-                          <small>За 30 дней</small>
-                          <small>
-                            наблюдались&nbsp;<strong>{value(external.observed)}</strong>
-                          </small>
-                        </>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className={styles.reported}>
-                      {value(external?.activated)}
-                      {external && (
-                        <small>
-                          С контактом&nbsp;·&nbsp;{share(external.contacts, external.activated)}
-                        </small>
-                      )}
-                    </td>
-                    <td>—</td>
-                  </>
-                ) : showStats ? (
+                {showStats ? (
                   <>
                     <td>{stats ? <InstallationsChart stats={stats} /> : '—'}</td>
                     <td>

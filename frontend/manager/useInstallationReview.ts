@@ -5,7 +5,6 @@ import {
   getReviewReceipt,
   submitReview,
   type Installation,
-  type ExternalInstallation,
   type ReviewCommand,
   type ReviewResult,
 } from './installationsApi'
@@ -163,13 +162,11 @@ export function useInstallationReview({
     }
   }
 
-  function start(row: Installation | ExternalInstallation) {
+  function start(row: Installation) {
     if (state.kind === 'checking' || state.kind === 'uncertain' || request.current) return
-    if ('source' in row && row.status !== 'installed_reported') return
     void run({
       command: {
         installationId: row.id,
-        external: 'source' in row,
         reviewed: !row.review.reviewed,
         key: createRequestKey(),
         version: row.version,
